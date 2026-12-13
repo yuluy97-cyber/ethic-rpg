@@ -585,7 +585,7 @@
 
   <div id="loadingOverlay">
     <div class="spinner"></div>
-    <div id="loadingText" style="font-weight:700; color:#e2e8f0;">커스텀 3D 월드 & 에셋 로딩 중...</div>
+    <div id="loadingText" style="font-weight:700; color:#e2e8f0;">커스텀 3D 월드 & SD 캐릭터 로딩 중...</div>
   </div>
 
   <canvas id="gameCanvas"></canvas>
@@ -748,28 +748,29 @@
     };
 
     // =========================================================================
-    // 🎨 [커스텀 3D 모델 통합 관리표]
-    // GitHub 저장소에 'models' 폴더를 만들고 아래 이름대로 .glb 파일을 올리면
-    // 기본 임시 도형이 자동으로 사라지고 선생님이 만든 3D 모델이 즉시 적용됩니다!
+    // 🎨 [커스텀 3D 모델 통합 관리표 — SD~LD 3~4등신 비율 최적화]
     // =========================================================================
     const ASSET_MANIFEST = {
       // 1. 전체 오픈월드 지형/광장/다리 일체형 맵 (.glb)
-      // Blender 원점(0, 0, 0) 기준으로 제작하면 좌표가 그대로 일치하며, 지형 위를 자유롭게 걸어 다닐 수 있습니다.
       worldMap: "./models/world_map.glb",
       worldMapScale: 1.0,
 
-      // 2. 맵 위에 추가로 세울 개별 건물·신전·동상·나무 목록 (원하는 만큼 추가 가능)
-      // 좌측 상단 HUD의 '좌표: X, Y, Z'를 보고 원하는 위치를 적어 넣으세요.
+      // 2. 맵 위에 추가로 세울 개별 건물·신전·동상·나무 목록
       buildings: [
         // { url: "./models/temple.glb", x: 0, z: -32, scale: 1.0, rotY: 0 },
         // { url: "./models/fountain.glb", x: 0, z: 0, scale: 1.0, rotY: 0 }
       ],
 
-      // 3. 플레이어 학생 캐릭터 & 선생님(GM) 캐릭터 (.glb)
+      // 3. 3~4등신 SD~LD 캐릭터 목표 신장(단위: m)
+      // 숫자만 바꾸면 이름표, 말풍선, 패러세일 날개, 카메라 시선 높이가 자동으로 따라옵니다.
+      playerHeight: 1.20,
+      npcHeight: 1.26,
+
+      // 4. 플레이어 학생 캐릭터 & 선생님(GM) 캐릭터 (.glb)
       playerCharacter: "./models/player.glb",
       gmCharacter: "./models/gm.glb",
 
-      // 4. 4대 윤리 사상가 NPC 개별 3D 모델 (.glb)
+      // 5. 4대 윤리 사상가 NPC 개별 3D 모델 (.glb)
       npcs: {
         kant: "./models/npc_kant.glb",
         bentham: "./models/npc_bentham.glb",
@@ -777,7 +778,7 @@
         rawls: "./models/npc_rawls.glb"
       },
 
-      // 5. 상호작용 오브젝트 & 패러세일 날개 (.glb)
+      // 6. 상호작용 오브젝트 & 패러세일 날개 (.glb)
       stele: "./models/stele.glb",
       chest: "./models/chest.glb",
       glider: "./models/glider.glb"
@@ -837,7 +838,6 @@
       }
     ];
 
-    // 4대 사상가 NPC 설정 (좌표는 커스텀 맵에 맞춰 언제든 수정 가능)
     const PHILOSOPHERS = [
       {
         id: "kant",
@@ -1078,7 +1078,7 @@
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x1e293b, 0.0055);
 
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 360);
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 360);
 
     // 커스텀 Blender PBR 재질이 입체적으로 빛나도록 환경 반사 맵 생성
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -1190,20 +1190,18 @@
       return 0.25 + Math.max(-0.1, hill) * edgeBlend;
     }
 
-    // 커스텀 3D 지형·계단·건물 위를 정확히 걸어 다니게 하는 Raycaster 함수
     const downRaycaster = new THREE.Raycaster();
     const downDir = new THREE.Vector3(0, -1, 0);
 
     function getSurfaceHeightAt(x, z, currentY = 50) {
       if (walkableMeshes.length > 0) {
-        // 계단이나 경사로를 자연스럽게 오르내릴 수 있도록 발 높이 + 1.5m 위에서 아래로 광선 발사
-        const rayOriginY = Math.max(currentY + 1.5, 40);
+        const rayOriginY = Math.max(currentY + 1.2, 40);
         downRaycaster.set(new THREE.Vector3(x, rayOriginY, z), downDir);
         const hits = downRaycaster.intersectObjects(walkableMeshes, true);
         if (hits.length > 0) {
           for (const hit of hits) {
-            // 너무 높은 벽/천장으로 순간이동 방지 (최대 단차 1.45m)
-            if (hit.point.y <= currentY + 1.45) {
+            // SD~LD 체형 보폭에 맞춰 최대 단차 0.85m까지 자연스럽게 오르내림
+            if (hit.point.y <= currentY + 0.85) {
               return hit.point.y;
             }
           }
@@ -1213,7 +1211,6 @@
       return getFallbackHeight(x, z);
     }
 
-    // 기본 임시 월드 생성 (선생님의 world_map.glb가 올라오기 전까지만 표시됨)
     function buildFallbackWorld() {
       const worldSize = 180;
       const worldSegs = 112;
@@ -1276,7 +1273,6 @@
     }
     buildFallbackWorld();
 
-    // 선생님이 만든 전체 월드 맵(.glb) 로드 시도
     if (gltfLoader && ASSET_MANIFEST.worldMap) {
       gltfLoader.load(
         ASSET_MANIFEST.worldMap,
@@ -1289,21 +1285,16 @@
               child.receiveShadow = true;
             }
           });
-          // 기존 임시 도형 월드 제거 후 커스텀 맵 장착
           scene.remove(fallbackWorldGroup);
           scene.add(mapObj);
           walkableMeshes.push(mapObj);
           realignAllEntitiesToSurface();
-          console.log("✅ 커스텀 3D 월드 맵 로드 완료:", ASSET_MANIFEST.worldMap);
         },
         undefined,
-        () => {
-          // 아직 world_map.glb가 업로드되지 않은 경우 기본 월드 유지
-        }
+        () => {}
       );
     }
 
-    // 개별 건물·조형물(.glb) 배치
     if (gltfLoader && Array.isArray(ASSET_MANIFEST.buildings)) {
       ASSET_MANIFEST.buildings.forEach((b) => {
         if (!b.url) return;
@@ -1375,12 +1366,12 @@
       const tex = new THREE.CanvasTexture(c);
       const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
       const sprite = new THREE.Sprite(mat);
-      sprite.scale.set(3.2, 0.9, 1);
+      sprite.scale.set(2.8, 0.78, 1);
       return sprite;
     }
 
     // =========================================================================
-    // 커스텀 3D 캐릭터 & NPC 로더 (자동 키 보정 + 원본 텍스처 보존 + 애니메이션)
+    // 3~4등신 SD~LD 커스텀 3D 캐릭터 & NPC 로더
     // =========================================================================
     const animatedMixers = [];
 
@@ -1429,29 +1420,31 @@
       }
     }
 
-    function buildMinimalPlaceholderCharacter(colorHex) {
+    // 업로드 전 임시 실루엣도 3.5등신 SD 비율(1.20m)에 맞춤
+    function buildMinimalPlaceholderCharacter(colorHex, targetHeight = 1.20) {
       const rig = new THREE.Group();
-      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.4 });
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.22, 1.15, 16), mat);
-      body.position.y = 0.72;
+      const s = targetHeight / 1.20;
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.35 });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.21 * s, 0.25 * s, 0.56 * s, 16), mat);
+      body.position.y = 0.34 * s;
       body.castShadow = true;
       const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 18, 18),
+        new THREE.SphereGeometry(0.27 * s, 18, 18),
         new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5 })
       );
-      head.position.y = 1.54;
+      head.position.y = 0.88 * s;
       head.castShadow = true;
       rig.add(body, head);
       return rig;
     }
 
-    function createCustomGlider(accentHex) {
+    function createCustomGlider(accentHex, charHeight = 1.20) {
       const holder = new THREE.Group();
-      holder.position.set(0, 2.35, 0);
+      holder.position.set(0, charHeight + 0.32, 0);
       holder.visible = false;
 
       const fallbackWing = new THREE.Mesh(
-        new THREE.BoxGeometry(2.8, 0.08, 0.95),
+        new THREE.BoxGeometry(2.2, 0.07, 0.78),
         new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.4 })
       );
       holder.add(fallbackWing);
@@ -1459,22 +1452,23 @@
       if (gltfLoader && ASSET_MANIFEST.glider) {
         gltfLoader.load(ASSET_MANIFEST.glider, (gltf) => {
           holder.remove(fallbackWing);
-          normalizeAndAttachModel(gltf.scene, 0.7, holder, null);
+          normalizeAndAttachModel(gltf.scene, 0.55, holder, null);
         });
       }
       return holder;
     }
 
-    function createCharacterEntity(nickname, subLabel, glbPath, fallbackColorHex, isNpc = false) {
+    function createCharacterEntity(nickname, subLabel, glbPath, fallbackColorHex, isNpc = false, targetHeight = ASSET_MANIFEST.playerHeight) {
       const root = new THREE.Group();
+      root.userData.charHeight = targetHeight;
 
-      const glider = createCustomGlider(fallbackColorHex);
+      const glider = createCustomGlider(fallbackColorHex, targetHeight);
       root.add(glider);
       root.userData.glider = glider;
 
       if (isNpc) {
         const ring = new THREE.Mesh(
-          new THREE.RingGeometry(0.85, 1.0, 36),
+          new THREE.RingGeometry(0.65, 0.78, 36),
           new THREE.MeshBasicMaterial({ color: fallbackColorHex, side: THREE.DoubleSide })
         );
         ring.rotation.x = -Math.PI / 2;
@@ -1488,11 +1482,11 @@
         isNpc ? "rgba(30, 41, 59, 0.92)" : "rgba(11, 18, 34, 0.84)",
         isNpc ? "#fbbf24" : "#34d399"
       );
-      labelSprite.position.y = 2.32;
+      labelSprite.position.y = targetHeight + 0.42;
       root.add(labelSprite);
       root.userData.labelSprite = labelSprite;
 
-      const placeholder = buildMinimalPlaceholderCharacter(fallbackColorHex);
+      const placeholder = buildMinimalPlaceholderCharacter(fallbackColorHex, targetHeight);
       root.add(placeholder);
 
       if (gltfLoader && glbPath) {
@@ -1500,12 +1494,10 @@
           glbPath,
           (gltf) => {
             root.remove(placeholder);
-            normalizeAndAttachModel(gltf.scene, 1.85, root, gltf.animations);
+            normalizeAndAttachModel(gltf.scene, targetHeight, root, gltf.animations);
           },
           undefined,
-          () => {
-            // 파일이 아직 업로드되지 않은 경우 임시 실루엣 유지
-          }
+          () => {}
         );
       }
 
@@ -1548,8 +1540,10 @@
       ctx.fillText(shortMsg, 256, 65);
       bubble.material.map = new THREE.CanvasTexture(c);
       bubble.material.needsUpdate = true;
-      bubble.position.y = 3.1;
-      bubble.scale.set(3.5, 0.76, 1);
+
+      const ch = avatarGroup.userData.charHeight || ASSET_MANIFEST.playerHeight;
+      bubble.position.y = ch + 1.15;
+      bubble.scale.set(3.2, 0.70, 1);
 
       avatarGroup.add(bubble);
       avatarGroup.userData.bubbleSprite = bubble;
@@ -1562,11 +1556,11 @@
 
     let myAvatar = null;
 
-    // 4대 사상가 NPC 배치 (각각 고유 .glb 경로 연결)
+    // 4대 사상가 NPC 배치 (SD~LD 신장 적용)
     PHILOSOPHERS.forEach((npc) => {
       const ny = getSurfaceHeightAt(npc.x, npc.z, 50);
       const glbPath = ASSET_MANIFEST.npcs[npc.id] || "";
-      const mesh = createCharacterEntity(npc.name, npc.title, glbPath, npc.color, true);
+      const mesh = createCharacterEntity(npc.name, npc.title, glbPath, npc.color, true, ASSET_MANIFEST.npcHeight);
       mesh.position.set(npc.x, ny, npc.z);
       mesh.lookAt(0, ny, 0);
       scene.add(mesh);
@@ -1574,31 +1568,31 @@
       npc.mesh = mesh;
     });
 
-    // 보물상자 5개 배치 (커스텀 chest.glb 지원)
+    // 보물상자 5개 배치
     WISDOM_CHESTS.forEach((ch) => {
       const cy = getSurfaceHeightAt(ch.x, ch.z, 50);
       ch.y = cy;
       const group = new THREE.Group();
 
       const fallbackChest = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, 0.75, 0.8),
+        new THREE.BoxGeometry(0.95, 0.65, 0.7),
         new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4, metalness: 0.5 })
       );
-      fallbackChest.position.y = 0.38;
+      fallbackChest.position.y = 0.33;
       fallbackChest.castShadow = true;
       group.add(fallbackChest);
 
       const beacon = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.1, 0.32, 3.4, 12),
+        new THREE.CylinderGeometry(0.08, 0.26, 2.8, 12),
         new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.35 })
       );
-      beacon.position.y = 1.8;
+      beacon.position.y = 1.5;
       group.add(beacon);
 
       if (gltfLoader && ASSET_MANIFEST.chest) {
         gltfLoader.load(ASSET_MANIFEST.chest, (gltf) => {
           group.remove(fallbackChest);
-          normalizeAndAttachModel(gltf.scene, 0.9, group, gltf.animations);
+          normalizeAndAttachModel(gltf.scene, 0.78, group, gltf.animations);
         });
       }
 
@@ -1608,30 +1602,30 @@
       ch.beacon = beacon;
     });
 
-    // 사유의 비석 관리 (커스텀 stele.glb 지원)
+    // 사유의 비석 관리
     const stelesList = [];
     function spawnSteleMesh(steleData) {
       if (stelesList.some((s) => s.id === steleData.id)) return;
       const group = new THREE.Group();
 
       const fallbackStone = new THREE.Mesh(
-        new THREE.BoxGeometry(0.85, 1.85, 0.36),
+        new THREE.BoxGeometry(0.75, 1.55, 0.32),
         new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65 })
       );
-      fallbackStone.position.y = 0.92;
+      fallbackStone.position.y = 0.78;
       fallbackStone.castShadow = true;
       group.add(fallbackStone);
 
       if (gltfLoader && ASSET_MANIFEST.stele) {
         gltfLoader.load(ASSET_MANIFEST.stele, (gltf) => {
           group.remove(fallbackStone);
-          normalizeAndAttachModel(gltf.scene, 1.9, group, null);
+          normalizeAndAttachModel(gltf.scene, 1.6, group, null);
         });
       }
 
       const label = createLabelSprite(`🪨 ${steleData.author}의 비석`, steleData.topic || "윤리 성찰", "rgba(11, 18, 34, 0.86)", "#38bdf8");
-      label.position.y = 2.35;
-      label.scale.set(2.9, 0.8, 1);
+      label.position.y = 1.98;
+      label.scale.set(2.6, 0.72, 1);
       group.add(label);
 
       const sy = typeof steleData.y === "number" ? steleData.y : getSurfaceHeightAt(steleData.x, steleData.z, 50);
@@ -1746,7 +1740,8 @@
           `${p.job || "의무론"} · Lv.${p.level || 1}`,
           isRemoteGm ? ASSET_MANIFEST.gmCharacter : ASSET_MANIFEST.playerCharacter,
           isRemoteGm ? 0xf59e0b : 0x10b981,
-          false
+          false,
+          ASSET_MANIFEST.playerHeight
         );
         mesh.position.set(p.x || 0, py, p.z || 4);
         scene.add(mesh);
@@ -2265,6 +2260,18 @@
       });
     }
 
+    function refreshAvatarNameplate(avatarGroup) {
+      if (!avatarGroup) return;
+      if (avatarGroup.userData.labelSprite) {
+        avatarGroup.remove(avatarGroup.userData.labelSprite);
+      }
+      const ch = avatarGroup.userData.charHeight || ASSET_MANIFEST.playerHeight;
+      const newLabel = createLabelSprite(myState.nickname, `${myState.job} · Lv.${myState.level}`, "rgba(11, 18, 34, 0.84)", "#34d399");
+      newLabel.position.y = ch + 0.42;
+      avatarGroup.add(newLabel);
+      avatarGroup.userData.labelSprite = newLabel;
+    }
+
     function grantPlayerXp(amount, prefixText) {
       myState.xp += amount;
       if (myState.xp >= 100) {
@@ -2275,13 +2282,7 @@
         showToast(`${prefixText} · 경험치 +${amount}`);
       }
       updateHudUI();
-      if (myAvatar) {
-        myAvatar.remove(myAvatar.userData.labelSprite);
-        const newLabel = createLabelSprite(myState.nickname, `${myState.job} · Lv.${myState.level}`, "rgba(11, 18, 34, 0.84)", "#34d399");
-        newLabel.position.y = 2.32;
-        myAvatar.add(newLabel);
-        myAvatar.userData.labelSprite = newLabel;
-      }
+      refreshAvatarNameplate(myAvatar);
     }
 
     function openSteleReadModal(stele) {
@@ -2337,9 +2338,9 @@
           if (text.length < 5) { alert("성찰 내용을 5자 이상 적어 주세요."); return; }
           submitBtn.disabled = true;
 
-          const sx = Number((myState.x + Math.sin(myState.rotY) * 1.6).toFixed(2));
-          const sz = Number((myState.z + Math.cos(myState.rotY) * 1.6).toFixed(2));
-          const sy = Number(getSurfaceHeightAt(sx, sz, myState.y + 1.5).toFixed(2));
+          const sx = Number((myState.x + Math.sin(myState.rotY) * 1.4).toFixed(2));
+          const sz = Number((myState.z + Math.cos(myState.rotY) * 1.4).toFixed(2));
+          const sy = Number(getSurfaceHeightAt(sx, sz, myState.y + 1.2).toFixed(2));
 
           const steleData = {
             kind: "stele",
@@ -2389,13 +2390,7 @@
           btn.onclick = async () => {
             myState.job = cls.name;
             updateHudUI();
-            if (myAvatar) {
-              myAvatar.remove(myAvatar.userData.labelSprite);
-              const newLabel = createLabelSprite(myState.nickname, `${myState.job} · Lv.${myState.level}`, "rgba(11, 18, 34, 0.84)", "#34d399");
-              newLabel.position.y = 2.32;
-              myAvatar.add(newLabel);
-              myAvatar.userData.labelSprite = newLabel;
-            }
+            refreshAvatarNameplate(myAvatar);
             await saveProgressToFirestore();
             sendWs({ type: "player_update", uid: myState.uid, nickname: myState.nickname, job: myState.job, level: myState.level, spectrum: myState.spectrum });
             showToast(`🧭 사상 클래스가 '${cls.name}'(으)로 변경되었습니다.`);
@@ -2423,12 +2418,12 @@
     });
 
     // =========================================================================
-    // 이동, 점프, 패러세일 활강, 카메라 조작
+    // 이동, 점프, 패러세일 활강, SD~LD 최적화 카메라 조작
     // =========================================================================
     const keys = {};
     let camYaw = 0;
-    let camPitch = 0.36;
-    let camDist = 9.5;
+    let camPitch = 0.34;
+    let camDist = 7.2;
     let isDraggingCam = false;
     let lastMouseX = 0;
     let lastMouseY = 0;
@@ -2437,7 +2432,7 @@
     function handleJumpOrGlide() {
       if (modalBackdrop.classList.contains("open")) return;
       if (myState.onGround) {
-        myState.velY = 9.4;
+        myState.velY = 8.6;
         myState.onGround = false;
         myState.isGliding = false;
       } else if (!myState.exhausted && myState.stamina > 8) {
@@ -2469,13 +2464,13 @@
     window.addEventListener("mousemove", (e) => {
       if (!isDraggingCam) return;
       camYaw -= (e.clientX - lastMouseX) * 0.0065;
-      camPitch = Math.max(0.12, Math.min(1.12, camPitch + (e.clientY - lastMouseY) * 0.005));
+      camPitch = Math.max(0.10, Math.min(1.10, camPitch + (e.clientY - lastMouseY) * 0.005));
       lastMouseX = e.clientX;
       lastMouseY = e.clientY;
     });
     window.addEventListener("mouseup", () => { isDraggingCam = false; });
     canvas.addEventListener("wheel", (e) => {
-      camDist = Math.max(4.0, Math.min(22, camDist + e.deltaY * 0.008));
+      camDist = Math.max(3.2, Math.min(18, camDist + e.deltaY * 0.007));
     }, { passive: true });
 
     let camTouchId = null;
@@ -2491,7 +2486,7 @@
       for (const t of e.changedTouches) {
         if (t.identifier === camTouchId) {
           camYaw -= (t.clientX - lastMouseX) * 0.0075;
-          camPitch = Math.max(0.14, Math.min(1.12, camPitch + (t.clientY - lastMouseY) * 0.006));
+          camPitch = Math.max(0.12, Math.min(1.10, camPitch + (t.clientY - lastMouseY) * 0.006));
           lastMouseX = t.clientX;
           lastMouseY = t.clientY;
         }
@@ -2660,7 +2655,7 @@
           const moveX = (-sinY * forward + cosY * right);
           const moveZ = (-cosY * forward - sinY * right);
 
-          const speed = myState.isGliding ? 9.8 : (wantsSprint ? 10.2 : 6.2);
+          const speed = myState.isGliding ? 8.8 : (wantsSprint ? 9.0 : 5.5);
           myState.x += moveX * speed * dt;
           myState.z += moveZ * speed * dt;
 
@@ -2677,9 +2672,9 @@
         // 3D 지면 높이 인식 및 중력/활강 물리
         const groundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
         if (myState.isGliding) {
-          myState.velY = Math.max(-2.1, myState.velY - 6.0 * dt);
+          myState.velY = Math.max(-2.0, myState.velY - 6.0 * dt);
         } else {
-          myState.velY -= 22.0 * dt;
+          myState.velY -= 21.0 * dt;
         }
         myState.y += myState.velY * dt;
 
@@ -2719,31 +2714,33 @@
           });
         }
 
+        // SD~LD 체형 높이에 맞춘 카메라 시선 초점 보정
+        const lookAtY = myState.y + ASSET_MANIFEST.playerHeight * 0.72;
         const targetCamX = myState.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
-        const targetCamY = myState.y + 1.7 + Math.sin(camPitch) * camDist;
+        const targetCamY = lookAtY + Math.sin(camPitch) * camDist;
         const targetCamZ = myState.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
         camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 0.16);
-        camera.lookAt(myState.x, myState.y + 1.45, myState.z);
+        camera.lookAt(myState.x, lookAtY, myState.z);
 
         let closest = null;
-        let minDist = 3.6;
+        let minDist = 3.2;
         for (const npc of PHILOSOPHERS) {
           const d = Math.hypot(myState.x - npc.x, myState.z - npc.z);
-          if (d < minDist && Math.abs(myState.y - npc.y) < 3.0) {
+          if (d < minDist && Math.abs(myState.y - npc.y) < 2.5) {
             minDist = d;
             closest = { kind: "npc", data: npc };
           }
         }
         for (const ch of WISDOM_CHESTS) {
           const d = Math.hypot(myState.x - ch.x, myState.z - ch.z);
-          if (d < minDist && Math.abs(myState.y - ch.y) < 3.0) {
+          if (d < minDist && Math.abs(myState.y - ch.y) < 2.5) {
             minDist = d;
             closest = { kind: "chest", data: ch };
           }
         }
         for (const st of stelesList) {
           const d = Math.hypot(myState.x - st.x, myState.z - st.z);
-          if (d < minDist && Math.abs(myState.y - st.y) < 3.0) {
+          if (d < minDist && Math.abs(myState.y - st.y) < 2.5) {
             minDist = d;
             closest = { kind: "stele", data: st };
           }
@@ -2826,7 +2823,14 @@
       const charColor = isTeacherGM ? 0xf59e0b : (clsObj ? clsObj.color : 0x2563eb);
       const charGlb = isTeacherGM ? ASSET_MANIFEST.gmCharacter : ASSET_MANIFEST.playerCharacter;
 
-      myAvatar = createCharacterEntity(myState.nickname, `${myState.job} · Lv.${myState.level}`, charGlb, charColor, false);
+      myAvatar = createCharacterEntity(
+        myState.nickname,
+        `${myState.job} · Lv.${myState.level}`,
+        charGlb,
+        charColor,
+        false,
+        ASSET_MANIFEST.playerHeight
+      );
       myState.y = getSurfaceHeightAt(myState.x, myState.z, 50);
       myAvatar.position.set(myState.x, myState.y, myState.z);
       scene.add(myAvatar);
