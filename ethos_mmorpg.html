@@ -1304,6 +1304,10 @@
           }
           mapObj.updateMatrixWorld(true);
 
+          // 대륙 해안선 최저 높이에 바다 수면 자동 정렬
+          const finalBox = new THREE.Box3().setFromObject(mapObj);
+          ASSET_MANIFEST.oceanSeaLevel = Number((finalBox.min.y + 0.15).toFixed(2));
+          oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
           mapObj.traverse((child) => {
             if (child.isMesh) {
               child.castShadow = true;
