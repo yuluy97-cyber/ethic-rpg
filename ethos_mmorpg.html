@@ -683,7 +683,7 @@
     <div class="controls-hint">
       <strong>이동 / 질주(고속 수영):</strong> W A S D · Shift<br />
       <strong>점프 / 패러세일 / 상륙:</strong> Space<br />
-      <strong>시점 / 상호작용 / 좌표복사:</strong> 드래그 · E · C
+      <strong>시점 / 상호작용 / 좌표·수면:</strong> 드래그 · E · C · [ ]
     </div>
   </div>
 
@@ -758,7 +758,7 @@
       // 대륙 전체 가로폭 자동 보정 크기(m)
       worldMapTargetWidth: 260,
 
-      // 중앙 광장 기준 해수면 높이 (로드 시 해안선 최저점에 맞춰 자동 정렬, [ / ] 키로 실시간 조정 가능)
+      // 해수면 높이 (로드 시 해안선 실제 높이에 자동 정렬, 게임 중 [ / ] 키로 실시간 조정 가능)
       oceanSeaLevel: -0.65,
 
       // 대륙 회전 미세 조정(라디안)
@@ -1079,7 +1079,7 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 0.98;
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0022);
@@ -1111,9 +1111,9 @@
       composer.addPass(new THREE.RenderPass(scene, camera));
       composer.addPass(new THREE.UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        0.34,
-        0.65,
-        0.90
+        0.14,
+        0.50,
+        1.05
       ));
     }
 
@@ -1149,10 +1149,10 @@
     });
     scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x334155, 1.05);
+    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x334155, 0.98);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.4);
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
     sunLight.position.set(75, 110, -65);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 2048;
@@ -1169,9 +1169,9 @@
     const oceanMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(900, 900),
       new THREE.MeshStandardMaterial({
-        color: 0x0ea5e9,
-        roughness: 0.18,
-        metalness: 0.65,
+        color: 0x0284c7,
+        roughness: 0.22,
+        metalness: 0.55,
         transparent: true,
         opacity: 0.86
       })
@@ -1223,13 +1223,15 @@
         downRaycaster.set(new THREE.Vector3(x, rayOriginY, z), downDir);
         const hits = downRaycaster.intersectObjects(walkableMeshes, true);
         if (hits.length > 0) {
+          if (currentY > 100) return hits[0].point.y;
           for (const hit of hits) {
-            if (hit.point.y <= currentY + 0.95) {
+            if (hit.point.y <= currentY + 1.15) {
               return hit.point.y;
             }
           }
-          return hits[hits.length - 1].point.y;
+          return currentY;
         }
+        return ASSET_MANIFEST.oceanSeaLevel - 15.0;
       }
       return getFallbackHeight(x, z);
     }
@@ -1305,9 +1307,21 @@
           }
           mapObj.updateMatrixWorld(true);
 
-          // 대륙 해안선 최저 높이에 바다 수면 자동 정렬
+          // 대륙 윗면(해안선·강바닥)의 실제 최저 높이를 탐색해 수면 자동 정렬
+          let minShoreY = Infinity;
+          const scanRay = new THREE.Raycaster();
+          for (let sx = -125; sx <= 125; sx += 12) {
+            for (let sz = -125; sz <= 125; sz += 12) {
+              scanRay.set(new THREE.Vector3(sx, 500, sz), new THREE.Vector3(0, -1, 0));
+              const sHits = scanRay.intersectObject(mapObj, true);
+              if (sHits.length > 0 && sHits[0].point.y < minShoreY) {
+                minShoreY = sHits[0].point.y;
+              }
+            }
+          }
           const finalBox = new THREE.Box3().setFromObject(mapObj);
-          ASSET_MANIFEST.oceanSeaLevel = Number((finalBox.min.y + 0.15).toFixed(2));
+          const baseShoreY = Number.isFinite(minShoreY) ? minShoreY : finalBox.min.y;
+          ASSET_MANIFEST.oceanSeaLevel = Number((baseShoreY + 0.35).toFixed(2));
           oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
 
           mapObj.traverse((child) => {
@@ -1324,7 +1338,7 @@
           scene.add(mapObj);
           walkableMeshes.push(mapObj);
           realignAllEntitiesToSurface();
-          appendChat("시스템", "✨ 커스텀 3D 대륙 지형 및 수영 시스템이 적용되었습니다! ([ / ] 키로 수면 높이 조절 가능)", "sys");
+          appendChat("시스템", "✨ 커스텀 3D 대륙 지형 및 강·바다 수영 시스템이 적용되었습니다! ([ / ] 키로 수면 조절)", "sys");
         },
         undefined,
         (err) => {
@@ -1456,13 +1470,13 @@
     function buildMinimalPlaceholderCharacter(colorHex, targetHeight = 1.20) {
       const rig = new THREE.Group();
       const s = targetHeight / 1.20;
-      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.35 });
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45, metalness: 0.25 });
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.21 * s, 0.25 * s, 0.56 * s, 16), mat);
       body.position.y = 0.34 * s;
       body.castShadow = true;
       const head = new THREE.Mesh(
         new THREE.SphereGeometry(0.27 * s, 18, 18),
-        new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5 })
+        new THREE.MeshStandardMaterial({ color: 0xfcd34d, roughness: 0.6 })
       );
       head.position.y = 0.88 * s;
       head.castShadow = true;
@@ -1580,7 +1594,7 @@
         if (isSwimming) {
           const pulse = 1.0 + Math.sin(now * 0.007) * 0.18;
           ripple.scale.set(pulse, pulse, 1);
-          ripple.position.y = ASSET_MANIFEST.oceanSeaLevel - charRoot.position.y + 0.03;
+          ripple.position.y = Math.max(0.03, ASSET_MANIFEST.oceanSeaLevel - charRoot.position.y + 0.03);
         }
       }
     }
@@ -2683,13 +2697,13 @@
         const groundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
         const seaY = ASSET_MANIFEST.oceanSeaLevel;
         const charH = ASSET_MANIFEST.playerHeight;
-        const deepWaterY = seaY - charH * 0.55;
+        const deepWaterY = seaY - 0.18;
 
-        if (groundY < deepWaterY && myState.y <= seaY - charH * 0.30 && myState.velY <= 1.5) {
+        if (groundY <= deepWaterY && myState.y <= seaY + 0.25 && myState.velY <= 1.5) {
           myState.isSwimming = true;
           myState.isGliding = false;
           myState.onGround = false;
-        } else if (groundY >= deepWaterY) {
+        } else if (groundY > deepWaterY) {
           myState.isSwimming = false;
         }
 
@@ -2741,8 +2755,14 @@
           const speed = myState.isSwimming
             ? (myState.exhausted ? 2.4 : (wantsSprint ? 6.8 : 4.2))
             : (myState.isGliding ? 9.5 : (wantsSprint ? 9.8 : 6.0));
-          myState.x += moveX * speed * dt;
-          myState.z += moveZ * speed * dt;
+          const nextX = myState.x + moveX * speed * dt;
+          const nextZ = myState.z + moveZ * speed * dt;
+          const nextStepY = getSurfaceHeightAt(nextX, nextZ, myState.y);
+
+          if (nextStepY <= myState.y + 1.15) {
+            myState.x = nextX;
+            myState.z = nextZ;
+          }
 
           const distFromCenter = Math.hypot(myState.x, myState.z);
           if (distFromCenter > 132) {
@@ -2755,7 +2775,8 @@
         }
 
         if (myState.isSwimming) {
-          myState.y = seaY - charH * 0.45 + Math.sin(now * 0.0045) * 0.04;
+          const swimFloatY = Math.max(groundY + 0.05, seaY - charH * 0.28);
+          myState.y = swimFloatY + Math.sin(now * 0.0045) * 0.04;
           myState.velY = 0;
         } else {
           if (myState.isGliding) {
