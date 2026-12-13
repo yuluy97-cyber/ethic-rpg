@@ -708,6 +708,8 @@
   <!-- Three.js 코어 + GLTFLoader + PostProcessing Bloom CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
@@ -752,7 +754,7 @@
     // =========================================================================
     const ASSET_MANIFEST = {
       // 1. 전체 오픈월드 지형/광장/다리 일체형 맵 (.glb)
-      worldMap: "worldMap: "https://corsproxy.io/?url=https://github.com/yuluy97-cyber/ethic-rpg/releases/download/v1.0/world_map.glb",",
+      worldMap: "worldMap: "./models/world_map.glb",",
       worldMapScale: 1.0,
 
       // 2. 맵 위에 추가로 세울 개별 건물·신전·동상·나무 목록
@@ -1167,6 +1169,11 @@
     // 커스텀 3D 월드 맵 & 건축물 로더 + Raycaster 지면 높이 감지기
     // =========================================================================
     const gltfLoader = THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
+    if (gltfLoader && THREE.DRACOLoader) {
+      const dracoLoader = new THREE.DRACOLoader();
+      dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.4.1/");
+      gltfLoader.setDRACOLoader(dracoLoader);
+    }
     const walkableMeshes = [];
     const fallbackWorldGroup = new THREE.Group();
     scene.add(fallbackWorldGroup);
