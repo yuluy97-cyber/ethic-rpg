@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>2022 개정 윤리 3D MMORPG — 아고라 광장</title>
+  <title>2022 개정 윤리 3D 오픈월드 MMORPG — 아고라 연대기</title>
   <style>
     :root {
-      --bg-panel: rgba(15, 23, 42, 0.86);
+      --bg-panel: rgba(11, 18, 34, 0.82);
       --border: rgba(148, 163, 184, 0.28);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -22,7 +22,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0b1120;
+      background: #070d19;
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", sans-serif;
       color: var(--text);
     }
@@ -35,6 +35,21 @@
       display: block;
       touch-action: none;
     }
+
+    /* 젤다 스타일 원형 스태미나 휠 */
+    #staminaWheelWrap {
+      position: fixed;
+      left: 54%;
+      top: 44%;
+      width: 46px;
+      height: 46px;
+      pointer-events: none;
+      z-index: 18;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    #staminaWheelWrap.visible { opacity: 1; }
+    #staminaWheelWrap svg { width: 100%; height: 100%; transform: rotate(-90deg); filter: drop-shadow(0 2px 6px rgba(0,0,0,0.65)); }
 
     /* 상단 상태 HUD */
     .hud-top {
@@ -56,15 +71,15 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 10px 14px;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
     }
 
     .player-info {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      min-width: 230px;
+      min-width: 245px;
     }
     .player-header {
       display: flex;
@@ -105,6 +120,13 @@
       transform: translateX(-50%);
       transition: left 0.3s ease;
     }
+    .explore-stat {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
 
     .top-right-group {
       display: flex;
@@ -140,7 +162,7 @@
       font-size: 0.83rem;
       font-weight: 600;
       cursor: pointer;
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
       transition: transform 0.1s, background 0.15s;
     }
     .hud-btn:hover { background: rgba(30, 41, 59, 0.95); }
@@ -151,16 +173,16 @@
       color: #fde68a;
     }
     .hud-btn.gm {
-      background: linear-gradient(135deg, rgba(139, 92, 246, 0.85), rgba(59, 130, 246, 0.85));
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.88), rgba(59, 130, 246, 0.88));
       border-color: #c4b5fd;
       color: #ffffff;
-      box-shadow: 0 0 16px rgba(139, 92, 246, 0.45);
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.5);
     }
 
-    /* 상단 중앙 실시간 수업 공지 & 윤리 토론 배너 */
+    /* 실시간 수업 공지 및 윤리 토론 배너 */
     #gmLiveContainer {
       position: fixed;
-      top: 76px;
+      top: 86px;
       left: 50%;
       transform: translateX(-50%);
       width: 620px;
@@ -174,22 +196,17 @@
     .live-banner {
       pointer-events: auto;
       background: rgba(15, 23, 42, 0.93);
-      border: 1px solid rgba(251, 191, 36, 0.7);
+      border: 1px solid rgba(251, 191, 36, 0.72);
       border-radius: 14px;
       padding: 11px 16px;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
       backdrop-filter: blur(12px);
       display: none;
-      animation: slideDown 0.25s ease;
     }
     .live-banner.show { display: block; }
     .live-banner.debate {
-      border-color: rgba(167, 139, 250, 0.8);
+      border-color: rgba(167, 139, 250, 0.82);
       background: rgba(23, 21, 59, 0.94);
-    }
-    @keyframes slideDown {
-      from { opacity: 0; transform: translateY(-10px); }
-      to { opacity: 1; transform: translateY(0); }
     }
     .banner-top {
       display: flex;
@@ -218,31 +235,10 @@
       user-select: text;
       -webkit-user-select: text;
     }
-    .vote-bar-wrap {
-      margin-top: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .vote-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #e2e8f0;
-    }
-    .vote-track {
-      height: 10px;
-      border-radius: 99px;
-      background: #ef4444;
-      overflow: hidden;
-      display: flex;
-    }
-    .vote-fill-a {
-      height: 100%;
-      background: #3b82f6;
-      transition: width 0.35s ease;
-    }
+    .vote-bar-wrap { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+    .vote-labels { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; color: #e2e8f0; }
+    .vote-track { height: 10px; border-radius: 99px; background: #ef4444; overflow: hidden; display: flex; }
+    .vote-fill-a { height: 100%; background: #3b82f6; transition: width 0.35s ease; }
     .banner-action-btn {
       background: #8b5cf6;
       border: none;
@@ -260,14 +256,14 @@
       bottom: 165px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(59, 130, 246, 0.65);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.75);
       color: #e0f2fe;
-      padding: 10px 18px;
+      padding: 10px 20px;
       border-radius: 99px;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       font-weight: 700;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
       cursor: pointer;
       z-index: 25;
       display: none;
@@ -289,14 +285,14 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 10px;
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
       z-index: 20;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
     .chat-log {
-      height: 118px;
+      height: 112px;
       overflow-y: auto;
       font-size: 0.82rem;
       line-height: 1.45;
@@ -312,10 +308,7 @@
     .chat-msg.sys { color: #93c5fd; font-style: italic; }
     .chat-msg.gm { color: #fde68a; font-weight: 700; }
     .chat-msg strong { color: #6ee7b7; }
-    .chat-form {
-      display: flex;
-      gap: 6px;
-    }
+    .chat-form { display: flex; gap: 6px; }
     .chat-form input {
       flex: 1;
       background: rgba(15, 23, 42, 0.9);
@@ -340,25 +333,40 @@
       font-size: 0.82rem;
     }
 
-    /* 우측 하단 조작 안내 & 모바일 조이스틱 */
-    .controls-hint {
+    /* 우측 하단 미니맵 + 조작 가이드 */
+    .right-bottom-panel {
       position: fixed;
       right: 12px;
       bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      z-index: 16;
+      pointer-events: none;
+    }
+    #minimapCanvas {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: rgba(11, 18, 34, 0.86);
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .controls-hint {
       background: var(--bg-panel);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 9px 13px;
-      font-size: 0.77rem;
+      font-size: 0.76rem;
       color: var(--muted);
       line-height: 1.5;
-      backdrop-filter: blur(8px);
-      z-index: 15;
+      backdrop-filter: blur(10px);
     }
     @media (max-width: 768px) {
-      .controls-hint { display: none; }
+      .right-bottom-panel { display: none; }
       .chat-box { bottom: 135px; width: 280px; }
-      .chat-log { height: 82px; }
+      .chat-log { height: 80px; }
     }
 
     #joystickZone {
@@ -384,25 +392,26 @@
       background: rgba(59, 130, 246, 0.85);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
     }
-    #mobileActionBtn {
+    .mobile-btns {
       display: none;
       position: fixed;
-      right: 22px;
-      bottom: 28px;
-      width: 74px;
-      height: 74px;
-      border-radius: 50%;
-      background: rgba(16, 185, 129, 0.88);
-      border: 2px solid #a7f3d0;
-      color: #052e16;
-      font-weight: 800;
-      font-size: 0.9rem;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      right: 18px;
+      bottom: 24px;
+      gap: 10px;
       z-index: 22;
+    }
+    .mobile-circle-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.6);
+      font-weight: 800;
+      font-size: 0.82rem;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
     }
     @media (pointer: coarse), (max-width: 820px) {
       #joystickZone { display: block; }
-      #mobileActionBtn { display: block; }
+      .mobile-btns { display: flex; }
     }
 
     /* 모달 */
@@ -438,21 +447,9 @@
       margin-bottom: 14px;
     }
     .modal-header h3 { font-size: 1.18rem; color: #f8fafc; }
-    .close-x {
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 1.3rem;
-      cursor: pointer;
-    }
-    .modal-body p {
-      color: #cbd5e1;
-      font-size: 0.92rem;
-      line-height: 1.58;
-      margin-bottom: 14px;
-    }
+    .close-x { background: none; border: none; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+    .modal-body p { color: #cbd5e1; font-size: 0.92rem; line-height: 1.58; margin-bottom: 14px; }
 
-    /* GM 탭 메뉴 */
     .gm-tabs {
       display: flex;
       gap: 6px;
@@ -471,17 +468,9 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .gm-tab-btn.active {
-      background: #4f46e5;
-      border-color: #818cf8;
-      color: #ffffff;
-    }
+    .gm-tab-btn.active { background: #4f46e5; border-color: #818cf8; color: #ffffff; }
 
-    .choice-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    .choice-list { display: flex; flex-direction: column; gap: 10px; }
     .choice-btn {
       text-align: left;
       background: #0f172a;
@@ -494,10 +483,7 @@
       line-height: 1.45;
       transition: border-color 0.15s, background 0.15s;
     }
-    .choice-btn:hover, .choice-btn.selected {
-      border-color: var(--primary);
-      background: #172554;
-    }
+    .choice-btn:hover, .choice-btn.selected { border-color: var(--primary); background: #172554; }
     .choice-tag {
       display: inline-block;
       font-size: 0.74rem;
@@ -509,13 +495,7 @@
       color: #93c5fd;
     }
 
-    label.field-label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #cbd5e1;
-      margin-bottom: 5px;
-    }
+    label.field-label { display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; }
     input.modal-input, textarea, select.modal-select {
       width: 100%;
       background: #0f172a;
@@ -530,11 +510,7 @@
     }
     input.modal-input:focus, textarea:focus, select.modal-select:focus { border-color: var(--primary); }
 
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 4px;
-    }
+    .btn-row { display: flex; gap: 8px; margin-top: 4px; }
     .primary-action-btn {
       flex: 1;
       background: var(--accent);
@@ -546,15 +522,8 @@
       font-size: 0.94rem;
       cursor: pointer;
     }
-    .primary-action-btn.purple {
-      background: #8b5cf6;
-      color: #ffffff;
-    }
-    .primary-action-btn.danger {
-      background: rgba(239, 68, 68, 0.2);
-      border: 1px solid rgba(239, 68, 68, 0.5);
-      color: #fca5a5;
-    }
+    .primary-action-btn.purple { background: #8b5cf6; color: #ffffff; }
+    .primary-action-btn.danger { background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.5); color: #fca5a5; }
     .primary-action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .opinion-feed {
@@ -570,18 +539,13 @@
       gap: 7px;
       font-size: 0.83rem;
     }
-    .opinion-item {
-      padding-bottom: 6px;
-      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
-      line-height: 1.4;
-    }
+    .opinion-item { padding-bottom: 6px; border-bottom: 1px solid rgba(51, 65, 85, 0.6); line-height: 1.4; }
     .opinion-item:last-child { border-bottom: none; padding-bottom: 0; }
 
-    /* 로딩 오버레이 */
     #loadingOverlay {
       position: fixed;
       inset: 0;
-      background: #0f172a;
+      background: #070d19;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -590,10 +554,10 @@
       z-index: 100;
     }
     .spinner {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border: 4px solid rgba(59, 130, 246, 0.25);
-      border-top-color: #3b82f6;
+      border-top-color: #38bdf8;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -601,7 +565,7 @@
 
     #toastBox {
       position: fixed;
-      top: 72px;
+      top: 82px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(16, 185, 129, 0.96);
@@ -620,10 +584,19 @@
 
   <div id="loadingOverlay">
     <div class="spinner"></div>
-    <div id="loadingText" style="font-weight:700; color:#e2e8f0;">아고라 3D 광장 입장 준비 중...</div>
+    <div id="loadingText" style="font-weight:700; color:#e2e8f0;">아고라 오픈월드 & 3D 캐릭터 불러오는 중...</div>
   </div>
 
   <canvas id="gameCanvas"></canvas>
+
+  <!-- 젤다 스타일 원형 스태미나 게이지 -->
+  <div id="staminaWheelWrap">
+    <svg viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="15" fill="none" stroke="rgba(15,23,42,0.75)" stroke-width="5" />
+      <circle id="staminaArc" cx="20" cy="20" r="15" fill="none" stroke="#22c55e" stroke-width="4.2"
+              stroke-dasharray="94.25" stroke-dashoffset="0" stroke-linecap="round" />
+    </svg>
+  </div>
 
   <div id="toastBox"></div>
 
@@ -645,6 +618,10 @@
           <div id="hudSpecThumb" class="spec-thumb" style="left:50%;"></div>
         </div>
       </div>
+      <div class="explore-stat">
+        <span id="hudChestStat">🎁 지혜의 보물상자: 0/5</span>
+        <span id="hudAltitude">고도: 0m</span>
+      </div>
     </div>
 
     <div class="top-right-group">
@@ -653,13 +630,13 @@
         <span id="channelLabel">채널 연결 중...</span>
       </div>
       <button type="button" id="openGmModalBtn" class="hud-btn gm" style="display:none;">👑 수업 진행 (GM)</button>
-      <button type="button" id="openSteleWriteBtn" class="hud-btn gold">🪨 사유의 비석 세우기 (<span id="hudSteleCount">0</span>)</button>
+      <button type="button" id="openSteleWriteBtn" class="hud-btn gold">🪨 사유의 비석 (<span id="hudSteleCount">0</span>)</button>
       <button type="button" id="openClassModalBtn" class="hud-btn">🧭 사상 클래스</button>
       <button type="button" id="backLobbyBtn" class="hud-btn">🚪 로비로</button>
     </div>
   </div>
 
-  <!-- 상단 중앙 실시간 공지 및 토론 배너 -->
+  <!-- 실시간 수업 공지 & 윤리 토론 배너 -->
   <div id="gmLiveContainer">
     <div id="gmNoticeBanner" class="live-banner">
       <div class="banner-top">
@@ -687,28 +664,34 @@
     </div>
   </div>
 
-  <!-- 근접 상호작용 안내 -->
+  <!-- 근접 상호작용 프롬프트 -->
   <button type="button" id="interactPrompt">✨ [E] 대화하기</button>
 
   <!-- 좌측 하단 광장 채팅 -->
   <div class="chat-box">
     <div id="chatLog" class="chat-log"></div>
     <form id="chatForm" class="chat-form">
-      <input id="chatInput" type="text" maxlength="80" placeholder="광장 친구들과 윤리 토론하기 (Enter)..." autocomplete="off" />
+      <input id="chatInput" type="text" maxlength="80" placeholder="오픈월드 친구들과 윤리 토론 (Enter)..." autocomplete="off" />
       <button type="submit">전송</button>
     </form>
   </div>
 
-  <!-- 우측 하단 PC 조작 가이드 -->
-  <div class="controls-hint">
-    <strong>이동:</strong> W A S D / 방향키<br />
-    <strong>시점 회전:</strong> 마우스 드래그 · 휠 줌<br />
-    <strong>대화/비석 열람:</strong> E 또는 Space
+  <!-- 우측 하단 미니맵 & 조작 가이드 -->
+  <div class="right-bottom-panel">
+    <canvas id="minimapCanvas" width="132" height="132"></canvas>
+    <div class="controls-hint">
+      <strong>이동 / 질주:</strong> W A S D · Shift<br />
+      <strong>점프 / 패러세일 활강:</strong> Space (공중 재입력)<br />
+      <strong>시점 / 상호작용:</strong> 마우스 드래그 · E
+    </div>
   </div>
 
-  <!-- 모바일 가상 조이스틱 & 상호작용 버튼 -->
+  <!-- 모바일 가상 조이스틱 & 버튼 -->
   <div id="joystickZone"><div id="joystickKnob"></div></div>
-  <button type="button" id="mobileActionBtn">대화</button>
+  <div class="mobile-btns">
+    <button type="button" id="mobileJumpBtn" class="mobile-circle-btn" style="background:rgba(59,130,246,0.88); color:#fff;">점프/활강</button>
+    <button type="button" id="mobileActionBtn" class="mobile-circle-btn" style="background:rgba(16,185,129,0.9); color:#052e16;">대화/열기</button>
+  </div>
 
   <!-- 범용 모달 -->
   <div id="modalBackdrop" class="modal-backdrop">
@@ -721,7 +704,15 @@
     </div>
   </div>
 
+  <!-- Three.js 코어 + GLTFLoader + PostProcessing Bloom CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -752,7 +743,8 @@
         measurementId: "G-0GZSER2SXB"
       },
       WS_SERVER_URL: "wss://ethic-school.duckdns.org",
-      LOBBY_URL: "./index.html"
+      LOBBY_URL: "./index.html",
+      CHARACTER_GLB_URL: "https://threejs.org/examples/models/gltf/Xbot.glb"
     };
 
     const app = initializeApp(CONFIG.FIREBASE_CONFIG);
@@ -770,14 +762,21 @@
       spectrum: 50,
       steleCount: 0,
       x: 0,
-      z: 9,
-      rotY: Math.PI
+      y: 0.25,
+      z: 8,
+      velY: 0,
+      rotY: Math.PI,
+      onGround: true,
+      isGliding: false,
+      isRunning: false,
+      stamina: 100,
+      exhausted: false
     };
 
-    // 실시간 수업 공지 & 윤리 토론 상태
+    // 실시간 GM 상태
     let activeNotice = null;
-    let activeDebate = null; // { debateId, question, optionA, optionB }
-    const debateVotesMap = new Map(); // uid -> { debateId, nickname, choice, reason }
+    let activeDebate = null;
+    const debateVotesMap = new Map();
     let lastHandledSummonId = null;
     let lastHandledNoticeId = null;
 
@@ -799,24 +798,54 @@
         question: "미래 세대의 환경권을 지키기 위해 현세대의 경제 성장과 소비를 법적으로 강하게 제한해야 할까?",
         optionA: "강력한 규제 찬성 (요나스의 책임 윤리·미래 세대 배려)",
         optionB: "자율적 기술 혁신 우선 (현세대 기본권과 경제적 자유)"
-      },
-      {
-        label: "맞춤형 유전자 편집 기술 허용 범위",
-        question: "질병 치료를 넘어 지능·신체 능력을 향상시키는 유전자 편집 기술까지 허용해야 할까?",
-        optionA: "치료 목적까지만 엄격 제한 (인간 존엄성과 자연성 보호)",
-        optionB: "개인의 자율적 선택 허용 (삶의 질 향상과 행복 추구)"
       }
     ];
 
-    // 2022 개정 윤리 사상가 NPC
+    // =========================================================================
+    // 오픈월드 지형 높이 함수 (아고라 섬 + 돌다리 + 신비의 호수 + 외곽 대륙 + 절벽 전망대)
+    // =========================================================================
+    function getTerrainHeight(x, z) {
+      const r = Math.hypot(x, z);
+
+      // 1. 중앙 아고라 대리석 섬 (반지름 16m)
+      if (r <= 16.0) {
+        return 0.25;
+      }
+
+      // 2. 아고라 섬과 외곽 대륙을 잇는 4방향 아치형 돌다리 (16m ~ 26m)
+      if (r > 16.0 && r < 26.0) {
+        const onNSBridge = Math.abs(x) < 2.6;
+        const onEWBridge = Math.abs(z) < 2.6;
+        if (onNSBridge || onEWBridge) {
+          const t = (r - 16.0) / 10.0;
+          return 0.25 + Math.sin(t * Math.PI) * 1.15;
+        }
+        // 호수 바닥 수심
+        return -1.25;
+      }
+
+      // 3. 북쪽 고지대 '지혜의 절벽 전망대' (x: 0, z: -56 부근, 높이 +13m) + 완만한 나선 오르막
+      const cliffDist = Math.hypot(x, z + 56);
+      if (cliffDist < 18.0) {
+        const plateau = Math.max(0, 1 - Math.max(0, cliffDist - 7.5) / 10.5);
+        return 0.3 + plateau * 12.7;
+      }
+
+      // 4. 외곽 대륙 완만한 구릉 지형
+      const hill = Math.sin(x * 0.055) * Math.cos(z * 0.055) * 2.1 + Math.sin((x + z) * 0.035) * 1.2;
+      const edgeBlend = Math.min(1, (r - 26.0) / 8.0);
+      return 0.25 + Math.max(-0.1, hill) * edgeBlend;
+    }
+
+    // 4대 사상가 NPC (오픈월드 각 명소에 배치)
     const PHILOSOPHERS = [
       {
         id: "kant",
         name: "이마누엘 칸트",
         title: "의무론 · 정언명령",
         color: 0x3b82f6,
-        x: -11,
-        z: -11,
+        x: -10.5,
+        z: -10.5,
         intro: "“네 의지의 준칙이 언제나 동시에 보편적 입법의 원리가 될 수 있도록 행위하라.” 결과보다 옳은 동기 그 자체가 중요하다네.",
         dilemma: {
           question: "[윤리 딜레마] 친구가 위험한 범죄자에게 쫓겨 네 집에 숨었다. 잠시 후 범죄자가 찾아와 친구의 행방을 묻는다면 어떻게 하겠는가?",
@@ -825,15 +854,15 @@
               tag: "의무론적 관점 (진실 의무 준수)",
               text: "거짓말은 보편화될 수 없는 악이므로 거짓말은 하지 않고 침묵하거나 다른 방식으로 대처한다.",
               spectrumDelta: +8,
-              xp: 40,
+              xp: 45,
               feedback: "칸트: 진실을 말할 의무는 어떤 예외도 허용하지 않는 무조건적 정언명령이지. 너의 원칙이 돋보이는구나!"
             },
             {
               tag: "결과론·배려 윤리적 관점 (생명 보호)",
               text: "무고한 생명을 살리는 것이 더 시급한 도덕적 책무이므로 거짓말을 해서라도 친구를 지킨다.",
               spectrumDelta: -6,
-              xp: 40,
-              feedback: "칸트: 자네는 결과와 생명의 가치를 우선시했군. 공리주의자 벤담과도 이 문제를 깊이 토론해 보게."
+              xp: 45,
+              feedback: "칸트: 자네는 결과와 생명의 가치를 우선시했군. 동쪽 성역의 벤담과도 이 문제를 깊이 토론해 보게."
             }
           ]
         }
@@ -843,8 +872,8 @@
         name: "제러미 벤담 & 밀",
         title: "공리주의 · 최대 행복",
         color: 0xf59e0b,
-        x: 11,
-        z: -11,
+        x: 36,
+        z: -16,
         intro: "“최대 다수의 최대 행복!” 모든 행위의 옳고 그름은 그것이 가져오는 쾌락과 행복의 총량으로 판단해야 합니다.",
         dilemma: {
           question: "[윤리 딜레마] 브레이크가 고장 난 자율주행차가 직진하면 보행자 5명이 다치고, 핸들을 꺾으면 탑승자 1명이 다친다. AI는 어떻게 설계되어야 할까?",
@@ -853,14 +882,14 @@
               tag: "양적 공리주의 (다수 구제)",
               text: "5명의 생명을 구하는 것이 1명보다 훨씬 큰 사회적 행복을 지키므로 핸들을 꺾도록 설계한다.",
               spectrumDelta: +7,
-              xp: 40,
+              xp: 45,
               feedback: "벤담: 정확합니다! 고통을 최소화하고 다수의 생명을 보존하는 합리적 계산이 바로 공리주의의 핵심입니다."
             },
             {
               tag: "개인 권리·자율 중시",
               text: "탑승자 개인을 다수를 위한 수단으로 희생시켜선 안 되므로 인위적 개입을 금지한다.",
               spectrumDelta: -8,
-              xp: 40,
+              xp: 45,
               feedback: "밀: 소수의 기본권과 개인의 존엄이 다수의 이익이라는 이름으로 침해될 위험을 경계했군요. 훌륭한 성찰입니다."
             }
           ]
@@ -871,8 +900,8 @@
         name: "아리스토텔레스",
         title: "덕 윤리 · 중용과 행복",
         color: 0x10b981,
-        x: -11,
-        z: 11,
+        x: -36,
+        z: 18,
         intro: "“제비 한 마리가 왔다고 봄이 온 것은 아니다.” 도덕적 탁월성(덕)은 규칙 암기가 아니라 꾸준한 실천과 습관에서 비롯된다네.",
         dilemma: {
           question: "[윤리 딜레마] 모둠 수행평가에서 한 친구가 계속 무임승차를 하고 있다. 공동체와 우정 사이에서 어떤 태도가 '중용'에 가까울까?",
@@ -881,14 +910,14 @@
               tag: "실천적 지혜와 용기 (중용)",
               text: "무작정 비난하거나 방관하지 않고, 친구의 사정을 들은 뒤 공정한 역할 분담을 직접 제안한다.",
               spectrumDelta: +4,
-              xp: 40,
+              xp: 45,
               feedback: "아리스토텔레스: 비겁함(방관)과 만용(폭언) 사이의 적절한 지점, 바로 실천적 지혜(프로네시스)를 발휘했구나!"
             },
             {
               tag: "개인 자율 존중",
               text: "각자의 선택과 책임이므로 내가 맡은 몫만 완벽히 해내고 나머지는 평가 결과에 맡긴다.",
               spectrumDelta: -5,
-              xp: 40,
+              xp: 45,
               feedback: "아리스토텔레스: 자신의 책임을 다하는 절제 또한 중요하지. 다만 공동체적 유대도 함께 고민해 보게나."
             }
           ]
@@ -899,9 +928,9 @@
         name: "존 롤스",
         title: "정의론 · 무지의 베일",
         color: 0xa855f7,
-        x: 11,
-        z: 11,
-        intro: "자신이 부자로 태어날지, 사회적 약자로 태어날지 전혀 모르는 '무지의 베일' 뒤에서 합의한 규칙만이 진정으로 공정합니다.",
+        x: 0,
+        z: -56,
+        intro: "이 높은 절벽 전망대처럼, 자신이 어떤 처지로 태어날지 전혀 모르는 '무지의 베일' 뒤에서 합의한 규칙만이 진정으로 공정합니다.",
         dilemma: {
           question: "[윤리 딜레마] AI 학습 데이터와 첨단 의료 기술의 혜택을 사회 구성원에게 어떻게 분배하는 것이 정의로울까?",
           choices: [
@@ -909,14 +938,14 @@
               tag: "차등의 원칙 (최소 수혜자 우선)",
               text: "기술 격차가 커지지 않도록 취약계층과 의료 소외 지역에 먼저 혜택이 돌아가도록 분배한다.",
               spectrumDelta: +9,
-              xp: 40,
-              feedback: "존 롤스: 무지의 베일 뒤에서 누구나 동의할 수 있는 가장 공정한 선택, '차등의 원칙'을 정확히 적용했습니다!"
+              xp: 55,
+              feedback: "존 롤스: 높은 전망대까지 올라와 무지의 베일과 '차등의 원칙'을 정확히 적용했군요! 훌륭합니다!"
             },
             {
               tag: "자유지상주의적 소유 권리",
               text: "정당한 노력과 자본으로 기술을 개발한 개인과 기업의 소유권 및 자유로운 시장 분배를 보장한다.",
               spectrumDelta: -9,
-              xp: 40,
+              xp: 55,
               feedback: "존 롤스: 노직과 같은 자유지상주의적 시각이군요. 절차적 정당성과 결과적 형평성 사이의 긴장을 잘 포착했습니다."
             }
           ]
@@ -924,12 +953,21 @@
       }
     ];
 
+    // 젤다식 오픈월드 숨겨진 지혜의 보물상자 5개
+    const WISDOM_CHESTS = [
+      { id: "chest_1", x: 0, z: -61, title: "절벽 정상의 고대 상자", quote: "“너 자신을 알라.” — 소크라테스 (무지에 대한 자각이 참된 지혜의 시작입니다.)", xp: 50, opened: false },
+      { id: "chest_2", x: 32, z: 32, title: "동남쪽 고대 유적 상자", quote: "“인간은 목적 그 자체로 대우받아야 하며, 결코 단순한 수단으로 취급되어서는 안 된다.” — 칸트", xp: 40, opened: false },
+      { id: "chest_3", x: -34, z: -30, title: "서북쪽 숲속 성역 상자", quote: "“불의한 법은 법이 아니다.” — 아우구스티누스 & 마틴 루터 킹", xp: 40, opened: false },
+      { id: "chest_4", x: 0, z: 42, title: "남쪽 성문 너머 상자", quote: "“덕은 중용에 있으며, 이성을 지닌 사람이 결정할 기준에 의해 규정된다.” — 아리스토텔레스", xp: 40, opened: false },
+      { id: "chest_5", x: -45, z: 0, title: "서쪽 바람의 언덕 상자", quote: "“네 행위의 결과가 지구상 생명의 지속과 조화를 이루도록 행위하라.” — 한스 요나스", xp: 40, opened: false }
+    ];
+
     const PHILOSOPHY_CLASSES = [
-      { name: "의무론", desc: "보편적 도덕 법칙과 인간의 존엄성을 최우선으로 지키는 탐구자" },
-      { name: "공리주의", desc: "사회 전체의 행복 증진과 합리적 결과를 분석하는 전략가" },
-      { name: "덕 윤리", desc: "성품의 도야와 중용, 공동체적 삶을 실천하는 현자" },
-      { name: "정의론", desc: "공정한 절차와 사회적 약자 배려를 설계하는 입법자" },
-      { name: "배려 윤리", desc: "관계 속의 공감과 구체적 책임을 중시하는 수호자" }
+      { name: "의무론", desc: "보편적 도덕 법칙과 인간의 존엄성을 최우선으로 지키는 탐구자", color: 0x2563eb },
+      { name: "공리주의", desc: "사회 전체의 행복 증진과 합리적 결과를 분석하는 전략가", color: 0xd97706 },
+      { name: "덕 윤리", desc: "성품의 도야와 중용, 공동체적 삶을 실천하는 현자", color: 0x059669 },
+      { name: "정의론", desc: "공정한 절차와 사회적 약자 배려를 설계하는 입법자", color: 0x7c3aed },
+      { name: "배려 윤리", desc: "관계 속의 공감과 구체적 책임을 중시하는 수호자", color: 0xdb2777 }
     ];
 
     function showToast(msg) {
@@ -965,6 +1003,8 @@
       document.getElementById("hudJob").textContent = myState.job;
       document.getElementById("hudLevel").textContent = `Lv.${myState.level}`;
       document.getElementById("hudSteleCount").textContent = myState.steleCount;
+      const openedCount = WISDOM_CHESTS.filter((c) => c.opened).length;
+      document.getElementById("hudChestStat").textContent = `🎁 지혜의 보물상자: ${openedCount}/${WISDOM_CHESTS.length}`;
       const spec = Math.max(0, Math.min(100, Math.round(myState.spectrum)));
       document.getElementById("hudSpecVal").textContent = `윤리 스펙트럼 ${spec}`;
       document.getElementById("hudSpecThumb").style.left = `${spec}%`;
@@ -985,9 +1025,6 @@
       }
     }
 
-    // =========================================================================
-    // 실시간 GM 공지 & 윤리 토론 배너 UI 갱신
-    // =========================================================================
     function renderLiveBanners() {
       const noticeBanner = document.getElementById("gmNoticeBanner");
       const debateBanner = document.getElementById("gmDebateBanner");
@@ -1027,7 +1064,7 @@
     });
 
     // =========================================================================
-    // Three.js 3D 아고라 광장 렌더링 엔진
+    // Three.js AAA 판타지 오픈월드 렌더링 엔진 (골든아워 셰이더 + Bloom 후처리)
     // =========================================================================
     const canvas = document.getElementById("gameCanvas");
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -1035,75 +1072,279 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f172a);
-    scene.fog = new THREE.FogExp2(0x0f172a, 0.014);
+    scene.fog = new THREE.FogExp2(0x1e293b, 0.0068);
 
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 200);
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 320);
 
-    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.95);
+    // Post-processing Bloom (로스트아크/파판 스타일 발광 효과)
+    let composer = null;
+    if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+      composer = new THREE.EffectComposer(renderer);
+      const renderPass = new THREE.RenderPass(scene, camera);
+      composer.addPass(renderPass);
+      const bloomPass = new THREE.UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        0.48, // 빛 번짐 강도
+        0.65, // 반경
+        0.84  // 임계값
+      );
+      composer.addPass(bloomPass);
+    }
+
+    // 그라데이션 판타지 스카이 돔
+    const skyGeo = new THREE.SphereGeometry(220, 32, 24);
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        topColor: { value: new THREE.Color(0x0c192c) },
+        midColor: { value: new THREE.Color(0x1e3a5f) },
+        horizonColor: { value: new THREE.Color(0xd97706) }
+      },
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 midColor;
+        uniform vec3 horizonColor;
+        varying vec3 vWorldPos;
+        void main() {
+          float h = normalize(vWorldPos).y;
+          vec3 col = mix(horizonColor, midColor, smoothstep(-0.05, 0.22, h));
+          col = mix(col, topColor, smoothstep(0.22, 0.78, h));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+    // 골든아워 태양 & 3점 조명
+    const sunOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(8, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    sunOrb.position.set(85, 52, -110);
+    scene.add(sunOrb);
+
+    const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x1e293b, 0.85);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
-    dirLight.position.set(18, 32, 18);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 1024;
-    dirLight.shadow.mapSize.height = 1024;
-    scene.add(dirLight);
+    const sunLight = new THREE.DirectionalLight(0xffedd5, 1.35);
+    sunLight.position.set(55, 65, -50);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 5;
+    sunLight.shadow.camera.far = 190;
+    const dCam = 75;
+    sunLight.shadow.camera.left = -dCam;
+    sunLight.shadow.camera.right = dCam;
+    sunLight.shadow.camera.top = dCam;
+    sunLight.shadow.camera.bottom = -dCam;
+    scene.add(sunLight);
 
-    const centerGlow = new THREE.PointLight(0xf59e0b, 1.8, 22);
-    centerGlow.position.set(0, 3.2, 0);
+    const centerGlow = new THREE.PointLight(0xfbbf24, 2.2, 26);
+    centerGlow.position.set(0, 3.6, 0);
     scene.add(centerGlow);
 
-    const plaza = new THREE.Mesh(
-      new THREE.CircleGeometry(28, 64),
-      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75, metalness: 0.1 })
-    );
-    plaza.rotation.x = -Math.PI / 2;
-    plaza.receiveShadow = true;
-    scene.add(plaza);
+    // 절차적 PBR 대리석 & 잔디 텍스처 생성
+    function createMarbleTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.22)";
+      ctx.lineWidth = 3;
+      for (let i = 0; i <= 512; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(8, 8);
+      return tex;
+    }
 
-    [6, 13, 20, 27.5].forEach((radius, idx) => {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(radius - 0.18, radius, 64),
-        new THREE.MeshBasicMaterial({
-          color: idx === 0 ? 0xf59e0b : 0x64748b,
-          side: THREE.DoubleSide
-        })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.02;
-      scene.add(ring);
+    // 오픈월드 높이맵 지형 메시 생성 (180m x 180m)
+    const worldSize = 180;
+    const worldSegs = 128;
+    const terrainGeo = new THREE.PlaneGeometry(worldSize, worldSize, worldSegs, worldSegs);
+    terrainGeo.rotateX(-Math.PI / 2);
+    const posAttr = terrainGeo.attributes.position;
+    const colors = [];
+    const cMarble = new THREE.Color(0x475569);
+    const cGrass = new THREE.Color(0x1e463a);
+    const cCliff = new THREE.Color(0x3f3f46);
+    const cSand = new THREE.Color(0x78716c);
+
+    for (let i = 0; i < posAttr.count; i++) {
+      const vx = posAttr.getX(i);
+      const vz = posAttr.getZ(i);
+      const vy = getTerrainHeight(vx, vz);
+      posAttr.setY(i, vy);
+
+      const r = Math.hypot(vx, vz);
+      let col = cGrass;
+      if (r <= 16.2) col = cMarble;
+      else if (vy < -0.1) col = cSand;
+      else if (vy > 3.2) col = cCliff;
+      colors.push(col.r, col.g, col.b);
+    }
+    terrainGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    terrainGeo.computeVertexNormals();
+
+    const terrainMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.78,
+      metalness: 0.08
+    });
+    const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+    terrainMesh.receiveShadow = true;
+    scene.add(terrainMesh);
+
+    // 중앙 아고라 대리석 원형 단상
+    const agoraDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(16, 16.5, 0.5, 64),
+      new THREE.MeshStandardMaterial({ map: createMarbleTexture(), roughness: 0.45, metalness: 0.15 })
+    );
+    agoraDisc.position.y = 0.02;
+    agoraDisc.receiveShadow = true;
+    scene.add(agoraDisc);
+
+    // 일렁이는 신비의 호수 (반지름 26.5m 수면)
+    const waterGeo = new THREE.RingGeometry(15.8, 26.8, 64, 4);
+    waterGeo.rotateX(-Math.PI / 2);
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0x0284c7,
+      emissive: 0x0369a1,
+      emissiveIntensity: 0.35,
+      roughness: 0.15,
+      metalness: 0.85,
+      transparent: true,
+      opacity: 0.84
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.position.y = -0.22;
+    scene.add(waterMesh);
+
+    // 4방향 아치형 돌다리 구조물
+    [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach((rot) => {
+      const bridgeGroup = new THREE.Group();
+      for (let step = 0; step <= 10; step++) {
+        const dist = 16 + step;
+        const h = 0.25 + Math.sin((step / 10) * Math.PI) * 1.15;
+        const plank = new THREE.Mesh(
+          new THREE.BoxGeometry(4.6, 0.35, 1.15),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.55 })
+        );
+        plank.position.set(0, h - 0.15, dist);
+        plank.castShadow = true;
+        plank.receiveShadow = true;
+        bridgeGroup.add(plank);
+      }
+      bridgeGroup.rotation.y = rot;
+      scene.add(bridgeGroup);
     });
 
+    // 중앙 진리의 성화대 & 황금 룬 링
     const pedestal = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.4, 1.9, 1.2, 16),
-      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 })
+      new THREE.CylinderGeometry(1.5, 2.1, 1.3, 20),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
     );
-    pedestal.position.y = 0.6;
+    pedestal.position.y = 0.85;
     pedestal.castShadow = true;
     scene.add(pedestal);
 
     const flameOrb = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.65, 1),
-      new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+      new THREE.OctahedronGeometry(0.75, 1),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
     );
-    flameOrb.position.y = 2.1;
+    flameOrb.position.y = 2.45;
     scene.add(flameOrb);
 
-    const colGeo = new THREE.CylinderGeometry(0.45, 0.55, 6.2, 14);
-    const colMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55 });
+    // 아고라 대리석 기둥 + 고대 유적 + 오픈월드 거목 배치
+    const colGeo = new THREE.CylinderGeometry(0.45, 0.58, 6.8, 16);
+    const colMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.48 });
     for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2;
+      const angle = (i / 12) * Math.PI * 2 + 0.26;
       const col = new THREE.Mesh(colGeo, colMat);
-      col.position.set(Math.cos(angle) * 25.5, 3.1, Math.sin(angle) * 25.5);
+      col.position.set(Math.cos(angle) * 14.5, 3.6, Math.sin(angle) * 14.5);
       col.castShadow = true;
       col.receiveShadow = true;
       scene.add(col);
     }
 
-    function createLabelSprite(mainText, subText = "", bgColor = "rgba(15, 23, 42, 0.82)", borderColor = "#60a5fa") {
+    // 절벽 전망대(z: -56) 위 고대 신전 지붕 & 빛기둥
+    const shrineBaseY = getTerrainHeight(0, -56);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const pCol = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 5.5, 12), colMat);
+      pCol.position.set(Math.cos(a) * 5.2, shrineBaseY + 2.7, -56 + Math.sin(a) * 5.2);
+      pCol.castShadow = true;
+      scene.add(pCol);
+    }
+    const shrineRoof = new THREE.Mesh(
+      new THREE.ConeGeometry(6.6, 2.4, 6),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.5 })
+    );
+    shrineRoof.position.set(0, shrineBaseY + 6.5, -56);
+    scene.add(shrineRoof);
+
+    // 오픈월드 숲(고대 나무 48그루)
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.85 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.7 });
+    for (let i = 0; i < 48; i++) {
+      const angle = (i * 137.5 * Math.PI) / 180;
+      const dist = 30 + (i % 7) * 8.2;
+      const tx = Math.cos(angle) * dist;
+      const tz = Math.sin(angle) * dist;
+      if (Math.abs(tx) < 4 || Math.abs(tz) < 4 || Math.hypot(tx, tz + 56) < 16) continue;
+      const ty = getTerrainHeight(tx, tz);
+
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 2.8, 8), trunkMat);
+      trunk.position.y = 1.4;
+      trunk.castShadow = true;
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), leafMat);
+      crown.position.y = 3.6;
+      crown.castShadow = true;
+      tree.add(trunk, crown);
+      tree.position.set(tx, ty, tz);
+      scene.add(tree);
+    }
+
+    // 대기 중 떠다니는 황금빛 에테르 입자 (파판/로아 감성)
+    const moteCount = 260;
+    const motePos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i++) {
+      motePos[i * 3] = (Math.random() - 0.5) * 140;
+      motePos[i * 3 + 1] = 1 + Math.random() * 18;
+      motePos[i * 3 + 2] = (Math.random() - 0.5) * 140;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
+    const motePoints = new THREE.Points(
+      moteGeo,
+      new THREE.PointsMaterial({ color: 0xfde047, size: 0.32, transparent: true, opacity: 0.8 })
+    );
+    scene.add(motePoints);
+
+    // =========================================================================
+    // 이름표 & 말풍선 스프라이트
+    // =========================================================================
+    function createLabelSprite(mainText, subText = "", bgColor = "rgba(11, 18, 34, 0.84)", borderColor = "#60a5fa") {
       const c = document.createElement("canvas");
       c.width = 512;
       c.height = 140;
@@ -1132,58 +1373,191 @@
       const tex = new THREE.CanvasTexture(c);
       const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
       const sprite = new THREE.Sprite(mat);
-      sprite.scale.set(3.4, 0.95, 1);
+      sprite.scale.set(3.3, 0.92, 1);
       return sprite;
     }
 
-    function createAvatarMesh(nickname, subLabel, robeColorHex, isNpc = false) {
-      const group = new THREE.Group();
+    // =========================================================================
+    // 실사형 골격 애니메이션 3D 캐릭터(GLTF Xbot) + 3D 패러세일 날개 생성기
+    // =========================================================================
+    const animatedMixers = [];
+    const gltfLoader = THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
 
-      const body = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.36, 0.52, 1.35, 16),
-        new THREE.MeshStandardMaterial({ color: robeColorHex, roughness: 0.5 })
-      );
-      body.position.y = 0.72;
-      body.castShadow = true;
-      group.add(body);
+    function createParagliderMesh(accentHex) {
+      const glider = new THREE.Group();
+      const wingMat = new THREE.MeshStandardMaterial({
+        color: accentHex,
+        emissive: accentHex,
+        emissiveIntensity: 0.28,
+        roughness: 0.35,
+        side: THREE.DoubleSide
+      });
+      const leftWing = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.08, 0.95), wingMat);
+      leftWing.position.set(-0.78, 0, 0);
+      leftWing.rotation.z = -0.14;
+      const rightWing = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.08, 0.95), wingMat);
+      rightWing.position.set(0.78, 0, 0);
+      rightWing.rotation.z = 0.14;
 
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.34, 18, 18),
-        new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 })
+      const bar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.03, 1.3, 8),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a, metalness: 0.8 })
       );
-      head.position.y = 1.66;
+      bar.rotation.z = Math.PI / 2;
+      bar.position.y = -0.55;
+
+      glider.add(leftWing, rightWing, bar);
+      glider.position.set(0, 2.45, 0);
+      glider.visible = false;
+      return glider;
+    }
+
+    function buildDetailedFallbackRig(armorColorHex) {
+      const rig = new THREE.Group();
+      const armorMat = new THREE.MeshStandardMaterial({ color: armorColorHex, roughness: 0.3, metalness: 0.65 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 });
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.72, 16), armorMat);
+      torso.position.y = 1.08;
+      torso.castShadow = true;
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 20, 20), skinMat);
+      head.position.y = 1.64;
       head.castShadow = true;
-      group.add(head);
 
-      const gem = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.11, 0),
-        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.72, 12), darkMat);
+      legL.position.set(-0.13, 0.36, 0);
+      const legR = legL.clone();
+      legR.position.x = 0.13;
+
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.62, 12), armorMat);
+      armL.position.set(-0.36, 1.08, 0);
+      const armR = armL.clone();
+      armR.position.x = 0.36;
+
+      rig.add(torso, head, legL, legR, armL, armR);
+      rig.userData.fallbackLimbs = { legL, legR, armL, armR };
+      return rig;
+    }
+
+    function createFantasyCharacter(nickname, subLabel, colorHex, isNpc = false) {
+      const root = new THREE.Group();
+
+      // 떠다니는 지혜의 크리스탈 오브 (파판/로아 무기 연출)
+      const relic = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.16, 0),
+        new THREE.MeshBasicMaterial({ color: isNpc ? 0xfde047 : 0x38bdf8 })
       );
-      gem.position.set(0, 1.66, 0.33);
-      group.add(gem);
+      relic.position.set(0.55, 1.55, 0.15);
+      root.add(relic);
+      root.userData.relic = relic;
+
+      // 3D 패러세일 날개
+      const glider = createParagliderMesh(colorHex);
+      root.add(glider);
+      root.userData.glider = glider;
 
       if (isNpc) {
-        const ring = new THREE.Mesh(
-          new THREE.RingGeometry(0.75, 0.92, 32),
-          new THREE.MeshBasicMaterial({ color: robeColorHex, side: THREE.DoubleSide })
+        const auraRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.85, 1.05, 36),
+          new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide })
         );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.y = 0.04;
-        group.add(ring);
+        auraRing.rotation.x = -Math.PI / 2;
+        auraRing.position.y = 0.04;
+        root.add(auraRing);
       }
 
       const labelSprite = createLabelSprite(
         nickname,
         subLabel,
-        isNpc ? "rgba(30, 41, 59, 0.92)" : "rgba(15, 23, 42, 0.82)",
+        isNpc ? "rgba(30, 41, 59, 0.92)" : "rgba(11, 18, 34, 0.84)",
         isNpc ? "#fbbf24" : "#34d399"
       );
-      labelSprite.position.y = 2.45;
-      group.add(labelSprite);
-      group.userData.labelSprite = labelSprite;
-      group.userData.body = body;
+      labelSprite.position.y = 2.38;
+      root.add(labelSprite);
+      root.userData.labelSprite = labelSprite;
+      root.userData.armorColor = colorHex;
 
-      return group;
+      // GLTF 실사형 3D 휴머노이드 로드 (실패 시 정밀 관절 모델 자동 대체)
+      if (gltfLoader) {
+        gltfLoader.load(
+          CONFIG.CHARACTER_GLB_URL,
+          (gltf) => {
+            const model = gltf.scene;
+            model.scale.set(1.02, 1.02, 1.02);
+            model.traverse((child) => {
+              if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+                if (child.material) {
+                  child.material = child.material.clone();
+                  if (child.name.toLowerCase().includes("surface")) {
+                    child.material.color.setHex(colorHex);
+                    child.material.metalness = 0.55;
+                    child.material.roughness = 0.28;
+                  } else {
+                    child.material.color.setHex(0x1e293b);
+                    child.material.metalness = 0.7;
+                  }
+                }
+              }
+            });
+            root.add(model);
+
+            if (gltf.animations && gltf.animations.length > 0) {
+              const mixer = new THREE.AnimationMixer(model);
+              const actions = {};
+              gltf.animations.forEach((clip) => {
+                actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
+              });
+              const idleAct = actions["idle"] || Object.values(actions)[0];
+              if (idleAct) idleAct.play();
+              root.userData.mixer = mixer;
+              root.userData.actions = actions;
+              root.userData.activeAnim = "idle";
+              animatedMixers.push(mixer);
+            }
+          },
+          undefined,
+          () => {
+            const fb = buildDetailedFallbackRig(colorHex);
+            root.add(fb);
+            root.userData.fallbackRig = fb;
+          }
+        );
+      } else {
+        const fb = buildDetailedFallbackRig(colorHex);
+        root.add(fb);
+        root.userData.fallbackRig = fb;
+      }
+
+      return root;
+    }
+
+    function setCharacterAnimState(charRoot, stateName, nowSec) {
+      if (!charRoot) return;
+      if (charRoot.userData.relic) {
+        charRoot.userData.relic.rotation.y = nowSec * 2.4;
+        charRoot.userData.relic.position.y = 1.52 + Math.sin(nowSec * 3.2) * 0.08;
+      }
+      if (charRoot.userData.actions) {
+        const desired = charRoot.userData.actions[stateName] ? stateName : "idle";
+        if (charRoot.userData.activeAnim !== desired) {
+          const prev = charRoot.userData.actions[charRoot.userData.activeAnim];
+          const next = charRoot.userData.actions[desired];
+          if (prev) prev.fadeOut(0.18);
+          if (next) next.reset().fadeIn(0.18).play();
+          charRoot.userData.activeAnim = desired;
+        }
+      } else if (charRoot.userData.fallbackRig) {
+        const limbs = charRoot.userData.fallbackRig.userData.fallbackLimbs;
+        const swing = stateName === "idle" ? 0 : Math.sin(nowSec * (stateName === "run" ? 13 : 8)) * 0.55;
+        limbs.legL.rotation.x = swing;
+        limbs.legR.rotation.x = -swing;
+        limbs.armL.rotation.x = -swing * 0.7;
+        limbs.armR.rotation.x = swing * 0.7;
+      }
     }
 
     function showAvatarSpeechBubble(avatarGroup, message) {
@@ -1192,7 +1566,7 @@
         avatarGroup.remove(avatarGroup.userData.bubbleSprite);
       }
       const shortMsg = message.length > 22 ? message.slice(0, 22) + "…" : message;
-      const bubble = createLabelSprite(shortMsg, "", "rgba(255, 255, 255, 0.95)", "#3b82f6");
+      const bubble = createLabelSprite(shortMsg, "", "rgba(255, 255, 255, 0.96)", "#3b82f6");
       const c = document.createElement("canvas");
       c.width = 512;
       c.height = 110;
@@ -1210,8 +1584,8 @@
       ctx.fillText(shortMsg, 256, 65);
       bubble.material.map = new THREE.CanvasTexture(c);
       bubble.material.needsUpdate = true;
-      bubble.position.y = 3.25;
-      bubble.scale.set(3.6, 0.78, 1);
+      bubble.position.y = 3.15;
+      bubble.scale.set(3.5, 0.76, 1);
 
       avatarGroup.add(bubble);
       avatarGroup.userData.bubbleSprite = bubble;
@@ -1224,14 +1598,52 @@
 
     let myAvatar = null;
 
+    // 4대 사상가 NPC 배치 (각 지형 높이 반영)
     PHILOSOPHERS.forEach((npc) => {
-      const mesh = createAvatarMesh(npc.name, npc.title, npc.color, true);
-      mesh.position.set(npc.x, 0, npc.z);
-      mesh.lookAt(0, 0, 0);
+      const ny = getTerrainHeight(npc.x, npc.z);
+      const mesh = createFantasyCharacter(npc.name, npc.title, npc.color, true);
+      mesh.position.set(npc.x, ny, npc.z);
+      mesh.lookAt(0, ny, 0);
       scene.add(mesh);
+      npc.y = ny;
       npc.mesh = mesh;
     });
 
+    // 젤다식 지혜의 보물상자 5개 배치
+    WISDOM_CHESTS.forEach((ch) => {
+      const cy = getTerrainHeight(ch.x, ch.z);
+      ch.y = cy;
+      const group = new THREE.Group();
+
+      const baseBox = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.65, 0.82),
+        new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.55 })
+      );
+      baseBox.position.y = 0.33;
+      baseBox.castShadow = true;
+
+      const lid = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 0.28, 0.86),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.7 })
+      );
+      lid.position.y = 0.76;
+      lid.castShadow = true;
+
+      const beacon = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.35, 3.8, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.35 })
+      );
+      beacon.position.y = 2.0;
+
+      group.add(baseBox, lid, beacon);
+      group.position.set(ch.x, cy, ch.z);
+      scene.add(group);
+      ch.mesh = group;
+      ch.lid = lid;
+      ch.beacon = beacon;
+    });
+
+    // 사유의 비석 관리
     const stelesList = [];
     function spawnSteleMesh(steleData) {
       if (stelesList.some((s) => s.id === steleData.id)) return;
@@ -1252,27 +1664,27 @@
       rune.position.y = 1.05;
       group.add(rune);
 
-      const label = createLabelSprite(`🪨 ${steleData.author}의 비석`, steleData.topic || "윤리 성찰", "rgba(15, 23, 42, 0.85)", "#38bdf8");
+      const label = createLabelSprite(`🪨 ${steleData.author}의 비석`, steleData.topic || "윤리 성찰", "rgba(11, 18, 34, 0.86)", "#38bdf8");
       label.position.y = 2.35;
       label.scale.set(2.9, 0.8, 1);
       group.add(label);
 
-      group.position.set(steleData.x, 0, steleData.z);
-      group.lookAt(0, 0, 0);
+      const sy = typeof steleData.y === "number" ? steleData.y : getTerrainHeight(steleData.x, steleData.z);
+      group.position.set(steleData.x, sy, steleData.z);
+      group.lookAt(0, sy, 0);
       scene.add(group);
 
-      stelesList.push({ ...steleData, mesh: group });
+      stelesList.push({ ...steleData, y: sy, mesh: group });
     }
 
     // =========================================================================
-    // Firestore 실시간 구독 (사유의 비석 + GM 공지 + 실시간 토론 + 소집)
+    // Firestore 실시간 구독 (비석 + GM 공지 + 실시간 토론 + 소집)
     // =========================================================================
     function startRealtimeAgoraListener() {
       const q = query(collection(db, "steles"), orderBy("createdAt", "desc"), limit(50));
       let isInitialSnapshot = true;
 
       onSnapshot(q, (snap) => {
-        // 최신순이므로 역순(과거 -> 최신)으로 순회하여 최신 GM 상태를 정확히 반영
         const docs = snap.docs.slice().reverse();
 
         docs.forEach((d) => {
@@ -1319,10 +1731,14 @@
                 const angle = Math.random() * Math.PI * 2;
                 myState.x = Number((Math.cos(angle) * 4.2).toFixed(2));
                 myState.z = Number((Math.sin(angle) * 4.2).toFixed(2));
+                myState.y = getTerrainHeight(myState.x, myState.z);
+                myState.velY = 0;
+                myState.isGliding = false;
                 myState.rotY = Math.atan2(-myState.x, -myState.z);
                 if (myAvatar) {
-                  myAvatar.position.set(myState.x, 0, myState.z);
+                  myAvatar.position.set(myState.x, myState.y, myState.z);
                   myAvatar.rotation.y = myState.rotY;
+                  if (myAvatar.userData.glider) myAvatar.userData.glider.visible = false;
                 }
                 sendWs({
                   type: "player_moved",
@@ -1331,8 +1747,10 @@
                   job: myState.job,
                   level: myState.level,
                   x: myState.x,
+                  y: myState.y,
                   z: myState.z,
-                  rotY: myState.rotY
+                  rotY: myState.rotY,
+                  isGliding: false
                 });
               }
               appendChat("윤리교사(GM)", "선생님이 아고라 중앙 성화대로 학생들을 소집했습니다!", "gm");
@@ -1355,29 +1773,34 @@
     function upsertRemotePlayer(p) {
       if (!p || !p.uid || p.uid === myState.uid) return;
       let entry = remotePlayers.get(p.uid);
+      const py = typeof p.y === "number" ? p.y : getTerrainHeight(p.x || 0, p.z || 4);
       if (!entry) {
         const isRemoteGm = (p.nickname || "").includes("GM");
-        const mesh = createAvatarMesh(
+        const mesh = createFantasyCharacter(
           p.nickname || "탐험가",
           `${p.job || "의무론"} · Lv.${p.level || 1}`,
           isRemoteGm ? 0xf59e0b : 0x10b981,
           false
         );
-        mesh.position.set(p.x || 0, 0, p.z || 4);
+        mesh.position.set(p.x || 0, py, p.z || 4);
         scene.add(mesh);
         entry = {
           uid: p.uid,
           nickname: p.nickname || "탐험가",
           mesh,
           targetX: p.x || 0,
+          targetY: py,
           targetZ: p.z || 4,
-          targetRotY: p.rotY || 0
+          targetRotY: p.rotY || 0,
+          isGliding: !!p.isGliding
         };
         remotePlayers.set(p.uid, entry);
       } else {
         if (typeof p.x === "number") entry.targetX = p.x;
+        entry.targetY = py;
         if (typeof p.z === "number") entry.targetZ = p.z;
         if (typeof p.rotY === "number") entry.targetRotY = p.rotY;
+        entry.isGliding = !!p.isGliding;
       }
       updateChannelCountDisplay();
     }
@@ -1422,6 +1845,7 @@
           level: myState.level,
           spectrum: myState.spectrum,
           x: myState.x,
+          y: myState.y,
           z: myState.z,
           rotY: myState.rotY
         }));
@@ -1444,7 +1868,7 @@
             msg.players.forEach(upsertRemotePlayer);
           }
           updateChannelCountDisplay();
-          appendChat("시스템", `아고라 광장 채널 #${currentChannelId}에 입장했습니다.`, "sys");
+          appendChat("시스템", `아고라 오픈월드 채널 #${currentChannelId}에 입장했습니다.`, "sys");
         } else if (msg.type === "player_joined" || msg.type === "player_moved" || msg.type === "player_update") {
           upsertRemotePlayer(msg.player || msg);
         } else if (msg.type === "player_left") {
@@ -1460,7 +1884,7 @@
           }
         } else if (msg.type === "stele_created" && msg.stele) {
           spawnSteleMesh(msg.stele);
-          appendChat("시스템", `${msg.stele.author}님이 광장에 새 '사유의 비석'을 세웠습니다!`, "sys");
+          appendChat("시스템", `${msg.stele.author}님이 월드에 새 '사유의 비석'을 세웠습니다!`, "sys");
         }
       };
 
@@ -1478,7 +1902,7 @@
     }
 
     // =========================================================================
-    // 모달 제어
+    // 모달 & GM 수업 제어 & 보물상자 & 사상가 딜레마
     // =========================================================================
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modalTitle = document.getElementById("modalTitle");
@@ -1500,9 +1924,6 @@
       if (e.target === modalBackdrop) closeModal();
     });
 
-    // =========================================================================
-    // 👑 선생님(GM) 전용 수업 진행 콘솔 모달
-    // =========================================================================
     document.getElementById("openGmModalBtn").addEventListener("click", () => {
       if (!isTeacherGM) return;
       openGmControlModal("notice");
@@ -1512,14 +1933,11 @@
       openModal("👑 윤리교사(GM) 실시간 수업 제어판", (container) => {
         const tabs = document.createElement("div");
         tabs.className = "gm-tabs";
-
-        const tabDefs = [
+        [
           { id: "notice", label: "📢 실시간 공지" },
           { id: "debate", label: "🔥 윤리 토론 출제" },
           { id: "summon", label: "🔔 광장 소집" }
-        ];
-
-        tabDefs.forEach((t) => {
+        ].forEach((t) => {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = `gm-tab-btn ${activeTab === t.id ? "active" : ""}`;
@@ -1531,16 +1949,16 @@
 
         if (activeTab === "notice") {
           const p = document.createElement("p");
-          p.textContent = "광장에 접속한 모든 학생 화면 상단에 공지 배너를 띄웁니다.";
+          p.textContent = "오픈월드에 접속한 모든 학생 화면 상단에 실시간 공지 배너를 띄웁니다.";
           container.appendChild(p);
 
           const quickSel = document.createElement("select");
           quickSel.className = "modal-select";
-          quickSel.add(new Option("-- 빠른 수업 안내 문구 선택 (또는 아래 직접 입력) --", ""));
+          quickSel.add(new Option("-- 빠른 수업 안내 문구 선택 --", ""));
           [
-            "지금부터 5분간 사상가 2명과 대화하고 나만의 '사유의 비석'을 세워 주세요!",
+            "지금부터 5분간 절벽 전망대의 존 롤스를 포함한 사상가 2명과 대화하고 '사유의 비석'을 세워 주세요!",
             "잠시 후 실시간 윤리 토론이 시작됩니다. 화면 상단 주제를 확인하세요!",
-            "친구들이 세운 사유의 비석을 2개 이상 읽어보고 채팅창에 소감을 남겨 주세요.",
+            "오픈월드 곳곳에 숨겨진 '지혜의 보물상자'를 탐험하며 윤리 격언을 모아 보세요.",
             "오늘 윤리 탐구 활동을 마무리합니다. 우측 상단 [로비로] 버튼을 눌러 퇴장해 주세요."
           ].forEach((msg) => quickSel.add(new Option(msg, msg)));
           container.appendChild(quickSel);
@@ -1606,26 +2024,17 @@
           DEBATE_PRESETS.forEach((pr, i) => presetSel.add(new Option(pr.label, String(i))));
           container.appendChild(presetSel);
 
-          const qLabel = document.createElement("label");
-          qLabel.className = "field-label";
-          qLabel.textContent = "토론 질문";
           const qInput = document.createElement("input");
           qInput.className = "modal-input";
-          qInput.placeholder = "예: AI 창작물에도 저작권을 인정해야 할까?";
+          qInput.placeholder = "토론 질문 (예: AI 창작물에도 저작권을 인정해야 할까?)";
 
-          const aLabel = document.createElement("label");
-          aLabel.className = "field-label";
-          aLabel.textContent = "선택지 A (찬성/관점 1)";
           const aInput = document.createElement("input");
           aInput.className = "modal-input";
-          aInput.placeholder = "예: 인정해야 한다 (공리주의적 효용)";
+          aInput.placeholder = "선택지 A (예: 인정해야 한다)";
 
-          const bLabel = document.createElement("label");
-          bLabel.className = "field-label";
-          bLabel.textContent = "선택지 B (반대/관점 2)";
           const bInput = document.createElement("input");
           bInput.className = "modal-input";
-          bInput.placeholder = "예: 인정해선 안 된다 (인간 고유성 존중)";
+          bInput.placeholder = "선택지 B (예: 인정해선 안 된다)";
 
           if (activeDebate) {
             qInput.value = activeDebate.question;
@@ -1641,7 +2050,7 @@
             bInput.value = item.optionB;
           };
 
-          container.append(qLabel, qInput, aLabel, aInput, bLabel, bInput);
+          container.append(qInput, aInput, bInput);
 
           const row = document.createElement("div");
           row.className = "btn-row";
@@ -1654,16 +2063,12 @@
             const question = qInput.value.trim();
             const optionA = aInput.value.trim();
             const optionB = bInput.value.trim();
-            if (!question || !optionA || !optionB) {
-              alert("토론 질문과 선택지 A, B를 모두 입력해 주세요.");
-              return;
-            }
+            if (!question || !optionA || !optionB) { alert("질문과 선택지 A, B를 모두 입력해 주세요."); return; }
             startBtn.disabled = true;
-            const debateId = `deb_${Date.now()}`;
             await addDoc(collection(db, "steles"), {
               kind: "gm_debate",
               active: true,
-              debateId,
+              debateId: `deb_${Date.now()}`,
               question,
               optionA,
               optionB,
@@ -1697,14 +2102,11 @@
           row.append(startBtn, endBtn);
           container.appendChild(row);
 
-          // 현재 제출된 학생 의견 실시간 목록
           if (activeDebate) {
             const feed = document.createElement("div");
             feed.className = "opinion-feed";
             const items = [];
-            debateVotesMap.forEach((v) => {
-              if (v.debateId === activeDebate.debateId) items.push(v);
-            });
+            debateVotesMap.forEach((v) => { if (v.debateId === activeDebate.debateId) items.push(v); });
             if (items.length === 0) {
               feed.innerHTML = `<div style="color:#94a3b8;">아직 제출된 학생 의견이 없습니다.</div>`;
             } else {
@@ -1719,7 +2121,7 @@
           }
         } else if (activeTab === "summon") {
           const p = document.createElement("p");
-          p.textContent = "광장 외곽에 흩어진 모든 학생의 아바타를 중앙 진리의 성화대 주변으로 즉시 소집합니다.";
+          p.textContent = "절벽이나 호수 너머로 흩어진 모든 학생의 아바타를 중앙 아고라 성화대 앞으로 즉시 소집합니다.";
           container.appendChild(p);
 
           const summonBtn = document.createElement("button");
@@ -1729,8 +2131,9 @@
           summonBtn.onclick = async () => {
             summonBtn.disabled = true;
             myState.x = 0;
-            myState.z = 2.5;
-            if (myAvatar) myAvatar.position.set(0, 0, 2.5);
+            myState.z = 3.2;
+            myState.y = getTerrainHeight(0, 3.2);
+            if (myAvatar) myAvatar.position.set(0, myState.y, 3.2);
             await addDoc(collection(db, "steles"), {
               kind: "gm_summon",
               author: myState.nickname,
@@ -1744,7 +2147,6 @@
       });
     }
 
-    // 학생(및 GM) 실시간 토론 참여 & 결과 확인 모달
     document.getElementById("openDebateParticipateBtn").addEventListener("click", () => {
       if (!activeDebate) return;
       openModal("🔥 실시간 윤리 토론 참여 및 현황", (container) => {
@@ -1768,16 +2170,8 @@
         btnB.className = `choice-btn ${selectedChoice === "B" ? "selected" : ""}`;
         btnB.innerHTML = `<span class="choice-tag" style="background:rgba(239,68,68,0.2); color:#fca5a5;">선택지 B</span><div>${activeDebate.optionB}</div>`;
 
-        btnA.onclick = () => {
-          selectedChoice = "A";
-          btnA.classList.add("selected");
-          btnB.classList.remove("selected");
-        };
-        btnB.onclick = () => {
-          selectedChoice = "B";
-          btnB.classList.add("selected");
-          btnA.classList.remove("selected");
-        };
+        btnA.onclick = () => { selectedChoice = "A"; btnA.classList.add("selected"); btnB.classList.remove("selected"); };
+        btnB.onclick = () => { selectedChoice = "B"; btnB.classList.add("selected"); btnA.classList.remove("selected"); };
 
         const list = document.createElement("div");
         list.className = "choice-list";
@@ -1788,7 +2182,7 @@
         const reasonInput = document.createElement("input");
         reasonInput.className = "modal-input";
         reasonInput.maxLength = 100;
-        reasonInput.placeholder = "내 선택의 윤리적 근거를 한 줄로 적어 주세요 (예: 인간의 존엄성이 우선이므로...)";
+        reasonInput.placeholder = "내 선택의 윤리적 근거를 한 줄로 적어 주세요...";
         if (myPrevVote && myPrevVote.reason) reasonInput.value = myPrevVote.reason;
         container.appendChild(reasonInput);
 
@@ -1797,10 +2191,7 @@
         submitBtn.className = "primary-action-btn purple";
         submitBtn.textContent = myPrevVote ? "의견 수정 제출하기" : "토론 의견 제출하기";
         submitBtn.onclick = async () => {
-          if (!selectedChoice) {
-            alert("먼저 선택지 A 또는 B를 선택해 주세요.");
-            return;
-          }
+          if (!selectedChoice) { alert("먼저 선택지 A 또는 B를 선택해 주세요."); return; }
           submitBtn.disabled = true;
           await addDoc(collection(db, "steles"), {
             kind: "gm_vote",
@@ -1816,13 +2207,10 @@
         };
         container.appendChild(submitBtn);
 
-        // 친구들의 실시간 근거 피드
         const feed = document.createElement("div");
         feed.className = "opinion-feed";
         const items = [];
-        debateVotesMap.forEach((v) => {
-          if (v.debateId === activeDebate.debateId) items.push(v);
-        });
+        debateVotesMap.forEach((v) => { if (v.debateId === activeDebate.debateId) items.push(v); });
         if (items.length === 0) {
           feed.innerHTML = `<div style="color:#94a3b8;">첫 번째로 의견을 제출해 보세요!</div>`;
         } else {
@@ -1837,9 +2225,6 @@
       });
     });
 
-    // =========================================================================
-    // 사상가 딜레마 / 사유의 비석 / 사상 클래스 모달
-    // =========================================================================
     function openPhilosopherModal(npc) {
       openModal(`${npc.name} (${npc.title})`, (container) => {
         const intro = document.createElement("p");
@@ -1859,35 +2244,10 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "choice-btn";
-
-          const tag = document.createElement("span");
-          tag.className = "choice-tag";
-          tag.textContent = ch.tag;
-
-          const txt = document.createElement("div");
-          txt.textContent = ch.text;
-
-          btn.append(tag, txt);
+          btn.innerHTML = `<span class="choice-tag">${ch.tag}</span><div>${ch.text}</div>`;
           btn.onclick = async () => {
             myState.spectrum = Math.max(0, Math.min(100, myState.spectrum + ch.spectrumDelta));
-            myState.xp += ch.xp;
-            if (myState.xp >= 100) {
-              myState.level += 1;
-              myState.xp -= 100;
-              showToast(`🎉 레벨 업! Lv.${myState.level} 달성!`);
-            } else {
-              showToast(`윤리 스펙트럼 ${ch.spectrumDelta > 0 ? "+" : ""}${ch.spectrumDelta} · 경험치 +${ch.xp}`);
-            }
-
-            updateHudUI();
-            if (myAvatar) {
-              myAvatar.remove(myAvatar.userData.labelSprite);
-              const newLabel = createLabelSprite(myState.nickname, `${myState.job} · Lv.${myState.level}`, "rgba(15, 23, 42, 0.82)", "#34d399");
-              newLabel.position.y = 2.45;
-              myAvatar.add(newLabel);
-              myAvatar.userData.labelSprite = newLabel;
-            }
-
+            grantPlayerXp(ch.xp, `윤리 스펙트럼 ${ch.spectrumDelta > 0 ? "+" : ""}${ch.spectrumDelta}`);
             await saveProgressToFirestore();
             sendWs({ type: "player_update", uid: myState.uid, nickname: myState.nickname, job: myState.job, level: myState.level, spectrum: myState.spectrum });
 
@@ -1901,7 +2261,7 @@
             const okBtn = document.createElement("button");
             okBtn.type = "button";
             okBtn.className = "primary-action-btn";
-            okBtn.textContent = "광장으로 돌아가기";
+            okBtn.textContent = "모험 계속하기";
             okBtn.onclick = closeModal;
             container.appendChild(okBtn);
           };
@@ -1910,6 +2270,54 @@
 
         container.appendChild(list);
       });
+    }
+
+    function openChestModal(chest) {
+      if (!chest.opened) {
+        chest.opened = true;
+        chest.lid.rotation.x = -0.75;
+        chest.lid.position.z = -0.25;
+        chest.beacon.visible = false;
+        grantPlayerXp(chest.xp, `보물상자 발견!`);
+        saveProgressToFirestore();
+      }
+      openModal(`🎁 ${chest.title}`, (container) => {
+        const q = document.createElement("p");
+        q.style.background = "#0f172a";
+        q.style.padding = "16px";
+        q.style.borderRadius = "12px";
+        q.style.border = "1px solid #f59e0b";
+        q.style.color = "#fde68a";
+        q.style.fontWeight = "700";
+        q.textContent = chest.quote;
+        container.appendChild(q);
+
+        const okBtn = document.createElement("button");
+        okBtn.type = "button";
+        okBtn.className = "primary-action-btn";
+        okBtn.textContent = "확인";
+        okBtn.onclick = closeModal;
+        container.appendChild(okBtn);
+      });
+    }
+
+    function grantPlayerXp(amount, prefixText) {
+      myState.xp += amount;
+      if (myState.xp >= 100) {
+        myState.level += 1;
+        myState.xp -= 100;
+        showToast(`🎉 레벨 업! Lv.${myState.level} 달성!`);
+      } else {
+        showToast(`${prefixText} · 경험치 +${amount}`);
+      }
+      updateHudUI();
+      if (myAvatar) {
+        myAvatar.remove(myAvatar.userData.labelSprite);
+        const newLabel = createLabelSprite(myState.nickname, `${myState.job} · Lv.${myState.level}`, "rgba(11, 18, 34, 0.84)", "#34d399");
+        newLabel.position.y = 2.38;
+        myAvatar.add(newLabel);
+        myAvatar.userData.labelSprite = newLabel;
+      }
     }
 
     function openSteleReadModal(stele) {
@@ -1940,7 +2348,7 @@
     document.getElementById("openSteleWriteBtn").addEventListener("click", () => {
       openModal("🪨 현재 위치에 '사유의 비석' 세우기", (container) => {
         const desc = document.createElement("p");
-        desc.textContent = "윤리 딜레마를 겪으며 깨달은 나만의 도덕적 원칙이나 친구들과 나누고 싶은 성찰을 비석에 새겨 보세요. (선생님 대시보드 기록에 자동 반영됩니다.)";
+        desc.textContent = "윤리 딜레마와 탐구를 통해 얻은 나만의 도덕적 원칙을 현재 서 있는 땅 위에 비석으로 남깁니다.";
         container.appendChild(desc);
 
         const topicSel = document.createElement("select");
@@ -1953,7 +2361,7 @@
         const textarea = document.createElement("textarea");
         textarea.rows = 4;
         textarea.maxLength = 200;
-        textarea.placeholder = "예: 다수의 이익이 크더라도 한 사람의 존엄성을 단순한 수단으로 대하지 않겠습니다. (최대 200자)";
+        textarea.placeholder = "성찰 내용을 입력하세요 (최대 200자)...";
         container.appendChild(textarea);
 
         const submitBtn = document.createElement("button");
@@ -1962,12 +2370,12 @@
         submitBtn.textContent = "비석 세우기 완료";
         submitBtn.onclick = async () => {
           const text = textarea.value.trim();
-          if (text.length < 5) {
-            alert("성찰 내용을 5자 이상 적어 주세요.");
-            return;
-          }
+          if (text.length < 5) { alert("성찰 내용을 5자 이상 적어 주세요."); return; }
           submitBtn.disabled = true;
-          submitBtn.textContent = "비석 조각 중...";
+
+          const sx = Number((myState.x + Math.sin(myState.rotY) * 1.6).toFixed(2));
+          const sz = Number((myState.z + Math.cos(myState.rotY) * 1.6).toFixed(2));
+          const sy = Number(getTerrainHeight(sx, sz).toFixed(2));
 
           const steleData = {
             kind: "stele",
@@ -1975,8 +2383,9 @@
             author: myState.nickname,
             topic: topicSel.value,
             content: text,
-            x: Number((myState.x + Math.sin(myState.rotY) * 1.6).toFixed(2)),
-            z: Number((myState.z + Math.cos(myState.rotY) * 1.6).toFixed(2)),
+            x: sx,
+            y: sy,
+            z: sz,
             createdAt: serverTimestamp()
           };
 
@@ -1993,12 +2402,11 @@
             const localStele = { ...steleData, id: docRef.id };
             spawnSteleMesh(localStele);
             sendWs({ type: "stele_created", stele: localStele });
-            showToast("🪨 광장에 사유의 비석이 세워졌습니다!");
+            showToast("🪨 월드에 사유의 비석이 세워졌습니다!");
             closeModal();
           } catch (err) {
-            alert("비석 저장 중 오류가 발생했습니다: " + err.message);
+            alert("비석 저장 오류: " + err.message);
             submitBtn.disabled = false;
-            submitBtn.textContent = "비석 세우기 완료";
           }
         };
         container.appendChild(submitBtn);
@@ -2007,10 +2415,6 @@
 
     document.getElementById("openClassModalBtn").addEventListener("click", () => {
       openModal("🧭 윤리 사상 클래스 선택", (container) => {
-        const desc = document.createElement("p");
-        desc.textContent = "현재 탐구하고자 하는 윤리 사상 클래스를 선택하면 머리 위 칭호와 교사 대시보드에 즉시 반영됩니다.";
-        container.appendChild(desc);
-
         const list = document.createElement("div");
         list.className = "choice-list";
         PHILOSOPHY_CLASSES.forEach((cls) => {
@@ -2022,9 +2426,12 @@
             myState.job = cls.name;
             updateHudUI();
             if (myAvatar) {
+              myAvatar.traverse((c) => {
+                if (c.isMesh && c.name.toLowerCase().includes("surface")) c.material.color.setHex(cls.color);
+              });
               myAvatar.remove(myAvatar.userData.labelSprite);
-              const newLabel = createLabelSprite(myState.nickname, `${myState.job} · Lv.${myState.level}`, "rgba(15, 23, 42, 0.82)", "#34d399");
-              newLabel.position.y = 2.45;
+              const newLabel = createLabelSprite(myState.nickname, `${myState.job} · Lv.${myState.level}`, "rgba(11, 18, 34, 0.84)", "#34d399");
+              newLabel.position.y = 2.38;
               myAvatar.add(newLabel);
               myAvatar.userData.labelSprite = newLabel;
             }
@@ -2039,7 +2446,6 @@
       });
     });
 
-    // 채팅 전송
     document.getElementById("chatForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const input = document.getElementById("chatInput");
@@ -2056,21 +2462,38 @@
     });
 
     // =========================================================================
-    // 이동 & 카메라 조작
+    // 젤다식 오픈월드 조작 (점프, 패러세일 활강, 질주, 카메라)
     // =========================================================================
     const keys = {};
     let camYaw = 0;
-    let camPitch = 0.42;
-    let camDist = 11.5;
+    let camPitch = 0.36;
+    let camDist = 9.8;
     let isDraggingCam = false;
     let lastMouseX = 0;
     let lastMouseY = 0;
     let nearestTarget = null;
 
+    function handleJumpOrGlide() {
+      if (modalBackdrop.classList.contains("open")) return;
+      if (myState.onGround) {
+        myState.velY = 9.4;
+        myState.onGround = false;
+        myState.isGliding = false;
+      } else if (!myState.exhausted && myState.stamina > 8) {
+        myState.isGliding = !myState.isGliding;
+        if (myAvatar && myAvatar.userData.glider) {
+          myAvatar.userData.glider.visible = myState.isGliding;
+        }
+      }
+    }
+
     window.addEventListener("keydown", (e) => {
       if (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA") return;
       keys[e.code] = true;
-      if ((e.code === "KeyE" || e.code === "Space") && nearestTarget && !modalBackdrop.classList.contains("open")) {
+      if (e.code === "Space") {
+        e.preventDefault();
+        handleJumpOrGlide();
+      } else if (e.code === "KeyE" && nearestTarget && !modalBackdrop.classList.contains("open")) {
         e.preventDefault();
         triggerNearestInteraction();
       }
@@ -2085,13 +2508,13 @@
     window.addEventListener("mousemove", (e) => {
       if (!isDraggingCam) return;
       camYaw -= (e.clientX - lastMouseX) * 0.0065;
-      camPitch = Math.max(0.18, Math.min(1.15, camPitch + (e.clientY - lastMouseY) * 0.005));
+      camPitch = Math.max(0.14, Math.min(1.12, camPitch + (e.clientY - lastMouseY) * 0.005));
       lastMouseX = e.clientX;
       lastMouseY = e.clientY;
     });
     window.addEventListener("mouseup", () => { isDraggingCam = false; });
     canvas.addEventListener("wheel", (e) => {
-      camDist = Math.max(5.5, Math.min(22, camDist + e.deltaY * 0.008));
+      camDist = Math.max(4.5, Math.min(20, camDist + e.deltaY * 0.008));
     }, { passive: true });
 
     let camTouchId = null;
@@ -2107,16 +2530,14 @@
       for (const t of e.changedTouches) {
         if (t.identifier === camTouchId) {
           camYaw -= (t.clientX - lastMouseX) * 0.0075;
-          camPitch = Math.max(0.2, Math.min(1.15, camPitch + (t.clientY - lastMouseY) * 0.006));
+          camPitch = Math.max(0.16, Math.min(1.12, camPitch + (t.clientY - lastMouseY) * 0.006));
           lastMouseX = t.clientX;
           lastMouseY = t.clientY;
         }
       }
     }, { passive: true });
     canvas.addEventListener("touchend", (e) => {
-      for (const t of e.changedTouches) {
-        if (t.identifier === camTouchId) camTouchId = null;
-      }
+      for (const t of e.changedTouches) { if (t.identifier === camTouchId) camTouchId = null; }
     });
 
     let joyVecX = 0;
@@ -2133,9 +2554,7 @@
     }, { passive: true });
     joyZone.addEventListener("touchmove", (e) => {
       e.stopPropagation();
-      for (const t of e.changedTouches) {
-        if (t.identifier === joyTouchId) updateJoystick(t.clientX, t.clientY);
-      }
+      for (const t of e.changedTouches) { if (t.identifier === joyTouchId) updateJoystick(t.clientX, t.clientY); }
     }, { passive: true });
     joyZone.addEventListener("touchend", (e) => {
       for (const t of e.changedTouches) {
@@ -2156,10 +2575,7 @@
       let dy = clientY - cy;
       const maxR = 34;
       const dist = Math.hypot(dx, dy);
-      if (dist > maxR) {
-        dx = (dx / dist) * maxR;
-        dy = (dy / dist) * maxR;
-      }
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
       joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
       joyVecX = dx / maxR;
       joyVecZ = dy / maxR;
@@ -2167,15 +2583,64 @@
 
     function triggerNearestInteraction() {
       if (!nearestTarget) return;
-      if (nearestTarget.kind === "npc") {
-        openPhilosopherModal(nearestTarget.data);
-      } else if (nearestTarget.kind === "stele") {
-        openSteleReadModal(nearestTarget.data);
-      }
+      if (nearestTarget.kind === "npc") openPhilosopherModal(nearestTarget.data);
+      else if (nearestTarget.kind === "chest") openChestModal(nearestTarget.data);
+      else if (nearestTarget.kind === "stele") openSteleReadModal(nearestTarget.data);
     }
 
     document.getElementById("interactPrompt").addEventListener("click", triggerNearestInteraction);
     document.getElementById("mobileActionBtn").addEventListener("click", triggerNearestInteraction);
+    document.getElementById("mobileJumpBtn").addEventListener("click", handleJumpOrGlide);
+
+    // =========================================================================
+    // 미니맵 렌더러
+    // =========================================================================
+    const minimapCanvas = document.getElementById("minimapCanvas");
+    const mmCtx = minimapCanvas ? minimapCanvas.getContext("2d") : null;
+
+    function drawMinimap() {
+      if (!mmCtx) return;
+      const w = 132;
+      const half = w / 2;
+      const scale = 0.78;
+      mmCtx.clearRect(0, 0, w, w);
+
+      // 호수 링
+      mmCtx.strokeStyle = "rgba(14, 165, 233, 0.45)";
+      mmCtx.lineWidth = 7;
+      mmCtx.beginPath();
+      mmCtx.arc(half, half, 21 * scale, 0, Math.PI * 2);
+      mmCtx.stroke();
+
+      // 사상가 (노란 점)
+      PHILOSOPHERS.forEach((npc) => {
+        mmCtx.fillStyle = "#fbbf24";
+        mmCtx.beginPath();
+        mmCtx.arc(half + npc.x * scale, half + npc.z * scale, 3.5, 0, Math.PI * 2);
+        mmCtx.fill();
+      });
+
+      // 미개봉 보물상자 (하늘색 점)
+      WISDOM_CHESTS.forEach((ch) => {
+        if (ch.opened) return;
+        mmCtx.fillStyle = "#38bdf8";
+        mmCtx.fillRect(half + ch.x * scale - 2.5, half + ch.z * scale - 2.5, 5, 5);
+      });
+
+      // 다른 플레이어 (초록 점)
+      remotePlayers.forEach((rp) => {
+        mmCtx.fillStyle = "#34d399";
+        mmCtx.beginPath();
+        mmCtx.arc(half + rp.targetX * scale, half + rp.targetZ * scale, 3, 0, Math.PI * 2);
+        mmCtx.fill();
+      });
+
+      // 내 위치 (흰색 삼각형/원)
+      mmCtx.fillStyle = "#ffffff";
+      mmCtx.beginPath();
+      mmCtx.arc(half + myState.x * scale, half + myState.z * scale, 4, 0, Math.PI * 2);
+      mmCtx.fill();
+    }
 
     // =========================================================================
     // 메인 게임 루프 (60FPS)
@@ -2187,9 +2652,14 @@
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
+      const nowSec = now * 0.001;
 
-      flameOrb.rotation.y += dt * 1.8;
-      flameOrb.position.y = 2.1 + Math.sin(now * 0.004) * 0.12;
+      animatedMixers.forEach((m) => m.update(dt));
+
+      flameOrb.rotation.y += dt * 1.9;
+      flameOrb.position.y = 2.45 + Math.sin(now * 0.004) * 0.14;
+      waterMesh.position.y = -0.22 + Math.sin(now * 0.002) * 0.04;
+      motePoints.rotation.y += dt * 0.03;
 
       if (myAvatar) {
         let forward = 0;
@@ -2204,8 +2674,37 @@
           forward -= joyVecZ;
         }
 
-        const moving = Math.hypot(forward, right) > 0.05;
-        if (moving && !modalBackdrop.classList.contains("open")) {
+        const moving = Math.hypot(forward, right) > 0.05 && !modalBackdrop.classList.contains("open");
+        const wantsSprint = (keys["ShiftLeft"] || keys["ShiftRight"]) && moving && myState.onGround && !myState.exhausted;
+
+        // 스태미나 관리 (질주 또는 패러세일 소모)
+        if (wantsSprint) {
+          myState.stamina = Math.max(0, myState.stamina - 26 * dt);
+          if (myState.stamina <= 0) myState.exhausted = true;
+        } else if (myState.isGliding) {
+          myState.stamina = Math.max(0, myState.stamina - 14 * dt);
+          if (myState.stamina <= 0) {
+            myState.exhausted = true;
+            myState.isGliding = false;
+          }
+        } else {
+          myState.stamina = Math.min(100, myState.stamina + 24 * dt);
+          if (myState.stamina >= 35) myState.exhausted = false;
+        }
+
+        // 원형 스태미나 UI 갱신
+        const stamWrap = document.getElementById("staminaWheelWrap");
+        const stamArc = document.getElementById("staminaArc");
+        if (myState.stamina < 99.5) {
+          stamWrap.classList.add("visible");
+          const offset = 94.25 * (1 - myState.stamina / 100);
+          stamArc.style.strokeDashoffset = String(offset);
+          stamArc.setAttribute("stroke", myState.exhausted ? "#ef4444" : "#22c55e");
+        } else {
+          stamWrap.classList.remove("visible");
+        }
+
+        if (moving) {
           const len = Math.hypot(forward, right);
           forward /= len;
           right /= len;
@@ -2215,55 +2714,92 @@
           const moveX = (-sinY * forward + cosY * right);
           const moveZ = (-cosY * forward - sinY * right);
 
-          const speed = 6.2;
+          const speed = myState.isGliding ? 9.8 : (wantsSprint ? 10.2 : 6.2);
           myState.x += moveX * speed * dt;
           myState.z += moveZ * speed * dt;
 
+          // 월드 경계 (반지름 82m)
           const distFromCenter = Math.hypot(myState.x, myState.z);
-          if (distFromCenter > 24) {
-            myState.x = (myState.x / distFromCenter) * 24;
-            myState.z = (myState.z / distFromCenter) * 24;
+          if (distFromCenter > 82) {
+            myState.x = (myState.x / distFromCenter) * 82;
+            myState.z = (myState.z / distFromCenter) * 82;
           }
 
           myState.rotY = Math.atan2(moveX, moveZ);
-          myAvatar.position.set(myState.x, Math.abs(Math.sin(now * 0.012)) * 0.09, myState.z);
           myAvatar.rotation.y = myState.rotY;
-
-          if (now - lastNetSync > 90) {
-            lastNetSync = now;
-            sendWs({
-              type: "player_moved",
-              uid: myState.uid,
-              nickname: myState.nickname,
-              job: myState.job,
-              level: myState.level,
-              x: Number(myState.x.toFixed(2)),
-              z: Number(myState.z.toFixed(2)),
-              rotY: Number(myState.rotY.toFixed(2))
-            });
-          }
-        } else {
-          myAvatar.position.y = 0;
         }
 
-        const targetCamX = myState.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
-        const targetCamY = 1.6 + Math.sin(camPitch) * camDist;
-        const targetCamZ = myState.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
-        camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 0.14);
-        camera.lookAt(myState.x, 1.4, myState.z);
+        // 중력 및 패러세일 낙하 계산
+        const groundY = getTerrainHeight(myState.x, myState.z);
+        if (myState.isGliding) {
+          myState.velY = Math.max(-2.1, myState.velY - 6.0 * dt);
+        } else {
+          myState.velY -= 22.0 * dt;
+        }
+        myState.y += myState.velY * dt;
 
+        if (myState.y <= groundY) {
+          myState.y = groundY;
+          myState.velY = 0;
+          myState.onGround = true;
+          myState.isGliding = false;
+        } else {
+          myState.onGround = false;
+        }
+
+        if (myAvatar.userData.glider) {
+          myAvatar.userData.glider.visible = myState.isGliding;
+        }
+
+        myAvatar.position.set(myState.x, myState.y, myState.z);
+        const animName = myState.isGliding ? "idle" : (moving ? (wantsSprint ? "run" : "walk") : "idle");
+        setCharacterAnimState(myAvatar, animName, nowSec);
+
+        document.getElementById("hudAltitude").textContent = `고도: ${Math.max(0, Math.round(myState.y))}m`;
+
+        if ((moving || !myState.onGround) && now - lastNetSync > 90) {
+          lastNetSync = now;
+          sendWs({
+            type: "player_moved",
+            uid: myState.uid,
+            nickname: myState.nickname,
+            job: myState.job,
+            level: myState.level,
+            x: Number(myState.x.toFixed(2)),
+            y: Number(myState.y.toFixed(2)),
+            z: Number(myState.z.toFixed(2)),
+            rotY: Number(myState.rotY.toFixed(2)),
+            isGliding: myState.isGliding
+          });
+        }
+
+        // 카메라 부드러운 3인칭 추적
+        const targetCamX = myState.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+        const targetCamY = myState.y + 1.7 + Math.sin(camPitch) * camDist;
+        const targetCamZ = myState.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+        camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 0.16);
+        camera.lookAt(myState.x, myState.y + 1.45, myState.z);
+
+        // 근접 상호작용 대상 탐색 (사상가 / 보물상자 / 사유의 비석)
         let closest = null;
-        let minDist = 3.3;
+        let minDist = 3.6;
         for (const npc of PHILOSOPHERS) {
           const d = Math.hypot(myState.x - npc.x, myState.z - npc.z);
-          if (d < minDist) {
+          if (d < minDist && Math.abs(myState.y - npc.y) < 3.0) {
             minDist = d;
             closest = { kind: "npc", data: npc };
           }
         }
+        for (const ch of WISDOM_CHESTS) {
+          const d = Math.hypot(myState.x - ch.x, myState.z - ch.z);
+          if (d < minDist && Math.abs(myState.y - ch.y) < 3.0) {
+            minDist = d;
+            closest = { kind: "chest", data: ch };
+          }
+        }
         for (const st of stelesList) {
           const d = Math.hypot(myState.x - st.x, myState.z - st.z);
-          if (d < minDist) {
+          if (d < minDist && Math.abs(myState.y - st.y) < 3.0) {
             minDist = d;
             closest = { kind: "stele", data: st };
           }
@@ -2273,27 +2809,37 @@
         const promptEl = document.getElementById("interactPrompt");
         if (closest) {
           promptEl.style.display = "block";
-          promptEl.textContent = closest.kind === "npc"
-            ? `✨ [E] ${closest.data.name}와(과) 윤리 대화하기`
-            : `🪨 [E] ${closest.data.author}님의 비석 읽기`;
+          if (closest.kind === "npc") promptEl.textContent = `✨ [E] ${closest.data.name}와(과) 윤리 대화하기`;
+          else if (closest.kind === "chest") promptEl.textContent = `🎁 [E] ${closest.data.title} 열기`;
+          else promptEl.textContent = `🪨 [E] ${closest.data.author}님의 비석 읽기`;
         } else {
           promptEl.style.display = "none";
         }
       }
 
+      // 원격 플레이어 부드러운 이동 & 애니메이션 동기화
       remotePlayers.forEach((rp) => {
-        rp.mesh.position.x += (rp.targetX - rp.mesh.position.x) * 0.18;
-        rp.mesh.position.z += (rp.targetZ - rp.mesh.position.z) * 0.18;
+        const dx = rp.targetX - rp.mesh.position.x;
+        const dz = rp.targetZ - rp.mesh.position.z;
+        const speedSq = dx * dx + dz * dz;
+        rp.mesh.position.x += dx * 0.18;
+        rp.mesh.position.y += (rp.targetY - rp.mesh.position.y) * 0.22;
+        rp.mesh.position.z += dz * 0.18;
         rp.mesh.rotation.y = rp.targetRotY;
+        if (rp.mesh.userData.glider) rp.mesh.userData.glider.visible = rp.isGliding;
+        setCharacterAnimState(rp.mesh, speedSq > 0.002 ? "run" : "idle", nowSec);
       });
 
-      renderer.render(scene, camera);
+      drawMinimap();
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
     }
 
     window.addEventListener("resize", () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      if (composer) composer.setSize(window.innerWidth, window.innerHeight);
     });
 
     // =========================================================================
@@ -2333,15 +2879,19 @@
       }
 
       updateHudUI();
-      myAvatar = createAvatarMesh(myState.nickname, `${myState.job} · Lv.${myState.level}`, isTeacherGM ? 0xf59e0b : 0x3b82f6, false);
-      myAvatar.position.set(myState.x, 0, myState.z);
+      const clsObj = PHILOSOPHY_CLASSES.find((c) => c.name === myState.job);
+      const charColor = isTeacherGM ? 0xf59e0b : (clsObj ? clsObj.color : 0x2563eb);
+
+      myAvatar = createFantasyCharacter(myState.nickname, `${myState.job} · Lv.${myState.level}`, charColor, false);
+      myState.y = getTerrainHeight(myState.x, myState.z);
+      myAvatar.position.set(myState.x, myState.y, myState.z);
       scene.add(myAvatar);
 
       startRealtimeAgoraListener();
       await connectWorldSocket();
 
       document.getElementById("loadingOverlay").style.display = "none";
-      appendChat("시스템", "네 기둥의 윤리 사상가에게 다가가 딜레마를 탐구하고, 광장에 사유의 비석을 세워 보세요!", "sys");
+      appendChat("시스템", "Space로 점프, 공중에서 Space를 다시 누르면 패러세일 활강! 북쪽 절벽 전망대와 5개의 보물상자를 탐험해 보세요.", "sys");
       requestAnimationFrame(animate);
     });
   </script>
