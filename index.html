@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2022 개정 윤리 3D MMORPG — 통합 접속 및 교사 관리 포털</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --warning: #f59e0b;
+      --warning-hover: #d97706;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 60px;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 1180px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding: 14px 20px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(8px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .brand-badge {
+      background: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+    }
+    .ws-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--warning);
+      box-shadow: 0 0 8px var(--warning);
+    }
+    .dot.online { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .dot.offline { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+    .auth-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+    .admin-card {
+      width: 100%;
+      max-width: 1180px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg);
+      padding: 5px;
+      border-radius: 10px;
+      margin-bottom: 22px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 10px 8px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    h2 { font-size: 1.3rem; margin-bottom: 6px; }
+    .sub { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 20px; line-height: 1.5; }
+
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.84rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; }
+    input, select {
+      width: 100%;
+      padding: 11px 13px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 8px; }
+    @media (max-width: 560px) {
+      .grid-4 { grid-template-columns: 1fr 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input { padding-right: 44px; }
+    .pw-toggle {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.05rem;
+      padding: 4px;
+    }
+    .pw-toggle:hover { color: var(--text); }
+
+    .pw-rules {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      margin-top: 6px;
+      color: var(--text-muted);
+    }
+    .pw-rules span.ok { color: var(--accent); font-weight: 600; }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-accent { background: var(--accent); color: #052e16; }
+    .btn-warning { background: var(--warning); color: #1c1917; width: auto; padding: 6px 10px; font-size: 0.8rem; }
+    .btn-warning:hover { background: var(--warning-hover); }
+    .btn-danger { background: var(--danger); color: #fff; width: auto; padding: 6px 10px; font-size: 0.8rem; }
+    .btn-danger:hover { background: var(--danger-hover); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: auto;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+    }
+    .btn-outline:hover { background: var(--surface-2); }
+
+    .admin-link-row {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+    .text-link {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .text-link:hover { color: var(--text); }
+
+    .alert {
+      padding: 11px 14px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+      line-height: 1.45;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert.error { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .alert.success { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+
+    .temp-banner {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .profile-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .profile-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+      font-size: 0.92rem;
+    }
+    .profile-row:last-child { border-bottom: none; }
+    .spectrum-bar {
+      height: 10px;
+      background: linear-gradient(90deg, #38bdf8 0%, #a855f7 50%, #f59e0b 100%);
+      border-radius: 99px;
+      position: relative;
+      margin-top: 10px;
+    }
+    .spectrum-pin {
+      position: absolute;
+      top: -4px;
+      width: 18px;
+      height: 18px;
+      background: #fff;
+      border: 3px solid var(--bg);
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .stat-card .num { font-size: 1.6rem; font-weight: 800; color: #60a5fa; margin-top: 4px; }
+    .panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+    .panel h3 { font-size: 1.02rem; margin-bottom: 12px; color: #e2e8f0; }
+    .school-form {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+    @media (max-width: 768px) {
+      .school-form { grid-template-columns: 1fr 1fr; }
+    }
+    .school-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 0.84rem;
+    }
+    .chip button {
+      background: none;
+      border: none;
+      color: #fca5a5;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr 0.8fr 1.5fr auto;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 820px) {
+      .filter-bar { grid-template-columns: 1fr 1fr; }
+    }
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; text-align: left; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--surface-2); color: var(--text-muted); font-weight: 600; }
+    tr:hover td { background: rgba(39, 53, 73, 0.45); }
+    .badge-nick {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .badge-temp {
+      display: inline-block;
+      margin-left: 6px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .action-btns { display: flex; gap: 6px; align-items: center; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span>🏛️ 2022 개정 윤리 3D MMORPG</span>
+      <span class="brand-badge">통합 인증 &amp; 단일 관리자 포털</span>
+    </div>
+    <div class="ws-status">
+      <span id="wsDot" class="dot"></span>
+      <span id="wsText">중계 서버 연결 중...</span>
+    </div>
+  </header>
+
+  <main id="authView" class="auth-card">
+    <div id="authAlert" class="alert"></div>
+
+    <div id="studentTabs" class="tabs">
+      <button class="tab-btn active" data-tab="loginTab">간편 로그인</button>
+      <button class="tab-btn" data-tab="signupTab">최초 회원가입</button>
+      <button class="tab-btn" data-tab="resetTab">비밀번호 찾기</button>
+    </div>
+
+    <section id="loginTab">
+      <h2>학생 간편 로그인</h2>
+      <p class="sub">가입 이후에는 <strong>본명</strong>과 <strong>비밀번호</strong>만으로 접속합니다. (선생님이 초기화한 경우 임시번호 <strong>1234</strong> 입력)</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginName">본명</label>
+          <input id="loginName" type="text" placeholder="예: 김민준" required autocomplete="name" />
+        </div>
+        <div class="form-group">
+          <label for="loginPw">비밀번호</label>
+          <div class="pw-wrap">
+            <input id="loginPw" type="password" placeholder="비밀번호 (초기화 시 1234)" required />
+            <button type="button" class="pw-toggle" data-target="loginPw" title="비밀번호 보기">👁️</button>
+          </div>
+        </div>
+        <button type="submit" id="loginBtn" class="btn btn-primary">게임 월드 접속하기</button>
+      </form>
+      <div class="admin-link-row">
+        <button type="button" id="showAdminLoginBtn" class="text-link">🔐 선생님(단일 관리자) 전용 로그인</button>
+      </div>
+    </section>
+
+    <section id="signupTab" class="hidden">
+      <h2>최초 회원가입</h2>
+      <p class="sub">신원정보(학교·학번·본명·생년월일·연락처)는 <strong>관리자 교사만 열람</strong>하며, 게임 내 다른 학생들에게는 <strong>닉네임만 공개</strong>됩니다.</p>
+      <form id="signupForm">
+        <div class="form-group">
+          <label>소속 선택 (학교명 · 학년 · 반 · 번호)</label>
+          <div class="grid-4">
+            <select id="regSchool" required><option value="">학교 선택</option></select>
+            <select id="regGrade" required><option value="">학년</option></select>
+            <select id="regClass" required><option value="">반</option></select>
+            <select id="regNumber" required><option value="">번호</option></select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="regName">본명 (비공개)</label>
+            <input id="regName" type="text" placeholder="실명 입력" required />
+          </div>
+          <div class="form-group">
+            <label for="regBirth">생년월일 (비공개)</label>
+            <input id="regBirth" type="date" required />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="regPhone">휴대전화번호 (비공개)</label>
+            <input id="regPhone" type="tel" placeholder="010-0000-0000" maxlength="13" required />
+          </div>
+          <div class="form-group">
+            <label for="regNick">게임 닉네임 (전체 공개)</label>
+            <input id="regNick" type="text" placeholder="예: 칸트의후예 (2~10자)" minlength="2" maxlength="10" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="regPw">비밀번호 설정 (영문 + 숫자 + 특수문자 8자 이상)</label>
+          <div class="pw-wrap">
+            <input id="regPw" type="password" placeholder="예: Ethos2026!" required />
+            <button type="button" class="pw-toggle" data-target="regPw" title="비밀번호 보기">👁️</button>
+          </div>
+          <div class="pw-rules">
+            <span id="ruleLen">• 8자 이상</span>
+            <span id="ruleAlpha">• 영문 포함</span>
+            <span id="ruleNum">• 숫자 포함</span>
+            <span id="ruleSpec">• 특수문자 포함</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="regPwConfirm">비밀번호 확인</label>
+          <div class="pw-wrap">
+            <input id="regPwConfirm" type="password" placeholder="비밀번호 재입력" required />
+            <button type="button" class="pw-toggle" data-target="regPwConfirm" title="비밀번호 보기">👁️</button>
+          </div>
+        </div>
+
+        <button type="submit" id="signupBtn" class="btn btn-primary">가입 완료 및 캐릭터 생성</button>
+      </form>
+    </section>
+
+    <section id="resetTab" class="hidden">
+      <h2>비밀번호 즉시 재설정</h2>
+      <p class="sub">가입 시 등록한 <strong>7가지 신원정보</strong>가 모두 일치하면 즉시 새 비밀번호로 변경됩니다. 그래도 찾지 못할 경우 선생님께 <strong>1234 초기화</strong>를 요청하세요.</p>
+      <form id="resetForm">
+        <div class="form-group">
+          <label>가입 당시 소속 (학교명 · 학년 · 반 · 번호)</label>
+          <div class="grid-4">
+            <select id="rstSchool" required><option value="">학교 선택</option></select>
+            <select id="rstGrade" required><option value="">학년</option></select>
+            <select id="rstClass" required><option value="">반</option></select>
+            <select id="rstNumber" required><option value="">번호</option></select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="rstName">본명</label>
+            <input id="rstName" type="text" placeholder="실명 입력" required />
+          </div>
+          <div class="form-group">
+            <label for="rstBirth">생년월일</label>
+            <input id="rstBirth" type="date" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="rstPhone">가입 시 등록한 휴대전화번호</label>
+          <input id="rstPhone" type="tel" placeholder="010-0000-0000" maxlength="13" required />
+        </div>
+
+        <div class="form-group">
+          <label for="rstNewPw">새 비밀번호 (영문 + 숫자 + 특수문자 8자 이상)</label>
+          <div class="pw-wrap">
+            <input id="rstNewPw" type="password" placeholder="새 비밀번호 입력" required />
+            <button type="button" class="pw-toggle" data-target="rstNewPw" title="비밀번호 보기">👁️</button>
+          </div>
+        </div>
+
+        <button type="submit" id="resetBtn" class="btn btn-primary">본인 확인 후 비밀번호 변경</button>
+      </form>
+    </section>
+
+    <section id="adminLoginSection" class="hidden">
+      <h2>선생님(단일 관리자) 로그인</h2>
+      <p class="sub">Firebase에 등록된 관리자 이메일과 비밀번호로 로그인합니다.</p>
+      <form id="adminLoginForm">
+        <div class="form-group">
+          <label for="adminEmail">관리자 이메일</label>
+          <input id="adminEmail" type="email" placeholder="teacher@school.kr" required />
+        </div>
+        <div class="form-group">
+          <label for="adminPw">관리자 비밀번호</label>
+          <div class="pw-wrap">
+            <input id="adminPw" type="password" placeholder="관리자 비밀번호" required />
+            <button type="button" class="pw-toggle" data-target="adminPw" title="비밀번호 보기">👁️</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">관리자 대시보드 열기</button>
+      </form>
+      <div class="admin-link-row">
+        <button type="button" id="backToStudentBtn" class="text-link">← 학생 로그인 화면으로 돌아가기</button>
+      </div>
+    </section>
+  </main>
+
+  <section id="forcePwChangeView" class="auth-card hidden">
+    <div id="forcePwAlert" class="alert"></div>
+    <h2>🔒 새 비밀번호 설정 필수</h2>
+    <div class="temp-banner">
+      관리자가 초기화한 <strong>임시 비밀번호(1234)</strong>로 접속하셨습니다.<br />
+      보안을 위해 <strong>본인만의 새 비밀번호(영문 + 숫자 + 특수문자 8자 이상)</strong>를 설정해야 게임 월드에 입장할 수 있습니다.
+    </div>
+
+    <form id="forcePwChangeForm">
+      <div class="form-group">
+        <label for="forceNewPw">새 비밀번호</label>
+        <div class="pw-wrap">
+          <input id="forceNewPw" type="password" placeholder="예: MyEthos2026!" required />
+          <button type="button" class="pw-toggle" data-target="forceNewPw" title="비밀번호 보기">👁️</button>
+        </div>
+        <div class="pw-rules">
+          <span id="fRuleLen">• 8자 이상</span>
+          <span id="fRuleAlpha">• 영문 포함</span>
+          <span id="fRuleNum">• 숫자 포함</span>
+          <span id="fRuleSpec">• 특수문자 포함</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="forceNewPwConfirm">새 비밀번호 확인</label>
+        <div class="pw-wrap">
+          <input id="forceNewPwConfirm" type="password" placeholder="새 비밀번호 재입력" required />
+          <button type="button" class="pw-toggle" data-target="forceNewPwConfirm" title="비밀번호 보기">👁️</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:18px;">
+        <button type="submit" id="forcePwBtn" class="btn btn-accent">비밀번호 변경 완료 후 로비 입장</button>
+        <button type="button" id="forceLogoutBtn" class="btn btn-outline">로그아웃</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="studentLobbyView" class="auth-card hidden">
+    <div id="lobbyAlert" class="alert"></div>
+    <h2>탐험가 접속 준비 완료</h2>
+    <p class="sub">다른 학생들에게는 아래 <strong>공개 닉네임</strong>과 사상 클래스만 표시됩니다.</p>
+
+    <div class="profile-box">
+      <div class="profile-row">
+        <span style="color:var(--text-muted)">공개 게임 닉네임</span>
+        <strong id="lobbyNickname" style="color:#6ee7b7; font-size:1.05rem;">-</strong>
+      </div>
+      <div class="profile-row">
+        <span style="color:var(--text-muted)">사상 클래스 / 레벨</span>
+        <strong id="lobbyJobLevel">-</strong>
+      </div>
+      <div class="profile-row">
+        <span style="color:var(--text-muted)">사유의 비석 기록</span>
+        <strong id="lobbySteleCount">0건</strong>
+      </div>
+      <div style="margin-top:10px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--text-muted);">
+          <span>개인 자율·자연 (0)</span>
+          <span id="lobbySpectrumText">윤리 스펙트럼: 50</span>
+          <span>공동체·의무 (100)</span>
+        </div>
+        <div class="spectrum-bar">
+          <div id="lobbySpectrumPin" class="spectrum-pin" style="left:50%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px;">
+      <button type="button" id="enterWorldBtn" class="btn btn-accent">3D 아고라 광장 입장 (30명 자동 채널)</button>
+      <button type="button" id="studentLogoutBtn" class="btn btn-outline">로그아웃</button>
+    </div>
+  </section>
+
+  <section id="adminDashboardView" class="admin-card hidden">
+    <div id="adminAlert" class="alert"></div>
+
+    <div class="admin-header">
+      <div>
+        <h2>🛡️ 윤리 MMORPG 단일 관리자 통합 대시보드</h2>
+        <p style="color:var(--text-muted); font-size:0.88rem; margin-top:4px;">
+          전체 참여 학교의 비공개 신원정보와 윤리 학습 기록을 열람하고, 비밀번호 1234 초기화 및 사칭 계정을 강제 탈퇴 처리합니다.
+        </p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="refreshAdminBtn" class="btn btn-outline">🔄 새로고침</button>
+        <button type="button" id="adminLogoutBtn" class="btn btn-outline">로그아웃</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div style="color:var(--text-muted); font-size:0.84rem;">전체 가입 학생 수</div>
+        <div id="statTotalStudents" class="num">0명</div>
+      </div>
+      <div class="stat-card">
+        <div style="color:var(--text-muted); font-size:0.84rem;">참여 학교 수</div>
+        <div id="statTotalSchools" class="num">0개교</div>
+      </div>
+      <div class="stat-card">
+        <div style="color:var(--text-muted); font-size:0.84rem;">필터링된 조회 인원</div>
+        <div id="statFilteredStudents" class="num">0명</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>1. 참여 학교 목록 관리 (학생 가입 드롭다운 연동)</h3>
+      <form id="addSchoolForm" class="school-form">
+        <div>
+          <label for="newSchoolName">학교명 (공백 자동 제거)</label>
+          <input id="newSchoolName" type="text" placeholder="예: 양주고등학교" required />
+        </div>
+        <div>
+          <label for="newMaxGrade">최대 학년</label>
+          <input id="newMaxGrade" type="number" min="1" max="6" value="3" required />
+        </div>
+        <div>
+          <label for="newMaxClass">최대 반</label>
+          <input id="newMaxClass" type="number" min="1" max="30" value="12" required />
+        </div>
+        <div>
+          <label for="newMaxNum">반별 최대 번호</label>
+          <input id="newMaxNum" type="number" min="1" max="60" value="35" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:auto; padding:11px 18px;">+ 학교 등록</button>
+      </form>
+      <div id="schoolChips" class="school-chips"></div>
+    </div>
+
+    <div class="panel">
+      <h3>2. 학생 신원정보 · 윤리 활동 통합 명단 및 계정 관리</h3>
+      <div class="filter-bar">
+        <select id="fltSchool"><option value="">전체 학교</option></select>
+        <select id="fltGrade"><option value="">전체 학년</option></select>
+        <select id="fltClass"><option value="">전체 반</option></select>
+        <input id="fltKeyword" type="text" placeholder="본명, 닉네임, 전화번호 검색..." />
+        <button type="button" id="exportCsvBtn" class="btn btn-accent" style="width:auto; padding:10px 16px;">📥 엑셀(CSV) 저장</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>학교명</th>
+              <th>학년-반-번호</th>
+              <th>본명</th>
+              <th>게임 닉네임</th>
+              <th>생년월일</th>
+              <th>휴대전화번호</th>
+              <th>사상 클래스(Lv)</th>
+              <th>윤리 스펙트럼</th>
+              <th>사유의 비석</th>
+              <th>계정 관리</th>
+            </tr>
+          </thead>
+          <tbody id="studentTableBody">
+            <tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:24px;">데이터를 불러오는 중입니다...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signInWithCustomToken,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc,
+      deleteDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // [여기에 2곳만 채워 넣으세요]
+    // 1) FIREBASE_CONFIG: Firebase 콘솔 [프로젝트 설정] -> [일반] 하단의 웹 설정값
+    // 2) ADMIN_UID: Firebase 콘솔 [Authentication] -> [Users]의 선생님 UID
+    // =========================================================================
+    const CONFIG = {
+      FIREBASE_CONFIG: {
+        apiKey: "AIzaSyCFPIgwTyhNsjN65mRkkMHLBk47zBSBGQY",
+        authDomain: "ethic-rpg.firebaseapp.com",
+        projectId: "ethic-rpg",
+        storageBucket: "ethic-rpg.firebasestorage.app",
+        messagingSenderId: "459718163862",
+        appId: "1:459718163862:web:f7ad1be02be1dfd49771b7",
+        measurementId: "G-0GZSER2SXB"
+      },
+      ADMIN_UID: "VK2joXK44YP2mYxI2D5b8qrA3e23",
+      WS_SERVER_URL: "wss://ethic-school.duckdns.org",
+      GAME_WORLD_URL: "./ethos_mmorpg.html"
+    };
+
+    const app = initializeApp(CONFIG.FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let schoolsCache = [];
+    let mergedStudentsCache = [];
+    let currentStudentPrivName = "";
+    let ws = null;
+    const pendingRequests = new Map();
+
+    async function sha256Hex(text) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(text);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hashBuffer))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    async function makeLoginHash(realName, password) {
+      const normalized = `${realName.replace(/\s+/g, "")}:${password}`;
+      return await sha256Hex(normalized);
+    }
+
+    function validateStrongPassword(pw) {
+      const hasLen = pw.length >= 8;
+      const hasAlpha = /[A-Za-z]/.test(pw);
+      const hasNum = /\d/.test(pw);
+      const hasSpec = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(pw);
+      return { valid: hasLen && hasAlpha && hasNum && hasSpec, hasLen, hasAlpha, hasNum, hasSpec };
+    }
+
+    function bindPasswordRuleIndicator(inputId, lenId, alphaId, numId, specId) {
+      document.getElementById(inputId).addEventListener("input", (e) => {
+        const res = validateStrongPassword(e.target.value);
+        document.getElementById(lenId).classList.toggle("ok", res.hasLen);
+        document.getElementById(alphaId).classList.toggle("ok", res.hasAlpha);
+        document.getElementById(numId).classList.toggle("ok", res.hasNum);
+        document.getElementById(specId).classList.toggle("ok", res.hasSpec);
+      });
+    }
+
+    function formatPhone(raw) {
+      const digits = raw.replace(/[^0-9]/g, "").slice(0, 11);
+      if (digits.length < 4) return digits;
+      if (digits.length < 8) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+      return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+    }
+
+    function showAlert(boxId, message, type = "error") {
+      const el = document.getElementById(boxId);
+      el.textContent = message;
+      el.className = `alert show ${type}`;
+    }
+
+    function clearAlerts() {
+      document.querySelectorAll(".alert").forEach((el) => {
+        el.className = "alert";
+        el.textContent = "";
+      });
+    }
+
+    function connectWebSocket() {
+      const dot = document.getElementById("wsDot");
+      const text = document.getElementById("wsText");
+
+      try {
+        ws = new WebSocket(CONFIG.WS_SERVER_URL);
+      } catch {
+        dot.className = "dot offline";
+        text.textContent = "서버 주소 확인 필요";
+        return;
+      }
+
+      ws.onopen = () => {
+        dot.className = "dot online";
+        text.textContent = "GCP 중계 서버 연결됨";
+      };
+
+      ws.onmessage = async (event) => {
+        let msg;
+        try { msg = JSON.parse(event.data); } catch { return; }
+
+        if (msg.type === "force_kicked") {
+          alert(msg.reason || "관리자에 의해 로그아웃되었습니다.");
+          await signOut(auth);
+          return;
+        }
+
+        if (msg.reqId && pendingRequests.has(msg.reqId)) {
+          const { resolve, timer } = pendingRequests.get(msg.reqId);
+          clearTimeout(timer);
+          pendingRequests.delete(msg.reqId);
+          resolve(msg);
+        }
+      };
+
+      ws.onclose = () => {
+        dot.className = "dot offline";
+        text.textContent = "서버 재연결 대기 중...";
+        setTimeout(connectWebSocket, 3000);
+      };
+
+      ws.onerror = () => {
+        dot.className = "dot offline";
+      };
+    }
+
+    function sendWsRequest(payload, timeoutMs = 10000) {
+      return new Promise((resolve, reject) => {
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          reject(new Error("실시간 중계 서버에 연결되어 있지 않습니다. 잠시 후 다시 시도하세요."));
+          return;
+        }
+        const reqId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const timer = setTimeout(() => {
+          pendingRequests.delete(reqId);
+          reject(new Error("서버 응답 시간이 초과되었습니다."));
+        }, timeoutMs);
+
+        pendingRequests.set(reqId, { resolve, timer });
+        ws.send(JSON.stringify({ ...payload, reqId }));
+      });
+    }
+
+    async function loadSchoolsDropdowns() {
+      try {
+        const snap = await getDocs(collection(db, "schools"));
+        schoolsCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        schoolsCache.sort((a, b) => a.name.localeCompare(b.name, "ko"));
+
+        ["regSchool", "rstSchool"].forEach((selId) => {
+          const sel = document.getElementById(selId);
+          sel.innerHTML = `<option value="">${schoolsCache.length ? "학교 선택" : "등록된 학교 없음"}</option>`;
+          schoolsCache.forEach((s) => sel.add(new Option(s.name, s.name)));
+        });
+      } catch (err) {
+        console.error("학교 목록 로드 실패:", err);
+      }
+    }
+
+    function bindCascadingDropdowns(schoolId, gradeId, classId, numId) {
+      const schoolEl = document.getElementById(schoolId);
+      const gradeEl = document.getElementById(gradeId);
+      const classEl = document.getElementById(classId);
+      const numEl = document.getElementById(numId);
+
+      schoolEl.addEventListener("change", () => {
+        const selected = schoolsCache.find((s) => s.name === schoolEl.value);
+        gradeEl.innerHTML = `<option value="">학년</option>`;
+        classEl.innerHTML = `<option value="">반</option>`;
+        numEl.innerHTML = `<option value="">번호</option>`;
+        if (!selected) return;
+
+        for (let g = 1; g <= (selected.maxGrade || 3); g++) gradeEl.add(new Option(`${g}학년`, String(g)));
+        for (let c = 1; c <= (selected.maxClass || 12); c++) classEl.add(new Option(`${c}반`, String(c)));
+        for (let n = 1; n <= (selected.maxNumber || 35); n++) numEl.add(new Option(`${n}번`, String(n)));
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        clearAlerts();
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        ["loginTab", "signupTab", "resetTab"].forEach((id) => {
+          document.getElementById(id).classList.toggle("hidden", id !== btn.dataset.tab);
+        });
+      });
+    });
+
+    document.getElementById("showAdminLoginBtn").addEventListener("click", () => {
+      clearAlerts();
+      document.getElementById("studentTabs").classList.add("hidden");
+      ["loginTab", "signupTab", "resetTab"].forEach((id) => document.getElementById(id).classList.add("hidden"));
+      document.getElementById("adminLoginSection").classList.remove("hidden");
+    });
+
+    document.getElementById("backToStudentBtn").addEventListener("click", () => {
+      clearAlerts();
+      document.getElementById("adminLoginSection").classList.add("hidden");
+      document.getElementById("studentTabs").classList.remove("hidden");
+      document.querySelector('.tab-btn[data-tab="loginTab"]').click();
+    });
+
+    document.querySelectorAll(".pw-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.target);
+        const isPw = input.type === "password";
+        input.type = isPw ? "text" : "password";
+        btn.textContent = isPw ? "🙈" : "👁️";
+      });
+    });
+
+    ["regPhone", "rstPhone"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", (e) => {
+        e.target.value = formatPhone(e.target.value);
+      });
+    });
+
+    bindPasswordRuleIndicator("regPw", "ruleLen", "ruleAlpha", "ruleNum", "ruleSpec");
+    bindPasswordRuleIndicator("forceNewPw", "fRuleLen", "fRuleAlpha", "fRuleNum", "fRuleSpec");
+
+    document.getElementById("signupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlerts();
+      const btn = document.getElementById("signupBtn");
+
+      const schoolName = document.getElementById("regSchool").value;
+      const grade = Number(document.getElementById("regGrade").value);
+      const classNum = Number(document.getElementById("regClass").value);
+      const studentNum = Number(document.getElementById("regNumber").value);
+      const realName = document.getElementById("regName").value.trim().replace(/\s+/g, "");
+      const birthDate = document.getElementById("regBirth").value;
+      const phone = document.getElementById("regPhone").value.trim();
+      const nickname = document.getElementById("regNick").value.trim();
+      const password = document.getElementById("regPw").value;
+      const pwConfirm = document.getElementById("regPwConfirm").value;
+
+      if (!schoolName || !grade || !classNum || !studentNum) {
+        return showAlert("authAlert", "학교명, 학년, 반, 번호를 모두 선택해 주세요.");
+      }
+      if (password !== pwConfirm) {
+        return showAlert("authAlert", "비밀번호 확인이 일치하지 않습니다.");
+      }
+      if (!validateStrongPassword(password).valid) {
+        return showAlert("authAlert", "비밀번호는 영문, 숫자, 특수문자를 모두 포함해 8자 이상이어야 합니다.");
+      }
+
+      btn.disabled = true;
+      btn.textContent = "가입 처리 및 중복 확인 중...";
+
+      try {
+        const loginHash = await makeLoginHash(realName, password);
+        const hashCheck = await sendWsRequest({ type: "check_login_hash", loginHash });
+        if (!hashCheck.available) {
+          throw new Error("동명이인이 동일한 비밀번호를 사용 중입니다. 특수문자나 숫자를 조금 다르게 설정해 주세요.");
+        }
+
+        const virtualEmail = `${schoolName}_${grade}${String(classNum).padStart(2, "0")}${String(studentNum).padStart(2, "0")}@ethos.school`;
+        let cred;
+        try {
+          cred = await createUserWithEmailAndPassword(auth, virtualEmail, password);
+        } catch (authErr) {
+          if (authErr.code === "auth/email-already-in-use") {
+            throw new Error("이미 등록된 학번입니다. 본인이 가입한 적이 없다면 선생님께 사칭 신고를 해주세요.");
+          }
+          throw authErr;
+        }
+
+        const uid = cred.user.uid;
+        const nickRef = doc(db, "nicknames", nickname);
+        const nickSnap = await getDoc(nickRef);
+        if (nickSnap.exists()) {
+          await cred.user.delete();
+          throw new Error("이미 다른 학생이 사용 중인 게임 닉네임입니다. 다른 닉네임을 입력해 주세요.");
+        }
+
+        await setDoc(nickRef, { uid, createdAt: serverTimestamp() });
+
+        await setDoc(doc(db, "users_private", uid), {
+          schoolName,
+          grade,
+          classNum,
+          studentNum,
+          realName,
+          birthDate,
+          phone,
+          nickname,
+          loginHash,
+          mustResetPassword: false,
+          createdAt: serverTimestamp()
+        });
+
+        await setDoc(doc(db, "users", uid), {
+          nickname,
+          job: "의무론",
+          level: 1,
+          spectrum: 50,
+          steleCount: 0,
+          mustResetPassword: false,
+          updatedAt: serverTimestamp()
+        });
+
+        const idToken = await cred.user.getIdToken();
+        const bindRes = await sendWsRequest({ type: "bind_login_hash", idToken, loginHash });
+        if (bindRes.type === "error") {
+          throw new Error(bindRes.msg || "로그인 매핑 등록에 실패했습니다.");
+        }
+
+        currentStudentPrivName = realName;
+        showAlert("authAlert", "회원가입이 완료되었습니다! 자동으로 로그인됩니다.", "success");
+      } catch (err) {
+        showAlert("authAlert", err.message || "회원가입 중 오류가 발생했습니다.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "가입 완료 및 캐릭터 생성";
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlerts();
+      const btn = document.getElementById("loginBtn");
+
+      const realName = document.getElementById("loginName").value.trim().replace(/\s+/g, "");
+      const password = document.getElementById("loginPw").value;
+
+      btn.disabled = true;
+      btn.textContent = "계정 확인 중...";
+
+      try {
+        const loginHash = await makeLoginHash(realName, password);
+        const res = await sendWsRequest({ type: "login_by_name", loginHash });
+
+        if (res.type === "login_error" || !res.customToken) {
+          throw new Error(res.msg || "본명 또는 비밀번호가 일치하지 않습니다.");
+        }
+
+        currentStudentPrivName = realName;
+        await signInWithCustomToken(auth, res.customToken);
+      } catch (err) {
+        showAlert("authAlert", err.message || "로그인에 실패했습니다.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "게임 월드 접속하기";
+      }
+    });
+
+    document.getElementById("forcePwChangeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlerts();
+      const btn = document.getElementById("forcePwBtn");
+
+      const newPassword = document.getElementById("forceNewPw").value;
+      const newPwConfirm = document.getElementById("forceNewPwConfirm").value;
+
+      if (newPassword === "1234") {
+        return showAlert("forcePwAlert", "임시번호(1234)가 아닌 새로운 비밀번호를 입력해 주세요.");
+      }
+      if (newPassword !== newPwConfirm) {
+        return showAlert("forcePwAlert", "새 비밀번호 확인이 일치하지 않습니다.");
+      }
+      if (!validateStrongPassword(newPassword).valid) {
+        return showAlert("forcePwAlert", "비밀번호는 영문, 숫자, 특수문자를 모두 포함해 8자 이상이어야 합니다.");
+      }
+
+      btn.disabled = true;
+      btn.textContent = "새 비밀번호 저장 중...";
+
+      try {
+        let realName = currentStudentPrivName;
+        if (!realName) {
+          realName = prompt("본인 확인을 위해 본명(실명)을 한 번 더 입력해 주세요:")?.trim().replace(/\s+/g, "") || "";
+          if (!realName) throw new Error("본명을 입력해야 비밀번호를 변경할 수 있습니다.");
+        }
+
+        const newLoginHash = await makeLoginHash(realName, newPassword);
+        const idToken = await auth.currentUser.getIdToken(true);
+
+        const res = await sendWsRequest({
+          type: "complete_temp_pw_change",
+          idToken,
+          newPassword,
+          newLoginHash
+        });
+
+        if (res.type === "error") {
+          throw new Error(res.msg || "비밀번호 변경에 실패했습니다.");
+        }
+
+        document.getElementById("forcePwChangeForm").reset();
+        await renderStudentLobby(auth.currentUser);
+        showAlert("lobbyAlert", "새 비밀번호 설정이 완료되었습니다! 이제 광장에 입장할 수 있습니다.", "success");
+      } catch (err) {
+        showAlert("forcePwAlert", err.message || "비밀번호 변경 중 오류가 발생했습니다.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "비밀번호 변경 완료 후 로비 입장";
+      }
+    });
+
+    document.getElementById("resetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlerts();
+      const btn = document.getElementById("resetBtn");
+
+      const schoolName = document.getElementById("rstSchool").value;
+      const grade = Number(document.getElementById("rstGrade").value);
+      const classNum = Number(document.getElementById("rstClass").value);
+      const studentNum = Number(document.getElementById("rstNumber").value);
+      const realName = document.getElementById("rstName").value.trim().replace(/\s+/g, "");
+      const birthDate = document.getElementById("rstBirth").value;
+      const phone = document.getElementById("rstPhone").value.trim();
+      const newPassword = document.getElementById("rstNewPw").value;
+
+      if (!validateStrongPassword(newPassword).valid) {
+        return showAlert("authAlert", "새 비밀번호는 영문, 숫자, 특수문자를 포함해 8자 이상이어야 합니다.");
+      }
+
+      btn.disabled = true;
+      btn.textContent = "신원정보 대조 중...";
+
+      try {
+        const newLoginHash = await makeLoginHash(realName, newPassword);
+        const res = await sendWsRequest({
+          type: "reset_password",
+          schoolName,
+          grade,
+          classNum,
+          studentNum,
+          realName,
+          birthDate,
+          phone,
+          newPassword,
+          newLoginHash
+        });
+
+        if (res.type === "reset_error") {
+          throw new Error(res.msg || "입력하신 정보가 일치하지 않습니다.");
+        }
+
+        document.getElementById("resetForm").reset();
+        document.querySelector('.tab-btn[data-tab="loginTab"]').click();
+        showAlert("authAlert", res.msg || "비밀번호가 변경되었습니다. 새 비밀번호로 로그인하세요.", "success");
+      } catch (err) {
+        showAlert("authAlert", err.message || "비밀번호 재설정에 실패했습니다.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "본인 확인 후 비밀번호 변경";
+      }
+    });
+
+    document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlerts();
+      const email = document.getElementById("adminEmail").value.trim();
+      const pw = document.getElementById("adminPw").value;
+
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, pw);
+        if (cred.user.uid !== CONFIG.ADMIN_UID) {
+          await signOut(auth);
+          throw new Error("등록된 단일 관리자 계정이 아닙니다.");
+        }
+      } catch (err) {
+        showAlert("authAlert", err.message || "관리자 로그인에 실패했습니다.");
+      }
+    });
+
+    async function loadAdminDashboard() {
+      await loadSchoolsDropdowns();
+      renderAdminSchoolChips();
+
+      const fltSchool = document.getElementById("fltSchool");
+      fltSchool.innerHTML = `<option value="">전체 학교 (${schoolsCache.length}개교)</option>`;
+      schoolsCache.forEach((s) => fltSchool.add(new Option(s.name, s.name)));
+
+      const fltGrade = document.getElementById("fltGrade");
+      fltGrade.innerHTML = `<option value="">전체 학년</option>`;
+      for (let g = 1; g <= 3; g++) fltGrade.add(new Option(`${g}학년`, String(g)));
+
+      const fltClass = document.getElementById("fltClass");
+      fltClass.innerHTML = `<option value="">전체 반</option>`;
+      for (let c = 1; c <= 15; c++) fltClass.add(new Option(`${c}반`, String(c)));
+
+      const [privSnap, pubSnap] = await Promise.all([
+        getDocs(collection(db, "users_private")),
+        getDocs(collection(db, "users"))
+      ]);
+
+      const pubMap = new Map();
+      pubSnap.forEach((d) => pubMap.set(d.id, d.data()));
+
+      mergedStudentsCache = privSnap.docs.map((d) => {
+        const priv = d.data();
+        const pub = pubMap.get(d.id) || {};
+        return {
+          uid: d.id,
+          schoolName: priv.schoolName || "-",
+          grade: priv.grade || 0,
+          classNum: priv.classNum || 0,
+          studentNum: priv.studentNum || 0,
+          realName: priv.realName || "-",
+          birthDate: priv.birthDate || "-",
+          phone: priv.phone || "-",
+          nickname: pub.nickname || priv.nickname || "-",
+          job: pub.job || "의무론",
+          level: pub.level || 1,
+          spectrum: pub.spectrum ?? 50,
+          steleCount: pub.steleCount || 0,
+          mustResetPassword: Boolean(pub.mustResetPassword || priv.mustResetPassword)
+        };
+      });
+
+      mergedStudentsCache.sort((a, b) =>
+        a.schoolName.localeCompare(b.schoolName, "ko") ||
+        a.grade - b.grade ||
+        a.classNum - b.classNum ||
+        a.studentNum - b.studentNum
+      );
+
+      document.getElementById("statTotalStudents").textContent = `${mergedStudentsCache.length}명`;
+      document.getElementById("statTotalSchools").textContent = `${schoolsCache.length}개교`;
+      renderAdminStudentTable();
+    }
+
+    function renderAdminSchoolChips() {
+      const container = document.getElementById("schoolChips");
+      container.innerHTML = "";
+      schoolsCache.forEach((s) => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        const label = document.createElement("span");
+        label.textContent = `${s.name} (${s.maxGrade}학년·${s.maxClass}반·${s.maxNumber}번)`;
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.textContent = "✕";
+        delBtn.title = "학교 삭제";
+        delBtn.onclick = async () => {
+          if (!confirm(`'${s.name}'을(를) 참여 학교 드롭다운 목록에서 삭제하시겠습니까?`)) return;
+          await deleteDoc(doc(db, "schools", s.id));
+          await loadAdminDashboard();
+        };
+        chip.append(label, delBtn);
+        container.appendChild(chip);
+      });
+    }
+
+    document.getElementById("addSchoolForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("newSchoolName").value.trim().replace(/\s+/g, "");
+      const maxGrade = Number(document.getElementById("newMaxGrade").value);
+      const maxClass = Number(document.getElementById("newMaxClass").value);
+      const maxNumber = Number(document.getElementById("newMaxNum").value);
+      if (!name) return;
+
+      await setDoc(doc(db, "schools", name), { name, maxGrade, maxClass, maxNumber });
+      document.getElementById("newSchoolName").value = "";
+      showAlert("adminAlert", `'${name}' 학교가 등록되었습니다.`, "success");
+      await loadAdminDashboard();
+    });
+
+    function getFilteredStudents() {
+      const sFilter = document.getElementById("fltSchool").value;
+      const gFilter = document.getElementById("fltGrade").value;
+      const cFilter = document.getElementById("fltClass").value;
+      const kw = document.getElementById("fltKeyword").value.trim().toLowerCase();
+
+      return mergedStudentsCache.filter((st) => {
+        if (sFilter && st.schoolName !== sFilter) return false;
+        if (gFilter && String(st.grade) !== gFilter) return false;
+        if (cFilter && String(st.classNum) !== cFilter) return false;
+        if (kw) {
+          const hay = `${st.realName} ${st.nickname} ${st.phone}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderAdminStudentTable() {
+      const tbody = document.getElementById("studentTableBody");
+      const list = getFilteredStudents();
+      document.getElementById("statFilteredStudents").textContent = `${list.length}명`;
+      tbody.innerHTML = "";
+
+      if (list.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 10;
+        td.style.textAlign = "center";
+        td.style.color = "var(--text-muted)";
+        td.style.padding = "24px";
+        td.textContent = "조건에 일치하는 학생 데이터가 없습니다.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      list.forEach((st) => {
+        const tr = document.createElement("tr");
+
+        const cells = [
+          st.schoolName,
+          `${st.grade}학년 ${st.classNum}반 ${st.studentNum}번`,
+          null,
+          null,
+          st.birthDate,
+          st.phone,
+          `${st.job} (Lv.${st.level})`,
+          `${st.spectrum}점`,
+          `${st.steleCount}건`
+        ];
+
+        cells.forEach((val, idx) => {
+          const td = document.createElement("td");
+          if (idx === 2) {
+            td.textContent = st.realName;
+            if (st.mustResetPassword) {
+              const tmpBadge = document.createElement("span");
+              tmpBadge.className = "badge-temp";
+              tmpBadge.textContent = "임시비번 1234";
+              td.appendChild(tmpBadge);
+            }
+          } else if (idx === 3) {
+            const badge = document.createElement("span");
+            badge.className = "badge-nick";
+            badge.textContent = st.nickname;
+            td.appendChild(badge);
+          } else {
+            td.textContent = val;
+          }
+          tr.appendChild(td);
+        });
+
+        const actionTd = document.createElement("td");
+        const btnGroup = document.createElement("div");
+        btnGroup.className = "action-btns";
+
+        const resetPwBtn = document.createElement("button");
+        resetPwBtn.type = "button";
+        resetPwBtn.className = "btn btn-warning";
+        resetPwBtn.textContent = "비번 1234 초기화";
+        resetPwBtn.onclick = () => executeTempPasswordReset(st);
+
+        const kickBtn = document.createElement("button");
+        kickBtn.type = "button";
+        kickBtn.className = "btn btn-danger";
+        kickBtn.textContent = "강제 탈퇴";
+        kickBtn.onclick = () => executeForceDelete(st);
+
+        btnGroup.append(resetPwBtn, kickBtn);
+        actionTd.appendChild(btnGroup);
+        tr.appendChild(actionTd);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    ["fltSchool", "fltGrade", "fltClass", "fltKeyword"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderAdminStudentTable);
+      document.getElementById(id).addEventListener("change", renderAdminStudentTable);
+    });
+
+    async function executeTempPasswordReset(student) {
+      const ok = confirm(
+        `[임시 비밀번호(1234) 초기화]\n\n` +
+        `대상: ${student.schoolName} ${student.grade}학년 ${student.classNum}반 ${student.studentNum}번 ${student.realName}\n\n` +
+        `• 학생의 비밀번호가 임시번호 '1234'로 변경됩니다.\n` +
+        `• 학생이 '${student.realName} + 1234'로 로그인하면 즉시 새 비밀번호 설정 화면으로 이동합니다.\n\n진행하시겠습니까?`
+      );
+      if (!ok) return;
+
+      try {
+        const adminIdToken = await auth.currentUser.getIdToken(true);
+        const res = await sendWsRequest({
+          type: "admin_reset_temp_pw",
+          adminIdToken,
+          targetUid: student.uid
+        });
+
+        if (res.type === "error") {
+          throw new Error(res.msg || "비밀번호 초기화에 실패했습니다.");
+        }
+
+        showAlert("adminAlert", res.msg || `${student.realName} 학생의 비밀번호가 1234로 초기화되었습니다.`, "success");
+        await loadAdminDashboard();
+      } catch (err) {
+        showAlert("adminAlert", err.message || "임시 비밀번호 초기화 중 오류가 발생했습니다.");
+      }
+    }
+
+    async function executeForceDelete(student) {
+      const ok = confirm(
+        `[강제 회원탈퇴 및 실시간 추방]\n\n` +
+        `대상: ${student.schoolName} ${student.grade}학년 ${student.classNum}반 ${student.studentNum}번 ${student.realName} (닉네임: ${student.nickname})\n\n` +
+        `• 현재 접속 중이면 즉시 3D 광장에서 강제 퇴장됩니다.\n` +
+        `• Auth 계정·신원정보·닉네임·로그인 매핑이 영구 삭제되며, 실제 학생이 해당 학번으로 즉시 재가입할 수 있게 됩니다.\n\n진행하시겠습니까?`
+      );
+      if (!ok) return;
+
+      try {
+        const adminIdToken = await auth.currentUser.getIdToken(true);
+        const res = await sendWsRequest({
+          type: "force_delete_user",
+          adminIdToken,
+          targetUid: student.uid,
+          targetNickname: student.nickname
+        });
+
+        if (res.type === "error") {
+          throw new Error(res.msg || "강제 탈퇴 처리에 실패했습니다.");
+        }
+
+        showAlert("adminAlert", res.msg || `${student.realName}(${student.nickname}) 계정이 영구 삭제되었습니다.`, "success");
+        await loadAdminDashboard();
+      } catch (err) {
+        showAlert("adminAlert", err.message || "강제 탈퇴 중 오류가 발생했습니다.");
+      }
+    }
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const list = getFilteredStudents();
+      if (list.length === 0) {
+        return showAlert("adminAlert", "다운로드할 학생 데이터가 없습니다.");
+      }
+
+      const headers = ["학교명", "학년", "반", "번호", "본명", "게임닉네임", "생년월일", "휴대전화번호", "사상클래스", "레벨", "윤리스펙트럼", "사유의비석건수"];
+      const rows = list.map((st) => [
+        st.schoolName, st.grade, st.classNum, st.studentNum,
+        st.realName, st.nickname, st.birthDate, st.phone,
+        st.job, st.level, st.spectrum, st.steleCount
+      ]);
+
+      const csvContent = "\uFEFF" + [headers, ...rows]
+        .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      a.href = url;
+      a.download = `윤리MMORPG_학생활동명단_${today}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("refreshAdminBtn").addEventListener("click", loadAdminDashboard);
+
+    async function renderStudentLobby(user) {
+      const authView = document.getElementById("authView");
+      const forcePwChangeView = document.getElementById("forcePwChangeView");
+      const studentLobbyView = document.getElementById("studentLobbyView");
+      const adminDashboardView = document.getElementById("adminDashboardView");
+
+      const pubSnap = await getDoc(doc(db, "users", user.uid));
+      const prof = pubSnap.exists()
+        ? pubSnap.data()
+        : { nickname: "탐험가", job: "의무론", level: 1, spectrum: 50, steleCount: 0, mustResetPassword: false };
+
+      authView.classList.add("hidden");
+      adminDashboardView.classList.add("hidden");
+
+      if (prof.mustResetPassword) {
+        studentLobbyView.classList.add("hidden");
+        forcePwChangeView.classList.remove("hidden");
+        return;
+      }
+
+      forcePwChangeView.classList.add("hidden");
+      studentLobbyView.classList.remove("hidden");
+
+      document.getElementById("lobbyNickname").textContent = prof.nickname;
+      document.getElementById("lobbyJobLevel").textContent = `${prof.job} · Lv.${prof.level}`;
+      document.getElementById("lobbySteleCount").textContent = `${prof.steleCount || 0}건`;
+      const spec = Math.max(0, Math.min(100, Number(prof.spectrum ?? 50)));
+      document.getElementById("lobbySpectrumText").textContent = `윤리 스펙트럼: ${spec}`;
+      document.getElementById("lobbySpectrumPin").style.left = `${spec}%`;
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      clearAlerts();
+      const authView = document.getElementById("authView");
+      const forcePwChangeView = document.getElementById("forcePwChangeView");
+      const studentLobbyView = document.getElementById("studentLobbyView");
+      const adminDashboardView = document.getElementById("adminDashboardView");
+
+      if (!user) {
+        authView.classList.remove("hidden");
+        forcePwChangeView.classList.add("hidden");
+        studentLobbyView.classList.add("hidden");
+        adminDashboardView.classList.add("hidden");
+        return;
+      }
+
+      if (user.uid === CONFIG.ADMIN_UID) {
+        authView.classList.add("hidden");
+        forcePwChangeView.classList.add("hidden");
+        studentLobbyView.classList.add("hidden");
+        adminDashboardView.classList.remove("hidden");
+        await loadAdminDashboard();
+        return;
+      }
+
+      await renderStudentLobby(user);
+    });
+
+    document.getElementById("studentLogoutBtn").addEventListener("click", () => signOut(auth));
+    document.getElementById("forceLogoutBtn").addEventListener("click", () => signOut(auth));
+    document.getElementById("adminLogoutBtn").addEventListener("click", () => signOut(auth));
+
+    document.getElementById("enterWorldBtn").addEventListener("click", () => {
+      window.location.href = CONFIG.GAME_WORLD_URL;
+    });
+
+    bindCascadingDropdowns("regSchool", "regGrade", "regClass", "regNumber");
+    bindCascadingDropdowns("rstSchool", "rstGrade", "rstClass", "rstNumber");
+    loadSchoolsDropdowns();
+    connectWebSocket();
+  </script>
+</body>
+</html>
