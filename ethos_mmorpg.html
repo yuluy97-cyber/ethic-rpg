@@ -79,7 +79,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      min-width: 255px;
+      min-width: 265px;
     }
     .player-header {
       display: flex;
@@ -585,7 +585,7 @@
 
   <div id="loadingOverlay">
     <div class="spinner"></div>
-    <div id="loadingText" style="font-weight:700; color:#e2e8f0;">커스텀 3D 월드 & SD 캐릭터 로딩 중...</div>
+    <div id="loadingText" style="font-weight:700; color:#e2e8f0;">지혜의 대륙 3D 월드 로딩 중...</div>
   </div>
 
   <canvas id="gameCanvas"></canvas>
@@ -621,7 +621,7 @@
       </div>
       <div class="explore-stat">
         <span id="hudChestStat">🎁 상자: 0/5</span>
-        <span id="hudCoords">좌표: 0, 0, 8</span>
+        <span id="hudCoords">좌표: 0, 0, 4</span>
       </div>
     </div>
 
@@ -683,7 +683,7 @@
     <div class="controls-hint">
       <strong>이동 / 질주:</strong> W A S D · Shift<br />
       <strong>점프 / 패러세일 활강:</strong> Space (공중 재입력)<br />
-      <strong>시점 / 상호작용:</strong> 마우스 드래그 · E
+      <strong>시점 / 상호작용 / 좌표복사:</strong> 드래그 · E · C
     </div>
   </div>
 
@@ -705,7 +705,7 @@
     </div>
   </div>
 
-  <!-- Three.js 코어 + GLTFLoader + PostProcessing Bloom CDN -->
+  <!-- Three.js 코어 + GLTFLoader + DRACOLoader + PostProcessing Bloom CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
@@ -749,21 +749,26 @@
     };
 
     // =========================================================================
-    // 🎨 [커스텀 3D 모델 통합 관리표 — SD~LD 3~4등신 비율 최적화]
+    // 🎨 [커스텀 3D 대륙 & 캐릭터 에셋 통합 관리표]
     // =========================================================================
     const ASSET_MANIFEST = {
-      // 1. 전체 오픈월드 지형/광장/다리 일체형 맵 (.glb)
-      worldMap: "worldMap: "./models/world_map.glb",",
-      worldMapScale: 1.0,
+      // 1. Meshy AI로 제작한 대륙 3D 지형 파일 (.glb)
+      worldMap: "./models/world_map.glb",
 
-      // 2. 맵 위에 추가로 세울 개별 건물·신전·동상·나무 목록
-      buildings: [
-        // { url: "./models/temple.glb", x: 0, z: -32, scale: 1.0, rotY: 0 },
-        // { url: "./models/fountain.glb", x: 0, z: 0, scale: 1.0, rotY: 0 }
-      ],
+      // 대륙 전체 가로폭 자동 보정 크기(m)
+      worldMapTargetWidth: 260,
 
-      // 3. 3~4등신 SD~LD 캐릭터 목표 신장(단위: m)
-      // 숫자만 바꾸면 이름표, 말풍선, 패러세일 날개, 카메라 시선 높이가 자동으로 따라옵니다.
+      // 중앙 광장 기준 해수면 높이
+      oceanSeaLevel: -0.65,
+
+      // 대륙 회전 미세 조정(라디안)
+      worldMapRotX: 0,
+      worldMapRotY: 0,
+
+      // 2. 평탄화된 부지 위에 올릴 개별 건물·신전·시계탑·다리 목록
+      buildings: [],
+
+      // 3. 3~4등신 SD~LD 캐릭터 목표 신장(m)
       playerHeight: 1.20,
       npcHeight: 1.26,
 
@@ -801,7 +806,7 @@
       steleCount: 0,
       x: 0,
       y: 0.25,
-      z: 8,
+      z: 4,
       velY: 0,
       rotY: Math.PI,
       onGround: true,
@@ -811,7 +816,6 @@
       exhausted: false
     };
 
-    // 실시간 GM 상태
     let activeNotice = null;
     let activeDebate = null;
     const debateVotesMap = new Map();
@@ -845,8 +849,8 @@
         name: "이마누엘 칸트",
         title: "의무론 · 정언명령",
         color: 0x3b82f6,
-        x: -10.5,
-        z: -10.5,
+        x: -22,
+        z: -34,
         intro: "“네 의지의 준칙이 언제나 동시에 보편적 입법의 원리가 될 수 있도록 행위하라.” 결과보다 옳은 동기 그 자체가 중요하다네.",
         dilemma: {
           question: "[윤리 딜레마] 친구가 위험한 범죄자에게 쫓겨 네 집에 숨었다. 잠시 후 범죄자가 찾아와 친구의 행방을 묻는다면 어떻게 하겠는가?",
@@ -873,8 +877,8 @@
         name: "제러미 벤담 & 밀",
         title: "공리주의 · 최대 행복",
         color: 0xf59e0b,
-        x: 36,
-        z: -16,
+        x: 22,
+        z: -32,
         intro: "“최대 다수의 최대 행복!” 모든 행위의 옳고 그름은 그것이 가져오는 쾌락과 행복의 총량으로 판단해야 합니다.",
         dilemma: {
           question: "[윤리 딜레마] 브레이크가 고장 난 자율주행차가 직진하면 보행자 5명이 다치고, 핸들을 꺾으면 탑승자 1명이 다친다. AI는 어떻게 설계되어야 할까?",
@@ -901,7 +905,7 @@
         name: "아리스토텔레스",
         title: "덕 윤리 · 중용과 행복",
         color: 0x10b981,
-        x: -36,
+        x: -64,
         z: 18,
         intro: "“제비 한 마리가 왔다고 봄이 온 것은 아니다.” 도덕적 탁월성(덕)은 규칙 암기가 아니라 꾸준한 실천과 습관에서 비롯된다네.",
         dilemma: {
@@ -929,8 +933,8 @@
         name: "존 롤스",
         title: "정의론 · 무지의 베일",
         color: 0xa855f7,
-        x: 0,
-        z: -56,
+        x: -36,
+        z: 14,
         intro: "자신이 어떤 처지로 태어날지 전혀 모르는 '무지의 베일' 뒤에서 합의한 규칙만이 진정으로 공정합니다.",
         dilemma: {
           question: "[윤리 딜레마] AI 학습 데이터와 첨단 의료 기술의 혜택을 사회 구성원에게 어떻게 분배하는 것이 정의로울까?",
@@ -955,11 +959,11 @@
     ];
 
     const WISDOM_CHESTS = [
-      { id: "chest_1", x: 0, z: -61, title: "절벽 정상의 고대 상자", quote: "“너 자신을 알라.” — 소크라테스 (무지에 대한 자각이 참된 지혜의 시작입니다.)", xp: 50, opened: false },
-      { id: "chest_2", x: 32, z: 32, title: "동남쪽 고대 유적 상자", quote: "“인간은 목적 그 자체로 대우받아야 하며, 결코 단순한 수단으로 취급되어서는 안 된다.” — 칸트", xp: 40, opened: false },
-      { id: "chest_3", x: -34, z: -30, title: "서북쪽 숲속 성역 상자", quote: "“불의한 법은 법이 아니다.” — 아우구스티누스 & 마틴 루터 킹", xp: 40, opened: false },
-      { id: "chest_4", x: 0, z: 42, title: "남쪽 성문 너머 상자", quote: "“덕은 중용에 있으며, 이성을 지닌 사람이 결정할 기준에 의해 규정된다.” — 아리스토텔레스", xp: 40, opened: false },
-      { id: "chest_5", x: -45, z: 0, title: "서쪽 바람의 언덕 상자", quote: "“네 행위의 결과가 지구상 생명의 지속과 조화를 이루도록 행위하라.” — 한스 요나스", xp: 40, opened: false }
+      { id: "chest_1", x: -45, z: -68, title: "화산 기슭의 고대 상자", quote: "“너 자신을 알라.” — 소크라테스 (무지에 대한 자각이 참된 지혜의 시작입니다.)", xp: 50, opened: false },
+      { id: "chest_2", x: 58, z: 24, title: "동부 계곡 유적 상자", quote: "“인간은 목적 그 자체로 대우받아야 하며, 결코 단순한 수단으로 취급되어서는 안 된다.” — 칸트", xp: 40, opened: false },
+      { id: "chest_3", x: -82, z: -26, title: "서북 절벽 성역 상자", quote: "“불의한 법은 법이 아니다.” — 아우구스티누스 & 마틴 루터 킹", xp: 40, opened: false },
+      { id: "chest_4", x: 0, z: 36, title: "남쪽 항구 전망대 상자", quote: "“덕은 중용에 있으며, 이성을 지닌 사람이 결정할 기준에 의해 규정된다.” — 아리스토텔레스", xp: 40, opened: false },
+      { id: "chest_5", x: 78, z: -38, title: "동북 폭포 봉우리 상자", quote: "“네 행위의 결과가 지구상 생명의 지속과 조화를 이루도록 행위하라.” — 한스 요나스", xp: 40, opened: false }
     ];
 
     const PHILOSOPHY_CLASSES = [
@@ -1064,7 +1068,7 @@
     });
 
     // =========================================================================
-    // Three.js 렌더링 & PBR 환경 반사광(PMREM) 엔진
+    // Three.js 렌더링 & 서브컬처 화사한 라이팅 + PBR 환경 반사광 엔진
     // =========================================================================
     const canvas = document.getElementById("gameCanvas");
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -1074,55 +1078,52 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.15;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x1e293b, 0.0055);
+    scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0022);
 
-    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 360);
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 680);
 
-    // 커스텀 Blender PBR 재질이 입체적으로 빛나도록 환경 반사 맵 생성
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(0x38bdf8);
+    envScene.background = new THREE.Color(0x7dd3fc);
     const envGround = new THREE.Mesh(
       new THREE.PlaneGeometry(50, 50),
-      new THREE.MeshBasicMaterial({ color: 0x334155 })
+      new THREE.MeshBasicMaterial({ color: 0x475569 })
     );
     envGround.rotation.x = -Math.PI / 2;
     envGround.position.y = -5;
     envScene.add(envGround);
     const envSun = new THREE.Mesh(
-      new THREE.SphereGeometry(4, 16, 16),
-      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      new THREE.SphereGeometry(5, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
     );
-    envSun.position.set(15, 18, -15);
+    envSun.position.set(18, 22, -18);
     envScene.add(envSun);
     scene.environment = pmremGenerator.fromScene(envScene, 0.04).texture;
     pmremGenerator.dispose();
 
-    // Bloom 후처리
     let composer = null;
     if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
       composer = new THREE.EffectComposer(renderer);
       composer.addPass(new THREE.RenderPass(scene, camera));
       composer.addPass(new THREE.UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        0.38,
-        0.6,
-        0.88
+        0.34,
+        0.65,
+        0.90
       ));
     }
 
-    // 스카이 돔
-    const skyGeo = new THREE.SphereGeometry(240, 32, 24);
+    const skyGeo = new THREE.SphereGeometry(420, 32, 24);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        topColor: { value: new THREE.Color(0x0c192c) },
-        midColor: { value: new THREE.Color(0x1e3a5f) },
-        horizonColor: { value: new THREE.Color(0xd97706) }
+        topColor: { value: new THREE.Color(0x0284c7) },
+        midColor: { value: new THREE.Color(0x38bdf8) },
+        horizonColor: { value: new THREE.Color(0xfef3c7) }
       },
       vertexShader: `
         varying vec3 vWorldPos;
@@ -1139,33 +1140,48 @@
         varying vec3 vWorldPos;
         void main() {
           float h = normalize(vWorldPos).y;
-          vec3 col = mix(horizonColor, midColor, smoothstep(-0.05, 0.22, h));
-          col = mix(col, topColor, smoothstep(0.22, 0.78, h));
+          vec3 col = mix(horizonColor, midColor, smoothstep(-0.04, 0.25, h));
+          col = mix(col, topColor, smoothstep(0.25, 0.80, h));
           gl_FragColor = vec4(col, 1.0);
         }
       `
     });
     scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.9);
+    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x334155, 1.05);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
-    sunLight.position.set(55, 68, -45);
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.4);
+    sunLight.position.set(75, 110, -65);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 2048;
     sunLight.shadow.mapSize.height = 2048;
     sunLight.shadow.camera.near = 5;
-    sunLight.shadow.camera.far = 200;
-    const dCam = 80;
+    sunLight.shadow.camera.far = 320;
+    const dCam = 135;
     sunLight.shadow.camera.left = -dCam;
     sunLight.shadow.camera.right = dCam;
     sunLight.shadow.camera.top = dCam;
     sunLight.shadow.camera.bottom = -dCam;
     scene.add(sunLight);
 
+    const oceanMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(900, 900),
+      new THREE.MeshStandardMaterial({
+        color: 0x0ea5e9,
+        roughness: 0.18,
+        metalness: 0.65,
+        transparent: true,
+        opacity: 0.86
+      })
+    );
+    oceanMesh.rotation.x = -Math.PI / 2;
+    oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
+    oceanMesh.receiveShadow = true;
+    scene.add(oceanMesh);
+
     // =========================================================================
-    // 커스텀 3D 월드 맵 & 건축물 로더 + Raycaster 지면 높이 감지기
+    // GLTFLoader + DRACOLoader(압축 해제기) 및 대륙 자동 보정 로더
     // =========================================================================
     const gltfLoader = THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
     if (gltfLoader && THREE.DRACOLoader) {
@@ -1173,6 +1189,7 @@
       dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.4.1/");
       gltfLoader.setDRACOLoader(dracoLoader);
     }
+
     const walkableMeshes = [];
     const fallbackWorldGroup = new THREE.Group();
     scene.add(fallbackWorldGroup);
@@ -1199,15 +1216,14 @@
     const downRaycaster = new THREE.Raycaster();
     const downDir = new THREE.Vector3(0, -1, 0);
 
-    function getSurfaceHeightAt(x, z, currentY = 50) {
+    function getSurfaceHeightAt(x, z, currentY = 180) {
       if (walkableMeshes.length > 0) {
-        const rayOriginY = Math.max(currentY + 1.2, 40);
+        const rayOriginY = Math.max(currentY + 2.5, 180);
         downRaycaster.set(new THREE.Vector3(x, rayOriginY, z), downDir);
         const hits = downRaycaster.intersectObjects(walkableMeshes, true);
         if (hits.length > 0) {
           for (const hit of hits) {
-            // SD~LD 체형 보폭에 맞춰 최대 단차 0.85m까지 자연스럽게 오르내림
-            if (hit.point.y <= currentY + 0.85) {
+            if (hit.point.y <= currentY + 0.95) {
               return hit.point.y;
             }
           }
@@ -1224,10 +1240,10 @@
       terrainGeo.rotateX(-Math.PI / 2);
       const posAttr = terrainGeo.attributes.position;
       const colors = [];
-      const cMarble = new THREE.Color(0x475569);
-      const cGrass = new THREE.Color(0x1e463a);
-      const cCliff = new THREE.Color(0x3f3f46);
-      const cSand = new THREE.Color(0x78716c);
+      const cMarble = new THREE.Color(0x64748b);
+      const cGrass = new THREE.Color(0x22c55e);
+      const cCliff = new THREE.Color(0x52525b);
+      const cSand = new THREE.Color(0xd6d3d1);
 
       for (let i = 0; i < posAttr.count; i++) {
         const vx = posAttr.getX(i);
@@ -1250,32 +1266,6 @@
       );
       terrainMesh.receiveShadow = true;
       fallbackWorldGroup.add(terrainMesh);
-
-      const waterMesh = new THREE.Mesh(
-        new THREE.RingGeometry(15.8, 26.8, 64),
-        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2, metalness: 0.8, transparent: true, opacity: 0.82 })
-      );
-      waterMesh.rotation.x = -Math.PI / 2;
-      waterMesh.position.y = -0.22;
-      fallbackWorldGroup.add(waterMesh);
-      fallbackWorldGroup.userData.waterMesh = waterMesh;
-
-      [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach((rot) => {
-        const bridge = new THREE.Group();
-        for (let step = 0; step <= 10; step++) {
-          const dist = 16 + step;
-          const h = 0.25 + Math.sin((step / 10) * Math.PI) * 1.15;
-          const plank = new THREE.Mesh(
-            new THREE.BoxGeometry(4.6, 0.35, 1.15),
-            new THREE.MeshStandardMaterial({ color: 0x94a3b8 })
-          );
-          plank.position.set(0, h - 0.15, dist);
-          plank.receiveShadow = true;
-          bridge.add(plank);
-        }
-        bridge.rotation.y = rot;
-        fallbackWorldGroup.add(bridge);
-      });
     }
     buildFallbackWorld();
 
@@ -1284,20 +1274,56 @@
         ASSET_MANIFEST.worldMap,
         (gltf) => {
           const mapObj = gltf.scene;
-          mapObj.scale.setScalar(ASSET_MANIFEST.worldMapScale || 1.0);
+          mapObj.rotation.x = ASSET_MANIFEST.worldMapRotX || 0;
+          mapObj.rotation.y = ASSET_MANIFEST.worldMapRotY || 0;
+          mapObj.updateMatrixWorld(true);
+
+          const rawBox = new THREE.Box3().setFromObject(mapObj);
+          const rawSize = new THREE.Vector3();
+          rawBox.getSize(rawSize);
+          const maxHoriz = Math.max(rawSize.x, rawSize.z);
+          if (maxHoriz > 0 && ASSET_MANIFEST.worldMapTargetWidth) {
+            const autoScale = ASSET_MANIFEST.worldMapTargetWidth / maxHoriz;
+            mapObj.scale.setScalar(autoScale);
+          }
+          mapObj.updateMatrixWorld(true);
+
+          const scaledBox = new THREE.Box3().setFromObject(mapObj);
+          const center = new THREE.Vector3();
+          scaledBox.getCenter(center);
+          mapObj.position.x -= center.x;
+          mapObj.position.z -= center.z;
+          mapObj.updateMatrixWorld(true);
+
+          const probeRay = new THREE.Raycaster(new THREE.Vector3(0, 500, 0), new THREE.Vector3(0, -1, 0));
+          const centerHits = probeRay.intersectObject(mapObj, true);
+          if (centerHits.length > 0) {
+            mapObj.position.y += (0.25 - centerHits[0].point.y);
+          } else {
+            mapObj.position.y -= (scaledBox.min.y + scaledBox.max.y) * 0.45;
+          }
+          mapObj.updateMatrixWorld(true);
+
           mapObj.traverse((child) => {
             if (child.isMesh) {
               child.castShadow = true;
               child.receiveShadow = true;
+              if (child.material) {
+                child.material.side = THREE.DoubleSide;
+              }
             }
           });
+
           scene.remove(fallbackWorldGroup);
           scene.add(mapObj);
           walkableMeshes.push(mapObj);
           realignAllEntitiesToSurface();
+          appendChat("시스템", "✨ 커스텀 3D 대륙 지형이 성공적으로 적용되었습니다!", "sys");
         },
         undefined,
-        () => {}
+        (err) => {
+          console.warn("커스텀 대륙 로드 대기/실패 (기본 지형 유지):", err);
+        }
       );
     }
 
@@ -1307,7 +1333,7 @@
         gltfLoader.load(b.url, (gltf) => {
           const obj = gltf.scene;
           obj.scale.setScalar(b.scale || 1.0);
-          const by = typeof b.y === "number" ? b.y : getSurfaceHeightAt(b.x || 0, b.z || 0, 50);
+          const by = typeof b.y === "number" ? b.y : getSurfaceHeightAt(b.x || 0, b.z || 0, 180);
           obj.position.set(b.x || 0, by, b.z || 0);
           obj.rotation.y = b.rotY || 0;
           obj.traverse((c) => {
@@ -1325,24 +1351,21 @@
 
     function realignAllEntitiesToSurface() {
       PHILOSOPHERS.forEach((npc) => {
-        npc.y = getSurfaceHeightAt(npc.x, npc.z, 50);
+        npc.y = getSurfaceHeightAt(npc.x, npc.z, 180);
         if (npc.mesh) npc.mesh.position.y = npc.y;
       });
       WISDOM_CHESTS.forEach((ch) => {
-        ch.y = getSurfaceHeightAt(ch.x, ch.z, 50);
+        ch.y = getSurfaceHeightAt(ch.x, ch.z, 180);
         if (ch.mesh) ch.mesh.position.y = ch.y;
       });
       stelesList.forEach((st) => {
-        st.y = getSurfaceHeightAt(st.x, st.z, 50);
+        st.y = getSurfaceHeightAt(st.x, st.z, 180);
         if (st.mesh) st.mesh.position.y = st.y;
       });
-      myState.y = getSurfaceHeightAt(myState.x, myState.z, 50);
+      myState.y = getSurfaceHeightAt(myState.x, myState.z, 180);
       if (myAvatar) myAvatar.position.y = myState.y;
     }
 
-    // =========================================================================
-    // 이름표 & 말풍선 스프라이트
-    // =========================================================================
     function createLabelSprite(mainText, subText = "", bgColor = "rgba(11, 18, 34, 0.84)", borderColor = "#60a5fa") {
       const c = document.createElement("canvas");
       c.width = 512;
@@ -1376,9 +1399,6 @@
       return sprite;
     }
 
-    // =========================================================================
-    // 3~4등신 SD~LD 커스텀 3D 캐릭터 & NPC 로더
-    // =========================================================================
     const animatedMixers = [];
 
     function normalizeAndAttachModel(model, targetHeight, parentGroup, clips, defaultColorHex = null) {
@@ -1426,7 +1446,6 @@
       }
     }
 
-    // 업로드 전 임시 실루엣도 3.5등신 SD 비율(1.20m)에 맞춤
     function buildMinimalPlaceholderCharacter(colorHex, targetHeight = 1.20) {
       const rig = new THREE.Group();
       const s = targetHeight / 1.20;
@@ -1459,7 +1478,7 @@
         gltfLoader.load(ASSET_MANIFEST.glider, (gltf) => {
           holder.remove(fallbackWing);
           normalizeAndAttachModel(gltf.scene, 0.55, holder, null);
-        });
+        }, undefined, () => {});
       }
       return holder;
     }
@@ -1562,9 +1581,8 @@
 
     let myAvatar = null;
 
-    // 4대 사상가 NPC 배치 (SD~LD 신장 적용)
     PHILOSOPHERS.forEach((npc) => {
-      const ny = getSurfaceHeightAt(npc.x, npc.z, 50);
+      const ny = getSurfaceHeightAt(npc.x, npc.z, 180);
       const glbPath = ASSET_MANIFEST.npcs[npc.id] || "";
       const mesh = createCharacterEntity(npc.name, npc.title, glbPath, npc.color, true, ASSET_MANIFEST.npcHeight);
       mesh.position.set(npc.x, ny, npc.z);
@@ -1574,9 +1592,8 @@
       npc.mesh = mesh;
     });
 
-    // 보물상자 5개 배치
     WISDOM_CHESTS.forEach((ch) => {
-      const cy = getSurfaceHeightAt(ch.x, ch.z, 50);
+      const cy = getSurfaceHeightAt(ch.x, ch.z, 180);
       ch.y = cy;
       const group = new THREE.Group();
 
@@ -1599,7 +1616,7 @@
         gltfLoader.load(ASSET_MANIFEST.chest, (gltf) => {
           group.remove(fallbackChest);
           normalizeAndAttachModel(gltf.scene, 0.78, group, gltf.animations);
-        });
+        }, undefined, () => {});
       }
 
       group.position.set(ch.x, cy, ch.z);
@@ -1608,7 +1625,6 @@
       ch.beacon = beacon;
     });
 
-    // 사유의 비석 관리
     const stelesList = [];
     function spawnSteleMesh(steleData) {
       if (stelesList.some((s) => s.id === steleData.id)) return;
@@ -1626,7 +1642,7 @@
         gltfLoader.load(ASSET_MANIFEST.stele, (gltf) => {
           group.remove(fallbackStone);
           normalizeAndAttachModel(gltf.scene, 1.6, group, null);
-        });
+        }, undefined, () => {});
       }
 
       const label = createLabelSprite(`🪨 ${steleData.author}의 비석`, steleData.topic || "윤리 성찰", "rgba(11, 18, 34, 0.86)", "#38bdf8");
@@ -1634,7 +1650,7 @@
       label.scale.set(2.6, 0.72, 1);
       group.add(label);
 
-      const sy = typeof steleData.y === "number" ? steleData.y : getSurfaceHeightAt(steleData.x, steleData.z, 50);
+      const sy = typeof steleData.y === "number" ? steleData.y : getSurfaceHeightAt(steleData.x, steleData.z, 180);
       group.position.set(steleData.x, sy, steleData.z);
       group.lookAt(0, sy, 0);
       scene.add(group);
@@ -1642,9 +1658,6 @@
       stelesList.push({ ...steleData, y: sy, mesh: group });
     }
 
-    // =========================================================================
-    // Firestore 실시간 구독 (비석 + GM 공지 + 실시간 토론 + 소집)
-    // =========================================================================
     function startRealtimeAgoraListener() {
       const q = query(collection(db, "steles"), orderBy("createdAt", "desc"), limit(50));
       let isInitialSnapshot = true;
@@ -1696,7 +1709,7 @@
                 const angle = Math.random() * Math.PI * 2;
                 myState.x = Number((Math.cos(angle) * 4.2).toFixed(2));
                 myState.z = Number((Math.sin(angle) * 4.2).toFixed(2));
-                myState.y = getSurfaceHeightAt(myState.x, myState.z, 50);
+                myState.y = getSurfaceHeightAt(myState.x, myState.z, 180);
                 myState.velY = 0;
                 myState.isGliding = false;
                 myState.rotY = Math.atan2(-myState.x, -myState.z);
@@ -1733,12 +1746,11 @@
       });
     }
 
-    // 다른 접속 학생들 (멀티플레이)
     const remotePlayers = new Map();
     function upsertRemotePlayer(p) {
       if (!p || !p.uid || p.uid === myState.uid) return;
       let entry = remotePlayers.get(p.uid);
-      const py = typeof p.y === "number" ? p.y : getSurfaceHeightAt(p.x || 0, p.z || 4, 50);
+      const py = typeof p.y === "number" ? p.y : getSurfaceHeightAt(p.x || 0, p.z || 4, 180);
       if (!entry) {
         const isRemoteGm = (p.nickname || "").includes("GM");
         const mesh = createCharacterEntity(
@@ -1787,9 +1799,6 @@
       document.getElementById("channelLabel").textContent = `채널 #${currentChannelId} (${total}/30명)`;
     }
 
-    // =========================================================================
-    // WebSocket 실시간 중계 서버 연결
-    // =========================================================================
     let ws = null;
     async function connectWorldSocket() {
       const dot = document.getElementById("netDot");
@@ -1868,9 +1877,6 @@
       }
     }
 
-    // =========================================================================
-    // 모달 & GM 수업 제어 & 보물상자 & 사상가 딜레마
-    // =========================================================================
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modalTitle = document.getElementById("modalTitle");
     const modalBody = document.getElementById("modalBody");
@@ -2099,7 +2105,7 @@
             summonBtn.disabled = true;
             myState.x = 0;
             myState.z = 3.2;
-            myState.y = getSurfaceHeightAt(0, 3.2, 50);
+            myState.y = getSurfaceHeightAt(0, 3.2, 180);
             if (myAvatar) myAvatar.position.set(0, myState.y, 3.2);
             await addDoc(collection(db, "steles"), {
               kind: "gm_summon",
@@ -2346,7 +2352,7 @@
 
           const sx = Number((myState.x + Math.sin(myState.rotY) * 1.4).toFixed(2));
           const sz = Number((myState.z + Math.cos(myState.rotY) * 1.4).toFixed(2));
-          const sy = Number(getSurfaceHeightAt(sx, sz, myState.y + 1.2).toFixed(2));
+          const sy = Number(getSurfaceHeightAt(sx, sz, myState.y + 1.5).toFixed(2));
 
           const steleData = {
             kind: "stele",
@@ -2423,9 +2429,6 @@
       window.location.href = CONFIG.LOBBY_URL;
     });
 
-    // =========================================================================
-    // 이동, 점프, 패러세일 활강, SD~LD 최적화 카메라 조작
-    // =========================================================================
     const keys = {};
     let camYaw = 0;
     let camPitch = 0.34;
@@ -2458,6 +2461,10 @@
       } else if (e.code === "KeyE" && nearestTarget && !modalBackdrop.classList.contains("open")) {
         e.preventDefault();
         triggerNearestInteraction();
+      } else if (e.code === "KeyC") {
+        const coordText = `x: ${Number(myState.x.toFixed(1))}, z: ${Number(myState.z.toFixed(1))}`;
+        if (navigator.clipboard) navigator.clipboard.writeText(coordText).catch(() => {});
+        showToast(`📍 현재 부지 좌표 복사됨 → ${coordText}`);
       }
     });
     window.addEventListener("keyup", (e) => { keys[e.code] = false; });
@@ -2476,7 +2483,7 @@
     });
     window.addEventListener("mouseup", () => { isDraggingCam = false; });
     canvas.addEventListener("wheel", (e) => {
-      camDist = Math.max(3.2, Math.min(18, camDist + e.deltaY * 0.007));
+      camDist = Math.max(3.2, Math.min(24, camDist + e.deltaY * 0.008));
     }, { passive: true });
 
     let camTouchId = null;
@@ -2554,9 +2561,6 @@
     document.getElementById("mobileActionBtn").addEventListener("click", triggerNearestInteraction);
     document.getElementById("mobileJumpBtn").addEventListener("click", handleJumpOrGlide);
 
-    // =========================================================================
-    // 미니맵 렌더러
-    // =========================================================================
     const minimapCanvas = document.getElementById("minimapCanvas");
     const mmCtx = minimapCanvas ? minimapCanvas.getContext("2d") : null;
 
@@ -2564,7 +2568,7 @@
       if (!mmCtx) return;
       const w = 132;
       const half = w / 2;
-      const scale = 0.78;
+      const scale = 0.48;
       mmCtx.clearRect(0, 0, w, w);
 
       PHILOSOPHERS.forEach((npc) => {
@@ -2593,9 +2597,6 @@
       mmCtx.fill();
     }
 
-    // =========================================================================
-    // 메인 게임 루프 (60FPS)
-    // =========================================================================
     let lastTime = performance.now();
     let lastNetSync = 0;
 
@@ -2605,10 +2606,7 @@
       lastTime = now;
 
       animatedMixers.forEach((m) => m.update(dt));
-
-      if (fallbackWorldGroup.parent && fallbackWorldGroup.userData.waterMesh) {
-        fallbackWorldGroup.userData.waterMesh.position.y = -0.22 + Math.sin(now * 0.002) * 0.04;
-      }
+      oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel + Math.sin(now * 0.0018) * 0.05;
 
       if (myAvatar) {
         let forward = 0;
@@ -2661,21 +2659,20 @@
           const moveX = (-sinY * forward + cosY * right);
           const moveZ = (-cosY * forward - sinY * right);
 
-          const speed = myState.isGliding ? 8.8 : (wantsSprint ? 9.0 : 5.5);
+          const speed = myState.isGliding ? 9.5 : (wantsSprint ? 9.8 : 6.0);
           myState.x += moveX * speed * dt;
           myState.z += moveZ * speed * dt;
 
           const distFromCenter = Math.hypot(myState.x, myState.z);
-          if (distFromCenter > 95) {
-            myState.x = (myState.x / distFromCenter) * 95;
-            myState.z = (myState.z / distFromCenter) * 95;
+          if (distFromCenter > 132) {
+            myState.x = (myState.x / distFromCenter) * 132;
+            myState.z = (myState.z / distFromCenter) * 132;
           }
 
           myState.rotY = Math.atan2(moveX, moveZ);
           myAvatar.rotation.y = myState.rotY;
         }
 
-        // 3D 지면 높이 인식 및 중력/활강 물리
         const groundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
         if (myState.isGliding) {
           myState.velY = Math.max(-2.0, myState.velY - 6.0 * dt);
@@ -2720,7 +2717,6 @@
           });
         }
 
-        // SD~LD 체형 높이에 맞춘 카메라 시선 초점 보정
         const lookAtY = myState.y + ASSET_MANIFEST.playerHeight * 0.72;
         const targetCamX = myState.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
         const targetCamY = lookAtY + Math.sin(camPitch) * camDist;
@@ -2732,21 +2728,21 @@
         let minDist = 3.2;
         for (const npc of PHILOSOPHERS) {
           const d = Math.hypot(myState.x - npc.x, myState.z - npc.z);
-          if (d < minDist && Math.abs(myState.y - npc.y) < 2.5) {
+          if (d < minDist && Math.abs(myState.y - npc.y) < 3.0) {
             minDist = d;
             closest = { kind: "npc", data: npc };
           }
         }
         for (const ch of WISDOM_CHESTS) {
           const d = Math.hypot(myState.x - ch.x, myState.z - ch.z);
-          if (d < minDist && Math.abs(myState.y - ch.y) < 2.5) {
+          if (d < minDist && Math.abs(myState.y - ch.y) < 3.0) {
             minDist = d;
             closest = { kind: "chest", data: ch };
           }
         }
         for (const st of stelesList) {
           const d = Math.hypot(myState.x - st.x, myState.z - st.z);
-          if (d < minDist && Math.abs(myState.y - st.y) < 2.5) {
+          if (d < minDist && Math.abs(myState.y - st.y) < 3.0) {
             minDist = d;
             closest = { kind: "stele", data: st };
           }
@@ -2788,9 +2784,6 @@
       if (composer) composer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // =========================================================================
-    // 인증 세션 확인 후 월드 시작
-    // =========================================================================
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         alert("로그인이 필요합니다. 통합 포털에서 먼저 로그인해 주세요.");
@@ -2837,7 +2830,7 @@
         false,
         ASSET_MANIFEST.playerHeight
       );
-      myState.y = getSurfaceHeightAt(myState.x, myState.z, 50);
+      myState.y = getSurfaceHeightAt(myState.x, myState.z, 180);
       myAvatar.position.set(myState.x, myState.y, myState.z);
       scene.add(myAvatar);
 
@@ -2845,7 +2838,7 @@
       await connectWorldSocket();
 
       document.getElementById("loadingOverlay").style.display = "none";
-      appendChat("시스템", "GitHub 저장소의 models/ 폴더에 .glb 파일을 올리면 모든 캐릭터·지형·건물이 선생님의 3D 모델로 자동 교체됩니다.", "sys");
+      appendChat("시스템", "새 대륙 위에서 [C] 키를 누르면 현재 서 있는 평탄화 부지의 X, Z 좌표가 복사됩니다.", "sys");
       requestAnimationFrame(animate);
     });
   </script>
