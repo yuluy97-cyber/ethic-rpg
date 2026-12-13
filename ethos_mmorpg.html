@@ -681,8 +681,8 @@
   <div class="right-bottom-panel">
     <canvas id="minimapCanvas" width="132" height="132"></canvas>
     <div class="controls-hint">
-      <strong>이동 / 질주:</strong> W A S D · Shift<br />
-      <strong>점프 / 패러세일 활강:</strong> Space (공중 재입력)<br />
+      <strong>이동 / 질주(고속 수영):</strong> W A S D · Shift<br />
+      <strong>점프 / 패러세일 / 상륙:</strong> Space<br />
       <strong>시점 / 상호작용 / 좌표복사:</strong> 드래그 · E · C
     </div>
   </div>
@@ -758,7 +758,7 @@
       // 대륙 전체 가로폭 자동 보정 크기(m)
       worldMapTargetWidth: 260,
 
-      // 중앙 광장 기준 해수면 높이
+      // 중앙 광장 기준 해수면 높이 (로드 시 해안선 최저점에 맞춰 자동 정렬, [ / ] 키로 실시간 조정 가능)
       oceanSeaLevel: -0.65,
 
       // 대륙 회전 미세 조정(라디안)
@@ -1309,6 +1309,7 @@
           const finalBox = new THREE.Box3().setFromObject(mapObj);
           ASSET_MANIFEST.oceanSeaLevel = Number((finalBox.min.y + 0.15).toFixed(2));
           oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
+
           mapObj.traverse((child) => {
             if (child.isMesh) {
               child.castShadow = true;
@@ -1323,7 +1324,7 @@
           scene.add(mapObj);
           walkableMeshes.push(mapObj);
           realignAllEntitiesToSurface();
-          appendChat("시스템", "✨ 커스텀 3D 대륙 지형이 성공적으로 적용되었습니다!", "sys");
+          appendChat("시스템", "✨ 커스텀 3D 대륙 지형 및 수영 시스템이 적용되었습니다! ([ / ] 키로 수면 높이 조절 가능)", "sys");
         },
         undefined,
         (err) => {
@@ -1545,6 +1546,18 @@
       return root;
     }
 
+    function setCharacterAnimState(charRoot, stateName) {
+      if (!charRoot || !charRoot.userData.actions) return;
+      const desired = charRoot.userData.actions[stateName] ? stateName : "idle";
+      if (charRoot.userData.activeAnim !== desired) {
+        const prev = charRoot.userData.actions[charRoot.userData.activeAnim];
+        const next = charRoot.userData.actions[desired];
+        if (prev) prev.fadeOut(0.18);
+        if (next) next.reset().fadeIn(0.18).play();
+        charRoot.userData.activeAnim = desired;
+      }
+    }
+
     function applyCharacterSwimPose(charRoot, isSwimming, isMoving, now) {
       if (!charRoot) return;
       const body = charRoot.userData.bodyModel;
@@ -1743,6 +1756,7 @@
                 myState.y = getSurfaceHeightAt(myState.x, myState.z, 180);
                 myState.velY = 0;
                 myState.isGliding = false;
+                myState.isSwimming = false;
                 myState.rotY = Math.atan2(-myState.x, -myState.z);
                 if (myAvatar) {
                   myAvatar.position.set(myState.x, myState.y, myState.z);
@@ -1759,7 +1773,8 @@
                   y: myState.y,
                   z: myState.z,
                   rotY: myState.rotY,
-                  isGliding: false
+                  isGliding: false,
+                  isSwimming: false
                 });
               }
               appendChat("윤리교사(GM)", "선생님이 중앙 광장으로 학생들을 소집했습니다!", "gm");
@@ -1812,6 +1827,7 @@
         if (typeof p.z === "number") entry.targetZ = p.z;
         if (typeof p.rotY === "number") entry.targetRotY = p.rotY;
         entry.isGliding = !!p.isGliding;
+        entry.isSwimming = !!p.isSwimming;
       }
       updateChannelCountDisplay();
     }
@@ -2502,6 +2518,11 @@
         const coordText = `x: ${Number(myState.x.toFixed(1))}, z: ${Number(myState.z.toFixed(1))}`;
         if (navigator.clipboard) navigator.clipboard.writeText(coordText).catch(() => {});
         showToast(`📍 현재 부지 좌표 복사됨 → ${coordText}`);
+      } else if (e.code === "BracketLeft" || e.code === "BracketRight") {
+        const step = e.code === "BracketRight" ? 0.05 : -0.05;
+        ASSET_MANIFEST.oceanSeaLevel = Number((ASSET_MANIFEST.oceanSeaLevel + step).toFixed(2));
+        oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
+        showToast(`🌊 현재 수면 높이(oceanSeaLevel): ${ASSET_MANIFEST.oceanSeaLevel}`);
       }
     });
     window.addEventListener("keyup", (e) => { keys[e.code] = false; });
@@ -2626,9 +2647,6 @@
         mmCtx.beginPath();
         mmCtx.arc(half + rp.targetX * scale, half + rp.targetZ * scale, 3, 0, Math.PI * 2);
         mmCtx.fill();
-        if (rp.mesh.userData.glider) rp.mesh.userData.glider.visible = rp.isGliding;
-        setCharacterAnimState(rp.mesh, speedSq > 0.002 ? "run" : "idle");
-        applyCharacterSwimPose(rp.mesh, rp.isSwimming, speedSq > 0.002, now);
       });
 
       mmCtx.fillStyle = "#ffffff";
@@ -2841,6 +2859,7 @@
         rp.mesh.rotation.y = rp.targetRotY;
         if (rp.mesh.userData.glider) rp.mesh.userData.glider.visible = rp.isGliding;
         setCharacterAnimState(rp.mesh, speedSq > 0.002 ? "run" : "idle");
+        applyCharacterSwimPose(rp.mesh, rp.isSwimming, speedSq > 0.002, now);
       });
 
       drawMinimap();
@@ -2909,7 +2928,7 @@
       await connectWorldSocket();
 
       document.getElementById("loadingOverlay").style.display = "none";
-      appendChat("시스템", "새 대륙 위에서 [C] 키를 누르면 현재 서 있는 평탄화 부지의 X, Z 좌표가 복사됩니다.", "sys");
+      appendChat("시스템", "새 대륙 위에서 [C] 키로 부지 좌표 복사, [ / ] 키로 수면 높이를 미세 조정할 수 있습니다.", "sys");
       requestAnimationFrame(animate);
     });
   </script>
