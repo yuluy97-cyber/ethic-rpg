@@ -811,6 +811,7 @@
       rotY: Math.PI,
       onGround: true,
       isGliding: false,
+      isSwimming: false,
       isRunning: false,
       stamina: 100,
       exhausted: false
@@ -1430,6 +1431,7 @@
       });
 
       parentGroup.add(model);
+      parentGroup.userData.bodyModel = model;
 
       if (clips && clips.length > 0) {
         const mixer = new THREE.AnimationMixer(model);
@@ -1517,6 +1519,16 @@
 
       const placeholder = buildMinimalPlaceholderCharacter(fallbackColorHex, targetHeight);
       root.add(placeholder);
+      root.userData.bodyModel = placeholder;
+
+      const swimRipple = new THREE.Mesh(
+        new THREE.RingGeometry(0.32, 0.54, 28),
+        new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
+      );
+      swimRipple.rotation.x = -Math.PI / 2;
+      swimRipple.visible = false;
+      root.add(swimRipple);
+      root.userData.swimRipple = swimRipple;
 
       if (gltfLoader && glbPath) {
         gltfLoader.load(
@@ -1533,15 +1545,30 @@
       return root;
     }
 
-    function setCharacterAnimState(charRoot, stateName) {
-      if (!charRoot || !charRoot.userData.actions) return;
-      const desired = charRoot.userData.actions[stateName] ? stateName : "idle";
-      if (charRoot.userData.activeAnim !== desired) {
-        const prev = charRoot.userData.actions[charRoot.userData.activeAnim];
-        const next = charRoot.userData.actions[desired];
-        if (prev) prev.fadeOut(0.18);
-        if (next) next.reset().fadeIn(0.18).play();
-        charRoot.userData.activeAnim = desired;
+    function applyCharacterSwimPose(charRoot, isSwimming, isMoving, now) {
+      if (!charRoot) return;
+      const body = charRoot.userData.bodyModel;
+      const ripple = charRoot.userData.swimRipple;
+      const ch = charRoot.userData.charHeight || ASSET_MANIFEST.playerHeight;
+
+      if (body) {
+        if (isSwimming) {
+          const targetPitch = isMoving ? 0.95 : 0.16;
+          body.rotation.x += (targetPitch - body.rotation.x) * 0.18;
+          body.position.y = isMoving ? ch * 0.24 : -ch * 0.10;
+        } else {
+          body.rotation.x += (0 - body.rotation.x) * 0.25;
+          body.position.y = 0;
+        }
+      }
+
+      if (ripple) {
+        ripple.visible = isSwimming;
+        if (isSwimming) {
+          const pulse = 1.0 + Math.sin(now * 0.007) * 0.18;
+          ripple.scale.set(pulse, pulse, 1);
+          ripple.position.y = ASSET_MANIFEST.oceanSeaLevel - charRoot.position.y + 0.03;
+        }
       }
     }
 
@@ -1775,7 +1802,8 @@
           targetY: py,
           targetZ: p.z || 4,
           targetRotY: p.rotY || 0,
-          isGliding: !!p.isGliding
+          isGliding: !!p.isGliding,
+          isSwimming: !!p.isSwimming
         };
         remotePlayers.set(p.uid, entry);
       } else {
@@ -2444,6 +2472,11 @@
 
     function handleJumpOrGlide() {
       if (modalBackdrop.classList.contains("open")) return;
+      if (myState.isSwimming) {
+        myState.velY = 7.2;
+        myState.isSwimming = false;
+        return;
+      }
       if (myState.onGround) {
         myState.velY = 8.6;
         myState.onGround = false;
@@ -2593,6 +2626,9 @@
         mmCtx.beginPath();
         mmCtx.arc(half + rp.targetX * scale, half + rp.targetZ * scale, 3, 0, Math.PI * 2);
         mmCtx.fill();
+        if (rp.mesh.userData.glider) rp.mesh.userData.glider.visible = rp.isGliding;
+        setCharacterAnimState(rp.mesh, speedSq > 0.002 ? "run" : "idle");
+        applyCharacterSwimPose(rp.mesh, rp.isSwimming, speedSq > 0.002, now);
       });
 
       mmCtx.fillStyle = "#ffffff";
@@ -2626,9 +2662,30 @@
         }
 
         const moving = Math.hypot(forward, right) > 0.05 && !modalBackdrop.classList.contains("open");
-        const wantsSprint = (keys["ShiftLeft"] || keys["ShiftRight"]) && moving && myState.onGround && !myState.exhausted;
+        const groundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
+        const seaY = ASSET_MANIFEST.oceanSeaLevel;
+        const charH = ASSET_MANIFEST.playerHeight;
+        const deepWaterY = seaY - charH * 0.55;
 
-        if (wantsSprint) {
+        if (groundY < deepWaterY && myState.y <= seaY - charH * 0.30 && myState.velY <= 1.5) {
+          myState.isSwimming = true;
+          myState.isGliding = false;
+          myState.onGround = false;
+        } else if (groundY >= deepWaterY) {
+          myState.isSwimming = false;
+        }
+
+        const wantsSprint = (keys["ShiftLeft"] || keys["ShiftRight"]) && moving && (myState.onGround || myState.isSwimming) && !myState.exhausted;
+
+        if (myState.isSwimming) {
+          if (moving) {
+            myState.stamina = Math.max(0, myState.stamina - (wantsSprint ? 22 : 5) * dt);
+            if (myState.stamina <= 0) myState.exhausted = true;
+          } else {
+            myState.stamina = Math.min(100, myState.stamina + 10 * dt);
+            if (myState.stamina >= 35) myState.exhausted = false;
+          }
+        } else if (wantsSprint) {
           myState.stamina = Math.max(0, myState.stamina - 26 * dt);
           if (myState.stamina <= 0) myState.exhausted = true;
         } else if (myState.isGliding) {
@@ -2663,7 +2720,9 @@
           const moveX = (-sinY * forward + cosY * right);
           const moveZ = (-cosY * forward - sinY * right);
 
-          const speed = myState.isGliding ? 9.5 : (wantsSprint ? 9.8 : 6.0);
+          const speed = myState.isSwimming
+            ? (myState.exhausted ? 2.4 : (wantsSprint ? 6.8 : 4.2))
+            : (myState.isGliding ? 9.5 : (wantsSprint ? 9.8 : 6.0));
           myState.x += moveX * speed * dt;
           myState.z += moveZ * speed * dt;
 
@@ -2677,21 +2736,25 @@
           myAvatar.rotation.y = myState.rotY;
         }
 
-        const groundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
-        if (myState.isGliding) {
-          myState.velY = Math.max(-2.0, myState.velY - 6.0 * dt);
-        } else {
-          myState.velY -= 21.0 * dt;
-        }
-        myState.y += myState.velY * dt;
-
-        if (myState.y <= groundY) {
-          myState.y = groundY;
+        if (myState.isSwimming) {
+          myState.y = seaY - charH * 0.45 + Math.sin(now * 0.0045) * 0.04;
           myState.velY = 0;
-          myState.onGround = true;
-          myState.isGliding = false;
         } else {
-          myState.onGround = false;
+          if (myState.isGliding) {
+            myState.velY = Math.max(-2.0, myState.velY - 6.0 * dt);
+          } else {
+            myState.velY -= 21.0 * dt;
+          }
+          myState.y += myState.velY * dt;
+
+          if (myState.y <= groundY) {
+            myState.y = groundY;
+            myState.velY = 0;
+            myState.onGround = true;
+            myState.isGliding = false;
+          } else {
+            myState.onGround = false;
+          }
         }
 
         if (myAvatar.userData.glider) {
@@ -2699,8 +2762,11 @@
         }
 
         myAvatar.position.set(myState.x, myState.y, myState.z);
-        const animName = myState.isGliding ? "idle" : (moving ? (wantsSprint ? "run" : "walk") : "idle");
+        const animName = myState.isSwimming
+          ? (moving ? (wantsSprint ? "run" : "walk") : "idle")
+          : (myState.isGliding ? "idle" : (moving ? (wantsSprint ? "run" : "walk") : "idle"));
         setCharacterAnimState(myAvatar, animName);
+        applyCharacterSwimPose(myAvatar, myState.isSwimming, moving, now);
 
         document.getElementById("hudCoords").textContent =
           `좌표: ${Math.round(myState.x)}, ${Math.round(myState.y)}, ${Math.round(myState.z)}`;
@@ -2717,7 +2783,8 @@
             y: Number(myState.y.toFixed(2)),
             z: Number(myState.z.toFixed(2)),
             rotY: Number(myState.rotY.toFixed(2)),
-            isGliding: myState.isGliding
+            isGliding: myState.isGliding,
+            isSwimming: myState.isSwimming
           });
         }
 
