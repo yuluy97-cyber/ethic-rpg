@@ -6,13 +6,14 @@
   <title>2022 개정 윤리 3D MMORPG — 아고라 광장</title>
   <style>
     :root {
-      --bg-panel: rgba(15, 23, 42, 0.84);
+      --bg-panel: rgba(15, 23, 42, 0.86);
       --border: rgba(148, 163, 184, 0.28);
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #3b82f6;
       --accent: #10b981;
       --gold: #f59e0b;
+      --purple: #8b5cf6;
       --danger: #ef4444;
     }
 
@@ -149,6 +150,109 @@
       border-color: rgba(245, 158, 11, 0.55);
       color: #fde68a;
     }
+    .hud-btn.gm {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.85), rgba(59, 130, 246, 0.85));
+      border-color: #c4b5fd;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(139, 92, 246, 0.45);
+    }
+
+    /* 상단 중앙 실시간 수업 공지 & 윤리 토론 배너 */
+    #gmLiveContainer {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 620px;
+      max-width: calc(100vw - 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 24;
+      pointer-events: none;
+    }
+    .live-banner {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.93);
+      border: 1px solid rgba(251, 191, 36, 0.7);
+      border-radius: 14px;
+      padding: 11px 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(12px);
+      display: none;
+      animation: slideDown 0.25s ease;
+    }
+    .live-banner.show { display: block; }
+    .live-banner.debate {
+      border-color: rgba(167, 139, 250, 0.8);
+      background: rgba(23, 21, 59, 0.94);
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .banner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    .banner-badge {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.25);
+      color: #fde68a;
+    }
+    .live-banner.debate .banner-badge {
+      background: rgba(139, 92, 246, 0.32);
+      color: #ddd6fe;
+    }
+    .banner-text {
+      font-size: 0.93rem;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.45;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .vote-bar-wrap {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .vote-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .vote-track {
+      height: 10px;
+      border-radius: 99px;
+      background: #ef4444;
+      overflow: hidden;
+      display: flex;
+    }
+    .vote-fill-a {
+      height: 100%;
+      background: #3b82f6;
+      transition: width 0.35s ease;
+    }
+    .banner-action-btn {
+      background: #8b5cf6;
+      border: none;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
 
     /* 중앙 상호작용 프롬프트 */
     #interactPrompt {
@@ -179,7 +283,7 @@
       position: fixed;
       left: 12px;
       bottom: 12px;
-      width: 340px;
+      width: 345px;
       max-width: calc(100vw - 24px);
       background: var(--bg-panel);
       border: 1px solid var(--border);
@@ -206,6 +310,7 @@
     .chat-log::-webkit-scrollbar { width: 4px; }
     .chat-log::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 99px; }
     .chat-msg.sys { color: #93c5fd; font-style: italic; }
+    .chat-msg.gm { color: #fde68a; font-weight: 700; }
     .chat-msg strong { color: #6ee7b7; }
     .chat-form {
       display: flex;
@@ -256,7 +361,6 @@
       .chat-log { height: 82px; }
     }
 
-    /* 모바일 가상 조이스틱 */
     #joystickZone {
       display: none;
       position: fixed;
@@ -301,11 +405,11 @@
       #mobileActionBtn { display: block; }
     }
 
-    /* 모달 (윤리 딜레마 / 사유의 비석 / 사상 선택) */
+    /* 모달 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.72);
+      background: rgba(2, 6, 23, 0.74);
       backdrop-filter: blur(6px);
       display: none;
       align-items: center;
@@ -316,7 +420,7 @@
     .modal-backdrop.open { display: flex; }
     .modal-card {
       width: 100%;
-      max-width: 540px;
+      max-width: 580px;
       max-height: 88vh;
       overflow-y: auto;
       background: #1e293b;
@@ -331,7 +435,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .modal-header h3 { font-size: 1.18rem; color: #f8fafc; }
     .close-x {
@@ -343,10 +447,36 @@
     }
     .modal-body p {
       color: #cbd5e1;
-      font-size: 0.93rem;
-      line-height: 1.6;
-      margin-bottom: 16px;
+      font-size: 0.92rem;
+      line-height: 1.58;
+      margin-bottom: 14px;
     }
+
+    /* GM 탭 메뉴 */
+    .gm-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 10px;
+    }
+    .gm-tab-btn {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      padding: 9px 10px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .gm-tab-btn.active {
+      background: #4f46e5;
+      border-color: #818cf8;
+      color: #ffffff;
+    }
+
     .choice-list {
       display: flex;
       flex-direction: column;
@@ -364,7 +494,7 @@
       line-height: 1.45;
       transition: border-color 0.15s, background 0.15s;
     }
-    .choice-btn:hover {
+    .choice-btn:hover, .choice-btn.selected {
       border-color: var(--primary);
       background: #172554;
     }
@@ -379,32 +509,73 @@
       color: #93c5fd;
     }
 
-    textarea, select.modal-select {
+    label.field-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+    input.modal-input, textarea, select.modal-select {
       width: 100%;
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 10px;
-      padding: 11px;
+      padding: 10px 12px;
       color: #f8fafc;
-      font-size: 0.92rem;
+      font-size: 0.91rem;
       margin-bottom: 12px;
       font-family: inherit;
       outline: none;
     }
-    textarea:focus, select.modal-select:focus { border-color: var(--primary); }
+    input.modal-input:focus, textarea:focus, select.modal-select:focus { border-color: var(--primary); }
 
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
     .primary-action-btn {
-      width: 100%;
+      flex: 1;
       background: var(--accent);
       color: #052e16;
       border: none;
       padding: 12px;
       border-radius: 10px;
       font-weight: 800;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       cursor: pointer;
     }
+    .primary-action-btn.purple {
+      background: #8b5cf6;
+      color: #ffffff;
+    }
+    .primary-action-btn.danger {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
     .primary-action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .opinion-feed {
+      margin-top: 14px;
+      max-height: 170px;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.83rem;
+    }
+    .opinion-item {
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+      line-height: 1.4;
+    }
+    .opinion-item:last-child { border-bottom: none; padding-bottom: 0; }
 
     /* 로딩 오버레이 */
     #loadingOverlay {
@@ -428,19 +599,18 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* 토스트 알림 */
     #toastBox {
       position: fixed;
-      top: 78px;
+      top: 72px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(16, 185, 129, 0.95);
+      background: rgba(16, 185, 129, 0.96);
       color: #052e16;
       font-weight: 800;
       font-size: 0.88rem;
       padding: 10px 18px;
       border-radius: 99px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
       z-index: 60;
       display: none;
     }
@@ -482,9 +652,38 @@
         <span id="netDot" class="status-dot"></span>
         <span id="channelLabel">채널 연결 중...</span>
       </div>
+      <button type="button" id="openGmModalBtn" class="hud-btn gm" style="display:none;">👑 수업 진행 (GM)</button>
       <button type="button" id="openSteleWriteBtn" class="hud-btn gold">🪨 사유의 비석 세우기 (<span id="hudSteleCount">0</span>)</button>
       <button type="button" id="openClassModalBtn" class="hud-btn">🧭 사상 클래스</button>
       <button type="button" id="backLobbyBtn" class="hud-btn">🚪 로비로</button>
+    </div>
+  </div>
+
+  <!-- 상단 중앙 실시간 공지 및 토론 배너 -->
+  <div id="gmLiveContainer">
+    <div id="gmNoticeBanner" class="live-banner">
+      <div class="banner-top">
+        <span class="banner-badge">📢 선생님 실시간 공지</span>
+        <button type="button" id="hideLocalNoticeBtn" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:0.85rem;">접기 ✕</button>
+      </div>
+      <div id="gmNoticeText" class="banner-text"></div>
+    </div>
+
+    <div id="gmDebateBanner" class="live-banner debate">
+      <div class="banner-top">
+        <span class="banner-badge">🔥 실시간 윤리 토론 진행 중</span>
+        <button type="button" id="openDebateParticipateBtn" class="banner-action-btn">의견 제출 / 현황 보기</button>
+      </div>
+      <div id="gmDebateQuestion" class="banner-text"></div>
+      <div class="vote-bar-wrap">
+        <div class="vote-labels">
+          <span id="voteLabelA" style="color:#93c5fd;">A: 0% (0명)</span>
+          <span id="voteLabelB" style="color:#fca5a5;">B: 0% (0명)</span>
+        </div>
+        <div class="vote-track">
+          <div id="voteFillA" class="vote-fill-a" style="width:50%;"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -511,7 +710,7 @@
   <div id="joystickZone"><div id="joystickKnob"></div></div>
   <button type="button" id="mobileActionBtn">대화</button>
 
-  <!-- 범용 모달 (사상가 딜레마 / 사유의 비석 작성 및 열람 / 클래스 선택) -->
+  <!-- 범용 모달 -->
   <div id="modalBackdrop" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -522,7 +721,6 @@
     </div>
   </div>
 
-  <!-- Three.js CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
   <script type="module">
@@ -532,15 +730,14 @@
       getFirestore,
       doc,
       getDoc,
-      setDoc,
       updateDoc,
       increment,
       collection,
       addDoc,
-      getDocs,
       query,
       orderBy,
       limit,
+      onSnapshot,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -562,7 +759,6 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // 플레이어 상태
     let currentUser = null;
     let isTeacherGM = false;
     const myState = {
@@ -578,7 +774,41 @@
       rotY: Math.PI
     };
 
-    // 2022 개정 윤리 사상가 NPC & 딜레마 데이터
+    // 실시간 수업 공지 & 윤리 토론 상태
+    let activeNotice = null;
+    let activeDebate = null; // { debateId, question, optionA, optionB }
+    const debateVotesMap = new Map(); // uid -> { debateId, nickname, choice, reason }
+    let lastHandledSummonId = null;
+    let lastHandledNoticeId = null;
+
+    const DEBATE_PRESETS = [
+      {
+        label: "AI 창작물의 저작권 인정 여부",
+        question: "인공지능(AI)이 생성한 그림·글에도 인간 창작자와 동일한 저작권을 부여해야 할까?",
+        optionA: "인정해야 한다 (기술 발전 및 공리적 효용 증진)",
+        optionB: "인정해선 안 된다 (인간 고유의 창작성과 노동 존중)"
+      },
+      {
+        label: "자율주행차 트롤리 딜레마",
+        question: "사고가 불가피한 순간, 자율주행차는 다수의 보행자를 위해 탑승자를 희생하도록 설계되어야 할까?",
+        optionA: "다수 구제 우선 (공리주의: 최대 다수의 최대 행복)",
+        optionB: "탑승자 보호·개입 금지 (의무론: 개인을 수단화 금지)"
+      },
+      {
+        label: "기후 위기 대응과 세대 간 정의",
+        question: "미래 세대의 환경권을 지키기 위해 현세대의 경제 성장과 소비를 법적으로 강하게 제한해야 할까?",
+        optionA: "강력한 규제 찬성 (요나스의 책임 윤리·미래 세대 배려)",
+        optionB: "자율적 기술 혁신 우선 (현세대 기본권과 경제적 자유)"
+      },
+      {
+        label: "맞춤형 유전자 편집 기술 허용 범위",
+        question: "질병 치료를 넘어 지능·신체 능력을 향상시키는 유전자 편집 기술까지 허용해야 할까?",
+        optionA: "치료 목적까지만 엄격 제한 (인간 존엄성과 자연성 보호)",
+        optionB: "개인의 자율적 선택 허용 (삶의 질 향상과 행복 추구)"
+      }
+    ];
+
+    // 2022 개정 윤리 사상가 NPC
     const PHILOSOPHERS = [
       {
         id: "kant",
@@ -702,22 +932,25 @@
       { name: "배려 윤리", desc: "관계 속의 공감과 구체적 책임을 중시하는 수호자" }
     ];
 
-    // 유틸리티
     function showToast(msg) {
       const box = document.getElementById("toastBox");
       box.textContent = msg;
       box.style.display = "block";
       clearTimeout(box._timer);
-      box._timer = setTimeout(() => { box.style.display = "none"; }, 3000);
+      box._timer = setTimeout(() => { box.style.display = "none"; }, 3400);
     }
 
-    function appendChat(sender, text, isSystem = false) {
+    function appendChat(sender, text, mode = "normal") {
       const log = document.getElementById("chatLog");
       const div = document.createElement("div");
-      div.className = isSystem ? "chat-msg sys" : "chat-msg";
-      if (isSystem) {
+      if (mode === "sys") {
+        div.className = "chat-msg sys";
         div.textContent = `• ${text}`;
+      } else if (mode === "gm") {
+        div.className = "chat-msg gm";
+        div.textContent = `📢 [${sender}] ${text}`;
       } else {
+        div.className = "chat-msg";
         const strong = document.createElement("strong");
         strong.textContent = `[${sender}] `;
         div.appendChild(strong);
@@ -753,6 +986,47 @@
     }
 
     // =========================================================================
+    // 실시간 GM 공지 & 윤리 토론 배너 UI 갱신
+    // =========================================================================
+    function renderLiveBanners() {
+      const noticeBanner = document.getElementById("gmNoticeBanner");
+      const debateBanner = document.getElementById("gmDebateBanner");
+
+      if (activeNotice && activeNotice.text) {
+        document.getElementById("gmNoticeText").textContent = activeNotice.text;
+        noticeBanner.classList.add("show");
+      } else {
+        noticeBanner.classList.remove("show");
+      }
+
+      if (activeDebate && activeDebate.question) {
+        document.getElementById("gmDebateQuestion").textContent = activeDebate.question;
+        let countA = 0;
+        let countB = 0;
+        debateVotesMap.forEach((v) => {
+          if (v.debateId === activeDebate.debateId) {
+            if (v.choice === "A") countA++;
+            else if (v.choice === "B") countB++;
+          }
+        });
+        const total = countA + countB;
+        const pctA = total === 0 ? 50 : Math.round((countA / total) * 100);
+        const pctB = total === 0 ? 50 : 100 - pctA;
+
+        document.getElementById("voteLabelA").textContent = `A. ${activeDebate.optionA.slice(0, 14)}… : ${pctA}% (${countA}명)`;
+        document.getElementById("voteLabelB").textContent = `B. ${activeDebate.optionB.slice(0, 14)}… : ${pctB}% (${countB}명)`;
+        document.getElementById("voteFillA").style.width = `${pctA}%`;
+        debateBanner.classList.add("show");
+      } else {
+        debateBanner.classList.remove("show");
+      }
+    }
+
+    document.getElementById("hideLocalNoticeBtn").addEventListener("click", () => {
+      document.getElementById("gmNoticeBanner").classList.remove("show");
+    });
+
+    // =========================================================================
     // Three.js 3D 아고라 광장 렌더링 엔진
     // =========================================================================
     const canvas = document.getElementById("gameCanvas");
@@ -768,7 +1042,6 @@
 
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 200);
 
-    // 조명
     const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.95);
     scene.add(hemiLight);
 
@@ -783,28 +1056,27 @@
     centerGlow.position.set(0, 3.2, 0);
     scene.add(centerGlow);
 
-    // 아고라 대리석 바닥
-    const plazaGeo = new THREE.CircleGeometry(28, 64);
-    const plazaMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75, metalness: 0.1 });
-    const plaza = new THREE.Mesh(plazaGeo, plazaMat);
+    const plaza = new THREE.Mesh(
+      new THREE.CircleGeometry(28, 64),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75, metalness: 0.1 })
+    );
     plaza.rotation.x = -Math.PI / 2;
     plaza.receiveShadow = true;
     scene.add(plaza);
 
-    // 동심원 문양 링
     [6, 13, 20, 27.5].forEach((radius, idx) => {
-      const ringGeo = new THREE.RingGeometry(radius - 0.18, radius, 64);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: idx === 0 ? 0xf59e0b : 0x64748b,
-        side: THREE.DoubleSide
-      });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(radius - 0.18, radius, 64),
+        new THREE.MeshBasicMaterial({
+          color: idx === 0 ? 0xf59e0b : 0x64748b,
+          side: THREE.DoubleSide
+        })
+      );
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = 0.02;
       scene.add(ring);
     });
 
-    // 중앙 진리의 성화대 (Brazier of Truth)
     const pedestal = new THREE.Mesh(
       new THREE.CylinderGeometry(1.4, 1.9, 1.2, 16),
       new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 })
@@ -820,7 +1092,6 @@
     flameOrb.position.y = 2.1;
     scene.add(flameOrb);
 
-    // 외곽 아고라 대리석 기둥 12개
     const colGeo = new THREE.CylinderGeometry(0.45, 0.55, 6.2, 14);
     const colMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55 });
     for (let i = 0; i < 12; i++) {
@@ -832,7 +1103,6 @@
       scene.add(col);
     }
 
-    // 캔버스 기반 이름표 & 말풍선 스프라이트 생성
     function createLabelSprite(mainText, subText = "", bgColor = "rgba(15, 23, 42, 0.82)", borderColor = "#60a5fa") {
       const c = document.createElement("canvas");
       c.width = 512;
@@ -866,27 +1136,25 @@
       return sprite;
     }
 
-    // 3D 캐릭터 아바타 생성 함수
     function createAvatarMesh(nickname, subLabel, robeColorHex, isNpc = false) {
       const group = new THREE.Group();
 
-      // 몸통(학자 로브)
-      const bodyGeo = new THREE.CylinderGeometry(0.36, 0.52, 1.35, 16);
-      const bodyMat = new THREE.MeshStandardMaterial({ color: robeColorHex, roughness: 0.5 });
-      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.52, 1.35, 16),
+        new THREE.MeshStandardMaterial({ color: robeColorHex, roughness: 0.5 })
+      );
       body.position.y = 0.72;
       body.castShadow = true;
       group.add(body);
 
-      // 머리
-      const headGeo = new THREE.SphereGeometry(0.34, 18, 18);
-      const headMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 });
-      const head = new THREE.Mesh(headGeo, headMat);
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.34, 18, 18),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 })
+      );
       head.position.y = 1.66;
       head.castShadow = true;
       group.add(head);
 
-      // 정면 시선 표시 (작은 지혜의 보석)
       const gem = new THREE.Mesh(
         new THREE.OctahedronGeometry(0.11, 0),
         new THREE.MeshBasicMaterial({ color: 0xffffff })
@@ -924,8 +1192,7 @@
         avatarGroup.remove(avatarGroup.userData.bubbleSprite);
       }
       const shortMsg = message.length > 22 ? message.slice(0, 22) + "…" : message;
-      const bubble = createLabelSprite(`💬 ${shortMsg}`, "", "rgba(255, 255, 255, 0.95)", "#3b82f6");
-      // 말풍선 텍스트 어둡게 재렌더링
+      const bubble = createLabelSprite(shortMsg, "", "rgba(255, 255, 255, 0.95)", "#3b82f6");
       const c = document.createElement("canvas");
       c.width = 512;
       c.height = 110;
@@ -955,10 +1222,8 @@
       }, 4500);
     }
 
-    // 내 캐릭터 생성
     let myAvatar = null;
 
-    // 4대 사상가 NPC 배치
     PHILOSOPHERS.forEach((npc) => {
       const mesh = createAvatarMesh(npc.name, npc.title, npc.color, true);
       mesh.position.set(npc.x, 0, npc.z);
@@ -967,7 +1232,6 @@
       npc.mesh = mesh;
     });
 
-    // 사유의 비석(3D 오브젝트) 관리
     const stelesList = [];
     function spawnSteleMesh(steleData) {
       if (stelesList.some((s) => s.id === steleData.id)) return;
@@ -1000,16 +1264,90 @@
       stelesList.push({ ...steleData, mesh: group });
     }
 
-    async function loadRecentSteles() {
-      try {
-        const q = query(collection(db, "steles"), orderBy("createdAt", "desc"), limit(25));
-        const snap = await getDocs(q);
-        snap.forEach((d) => {
-          spawnSteleMesh({ id: d.id, ...d.data() });
+    // =========================================================================
+    // Firestore 실시간 구독 (사유의 비석 + GM 공지 + 실시간 토론 + 소집)
+    // =========================================================================
+    function startRealtimeAgoraListener() {
+      const q = query(collection(db, "steles"), orderBy("createdAt", "desc"), limit(50));
+      let isInitialSnapshot = true;
+
+      onSnapshot(q, (snap) => {
+        // 최신순이므로 역순(과거 -> 최신)으로 순회하여 최신 GM 상태를 정확히 반영
+        const docs = snap.docs.slice().reverse();
+
+        docs.forEach((d) => {
+          const data = { id: d.id, ...d.data() };
+
+          if (!data.kind || data.kind === "stele") {
+            spawnSteleMesh(data);
+            return;
+          }
+
+          if (data.kind === "gm_notice") {
+            if (data.active) {
+              activeNotice = { id: data.id, text: data.text };
+              if (!isInitialSnapshot && lastHandledNoticeId !== data.id) {
+                lastHandledNoticeId = data.id;
+                appendChat("윤리교사(GM)", data.text, "gm");
+                showToast("📢 선생님의 새 수업 공지가 도착했습니다!");
+              }
+            } else {
+              activeNotice = null;
+            }
+          } else if (data.kind === "gm_debate") {
+            if (data.active) {
+              const isNewDebate = !activeDebate || activeDebate.debateId !== data.debateId;
+              activeDebate = {
+                debateId: data.debateId,
+                question: data.question,
+                optionA: data.optionA,
+                optionB: data.optionB
+              };
+              if (!isInitialSnapshot && isNewDebate) {
+                appendChat("윤리교사(GM)", `실시간 토론 출제: ${data.question}`, "gm");
+                showToast("🔥 실시간 윤리 토론이 시작되었습니다! 상단 배너를 확인하세요.");
+              }
+            } else {
+              activeDebate = null;
+            }
+          } else if (data.kind === "gm_vote") {
+            debateVotesMap.set(`${data.debateId}_${data.uid}`, data);
+          } else if (data.kind === "gm_summon") {
+            if (!isInitialSnapshot && lastHandledSummonId !== data.id) {
+              lastHandledSummonId = data.id;
+              if (!isTeacherGM) {
+                const angle = Math.random() * Math.PI * 2;
+                myState.x = Number((Math.cos(angle) * 4.2).toFixed(2));
+                myState.z = Number((Math.sin(angle) * 4.2).toFixed(2));
+                myState.rotY = Math.atan2(-myState.x, -myState.z);
+                if (myAvatar) {
+                  myAvatar.position.set(myState.x, 0, myState.z);
+                  myAvatar.rotation.y = myState.rotY;
+                }
+                sendWs({
+                  type: "player_moved",
+                  uid: myState.uid,
+                  nickname: myState.nickname,
+                  job: myState.job,
+                  level: myState.level,
+                  x: myState.x,
+                  z: myState.z,
+                  rotY: myState.rotY
+                });
+              }
+              appendChat("윤리교사(GM)", "선생님이 아고라 중앙 성화대로 학생들을 소집했습니다!", "gm");
+              showToast("🔔 선생님이 중앙 성화대로 소집했습니다!");
+            } else if (isInitialSnapshot) {
+              lastHandledSummonId = data.id;
+            }
+          }
         });
-      } catch (err) {
-        console.warn("비석 목록 로드:", err);
-      }
+
+        isInitialSnapshot = false;
+        renderLiveBanners();
+      }, (err) => {
+        console.warn("실시간 아고라 동기화 경고:", err);
+      });
     }
 
     // 다른 접속 학생들 (멀티플레이)
@@ -1018,7 +1356,13 @@
       if (!p || !p.uid || p.uid === myState.uid) return;
       let entry = remotePlayers.get(p.uid);
       if (!entry) {
-        const mesh = createAvatarMesh(p.nickname || "탐험가", `${p.job || "의무론"} · Lv.${p.level || 1}`, 0x10b981, false);
+        const isRemoteGm = (p.nickname || "").includes("GM");
+        const mesh = createAvatarMesh(
+          p.nickname || "탐험가",
+          `${p.job || "의무론"} · Lv.${p.level || 1}`,
+          isRemoteGm ? 0xf59e0b : 0x10b981,
+          false
+        );
         mesh.position.set(p.x || 0, 0, p.z || 4);
         scene.add(mesh);
         entry = {
@@ -1100,7 +1444,7 @@
             msg.players.forEach(upsertRemotePlayer);
           }
           updateChannelCountDisplay();
-          appendChat("시스템", `아고라 광장 채널 #${currentChannelId}에 입장했습니다.`, true);
+          appendChat("시스템", `아고라 광장 채널 #${currentChannelId}에 입장했습니다.`, "sys");
         } else if (msg.type === "player_joined" || msg.type === "player_moved" || msg.type === "player_update") {
           upsertRemotePlayer(msg.player || msg);
         } else if (msg.type === "player_left") {
@@ -1116,7 +1460,7 @@
           }
         } else if (msg.type === "stele_created" && msg.stele) {
           spawnSteleMesh(msg.stele);
-          appendChat("시스템", `${msg.stele.author}님이 광장에 새 '사유의 비석'을 세웠습니다!`, true);
+          appendChat("시스템", `${msg.stele.author}님이 광장에 새 '사유의 비석'을 세웠습니다!`, "sys");
         }
       };
 
@@ -1134,7 +1478,7 @@
     }
 
     // =========================================================================
-    // 모달 & 상호작용 (사상가 딜레마 / 사유의 비석 / 사상 클래스)
+    // 모달 제어
     // =========================================================================
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modalTitle = document.getElementById("modalTitle");
@@ -1156,6 +1500,346 @@
       if (e.target === modalBackdrop) closeModal();
     });
 
+    // =========================================================================
+    // 👑 선생님(GM) 전용 수업 진행 콘솔 모달
+    // =========================================================================
+    document.getElementById("openGmModalBtn").addEventListener("click", () => {
+      if (!isTeacherGM) return;
+      openGmControlModal("notice");
+    });
+
+    function openGmControlModal(activeTab = "notice") {
+      openModal("👑 윤리교사(GM) 실시간 수업 제어판", (container) => {
+        const tabs = document.createElement("div");
+        tabs.className = "gm-tabs";
+
+        const tabDefs = [
+          { id: "notice", label: "📢 실시간 공지" },
+          { id: "debate", label: "🔥 윤리 토론 출제" },
+          { id: "summon", label: "🔔 광장 소집" }
+        ];
+
+        tabDefs.forEach((t) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `gm-tab-btn ${activeTab === t.id ? "active" : ""}`;
+          btn.textContent = t.label;
+          btn.onclick = () => openGmControlModal(t.id);
+          tabs.appendChild(btn);
+        });
+        container.appendChild(tabs);
+
+        if (activeTab === "notice") {
+          const p = document.createElement("p");
+          p.textContent = "광장에 접속한 모든 학생 화면 상단에 공지 배너를 띄웁니다.";
+          container.appendChild(p);
+
+          const quickSel = document.createElement("select");
+          quickSel.className = "modal-select";
+          quickSel.add(new Option("-- 빠른 수업 안내 문구 선택 (또는 아래 직접 입력) --", ""));
+          [
+            "지금부터 5분간 사상가 2명과 대화하고 나만의 '사유의 비석'을 세워 주세요!",
+            "잠시 후 실시간 윤리 토론이 시작됩니다. 화면 상단 주제를 확인하세요!",
+            "친구들이 세운 사유의 비석을 2개 이상 읽어보고 채팅창에 소감을 남겨 주세요.",
+            "오늘 윤리 탐구 활동을 마무리합니다. 우측 상단 [로비로] 버튼을 눌러 퇴장해 주세요."
+          ].forEach((msg) => quickSel.add(new Option(msg, msg)));
+          container.appendChild(quickSel);
+
+          const textarea = document.createElement("textarea");
+          textarea.rows = 3;
+          textarea.maxLength = 140;
+          textarea.placeholder = "학생들에게 전달할 공지 내용을 입력하세요...";
+          if (activeNotice && activeNotice.text) textarea.value = activeNotice.text;
+          quickSel.onchange = () => { if (quickSel.value) textarea.value = quickSel.value; };
+          container.appendChild(textarea);
+
+          const row = document.createElement("div");
+          row.className = "btn-row";
+
+          const sendBtn = document.createElement("button");
+          sendBtn.type = "button";
+          sendBtn.className = "primary-action-btn purple";
+          sendBtn.textContent = "📢 전체 화면에 공지 띄우기";
+          sendBtn.onclick = async () => {
+            const text = textarea.value.trim();
+            if (!text) { alert("공지 내용을 입력해 주세요."); return; }
+            sendBtn.disabled = true;
+            await addDoc(collection(db, "steles"), {
+              kind: "gm_notice",
+              active: true,
+              text,
+              author: myState.nickname,
+              createdAt: serverTimestamp()
+            });
+            sendWs({ type: "chat", uid: myState.uid, nickname: "📢 공지", text });
+            showToast("📢 모든 학생 화면에 공지가 전송되었습니다!");
+            closeModal();
+          };
+
+          const clearBtn = document.createElement("button");
+          clearBtn.type = "button";
+          clearBtn.className = "primary-action-btn danger";
+          clearBtn.textContent = "공지 내리기";
+          clearBtn.onclick = async () => {
+            clearBtn.disabled = true;
+            await addDoc(collection(db, "steles"), {
+              kind: "gm_notice",
+              active: false,
+              text: "",
+              author: myState.nickname,
+              createdAt: serverTimestamp()
+            });
+            showToast("공지 배너를 내렸습니다.");
+            closeModal();
+          };
+
+          row.append(sendBtn, clearBtn);
+          container.appendChild(row);
+        } else if (activeTab === "debate") {
+          const p = document.createElement("p");
+          p.textContent = "윤리 토론 주제를 출제하면 학생들 화면에 투표창이 열리고 찬반 비율과 근거가 실시간으로 집계됩니다.";
+          container.appendChild(p);
+
+          const presetSel = document.createElement("select");
+          presetSel.className = "modal-select";
+          presetSel.add(new Option("-- 2022 개정 윤리 대표 토론 주제 불러오기 --", ""));
+          DEBATE_PRESETS.forEach((pr, i) => presetSel.add(new Option(pr.label, String(i))));
+          container.appendChild(presetSel);
+
+          const qLabel = document.createElement("label");
+          qLabel.className = "field-label";
+          qLabel.textContent = "토론 질문";
+          const qInput = document.createElement("input");
+          qInput.className = "modal-input";
+          qInput.placeholder = "예: AI 창작물에도 저작권을 인정해야 할까?";
+
+          const aLabel = document.createElement("label");
+          aLabel.className = "field-label";
+          aLabel.textContent = "선택지 A (찬성/관점 1)";
+          const aInput = document.createElement("input");
+          aInput.className = "modal-input";
+          aInput.placeholder = "예: 인정해야 한다 (공리주의적 효용)";
+
+          const bLabel = document.createElement("label");
+          bLabel.className = "field-label";
+          bLabel.textContent = "선택지 B (반대/관점 2)";
+          const bInput = document.createElement("input");
+          bInput.className = "modal-input";
+          bInput.placeholder = "예: 인정해선 안 된다 (인간 고유성 존중)";
+
+          if (activeDebate) {
+            qInput.value = activeDebate.question;
+            aInput.value = activeDebate.optionA;
+            bInput.value = activeDebate.optionB;
+          }
+
+          presetSel.onchange = () => {
+            if (presetSel.value === "") return;
+            const item = DEBATE_PRESETS[Number(presetSel.value)];
+            qInput.value = item.question;
+            aInput.value = item.optionA;
+            bInput.value = item.optionB;
+          };
+
+          container.append(qLabel, qInput, aLabel, aInput, bLabel, bInput);
+
+          const row = document.createElement("div");
+          row.className = "btn-row";
+
+          const startBtn = document.createElement("button");
+          startBtn.type = "button";
+          startBtn.className = "primary-action-btn purple";
+          startBtn.textContent = "🔥 토론 출제 (전체 시작)";
+          startBtn.onclick = async () => {
+            const question = qInput.value.trim();
+            const optionA = aInput.value.trim();
+            const optionB = bInput.value.trim();
+            if (!question || !optionA || !optionB) {
+              alert("토론 질문과 선택지 A, B를 모두 입력해 주세요.");
+              return;
+            }
+            startBtn.disabled = true;
+            const debateId = `deb_${Date.now()}`;
+            await addDoc(collection(db, "steles"), {
+              kind: "gm_debate",
+              active: true,
+              debateId,
+              question,
+              optionA,
+              optionB,
+              author: myState.nickname,
+              createdAt: serverTimestamp()
+            });
+            showToast("🔥 실시간 윤리 토론이 출제되었습니다!");
+            closeModal();
+          };
+
+          const endBtn = document.createElement("button");
+          endBtn.type = "button";
+          endBtn.className = "primary-action-btn danger";
+          endBtn.textContent = "토론 종료";
+          endBtn.onclick = async () => {
+            endBtn.disabled = true;
+            await addDoc(collection(db, "steles"), {
+              kind: "gm_debate",
+              active: false,
+              debateId: "",
+              question: "",
+              optionA: "",
+              optionB: "",
+              author: myState.nickname,
+              createdAt: serverTimestamp()
+            });
+            showToast("진행 중인 토론을 종료했습니다.");
+            closeModal();
+          };
+
+          row.append(startBtn, endBtn);
+          container.appendChild(row);
+
+          // 현재 제출된 학생 의견 실시간 목록
+          if (activeDebate) {
+            const feed = document.createElement("div");
+            feed.className = "opinion-feed";
+            const items = [];
+            debateVotesMap.forEach((v) => {
+              if (v.debateId === activeDebate.debateId) items.push(v);
+            });
+            if (items.length === 0) {
+              feed.innerHTML = `<div style="color:#94a3b8;">아직 제출된 학생 의견이 없습니다.</div>`;
+            } else {
+              items.forEach((it) => {
+                const rowDiv = document.createElement("div");
+                rowDiv.className = "opinion-item";
+                rowDiv.innerHTML = `<strong style="color:${it.choice === "A" ? "#93c5fd" : "#fca5a5"};">[${it.choice} · ${it.nickname}]</strong> ${it.reason || "(근거 미입력)"}`;
+                feed.appendChild(rowDiv);
+              });
+            }
+            container.appendChild(feed);
+          }
+        } else if (activeTab === "summon") {
+          const p = document.createElement("p");
+          p.textContent = "광장 외곽에 흩어진 모든 학생의 아바타를 중앙 진리의 성화대 주변으로 즉시 소집합니다.";
+          container.appendChild(p);
+
+          const summonBtn = document.createElement("button");
+          summonBtn.type = "button";
+          summonBtn.className = "primary-action-btn purple";
+          summonBtn.textContent = "🔔 지금 중앙 성화대로 전체 학생 소집하기";
+          summonBtn.onclick = async () => {
+            summonBtn.disabled = true;
+            myState.x = 0;
+            myState.z = 2.5;
+            if (myAvatar) myAvatar.position.set(0, 0, 2.5);
+            await addDoc(collection(db, "steles"), {
+              kind: "gm_summon",
+              author: myState.nickname,
+              createdAt: serverTimestamp()
+            });
+            showToast("🔔 모든 학생을 중앙 성화대로 소집했습니다!");
+            closeModal();
+          };
+          container.appendChild(summonBtn);
+        }
+      });
+    }
+
+    // 학생(및 GM) 실시간 토론 참여 & 결과 확인 모달
+    document.getElementById("openDebateParticipateBtn").addEventListener("click", () => {
+      if (!activeDebate) return;
+      openModal("🔥 실시간 윤리 토론 참여 및 현황", (container) => {
+        const qP = document.createElement("p");
+        qP.style.fontWeight = "700";
+        qP.style.color = "#fde68a";
+        qP.textContent = activeDebate.question;
+        container.appendChild(qP);
+
+        let selectedChoice = null;
+        const myPrevVote = debateVotesMap.get(`${activeDebate.debateId}_${myState.uid}`);
+        if (myPrevVote) selectedChoice = myPrevVote.choice;
+
+        const btnA = document.createElement("button");
+        btnA.type = "button";
+        btnA.className = `choice-btn ${selectedChoice === "A" ? "selected" : ""}`;
+        btnA.innerHTML = `<span class="choice-tag">선택지 A</span><div>${activeDebate.optionA}</div>`;
+
+        const btnB = document.createElement("button");
+        btnB.type = "button";
+        btnB.className = `choice-btn ${selectedChoice === "B" ? "selected" : ""}`;
+        btnB.innerHTML = `<span class="choice-tag" style="background:rgba(239,68,68,0.2); color:#fca5a5;">선택지 B</span><div>${activeDebate.optionB}</div>`;
+
+        btnA.onclick = () => {
+          selectedChoice = "A";
+          btnA.classList.add("selected");
+          btnB.classList.remove("selected");
+        };
+        btnB.onclick = () => {
+          selectedChoice = "B";
+          btnB.classList.add("selected");
+          btnA.classList.remove("selected");
+        };
+
+        const list = document.createElement("div");
+        list.className = "choice-list";
+        list.style.marginBottom = "12px";
+        list.append(btnA, btnB);
+        container.appendChild(list);
+
+        const reasonInput = document.createElement("input");
+        reasonInput.className = "modal-input";
+        reasonInput.maxLength = 100;
+        reasonInput.placeholder = "내 선택의 윤리적 근거를 한 줄로 적어 주세요 (예: 인간의 존엄성이 우선이므로...)";
+        if (myPrevVote && myPrevVote.reason) reasonInput.value = myPrevVote.reason;
+        container.appendChild(reasonInput);
+
+        const submitBtn = document.createElement("button");
+        submitBtn.type = "button";
+        submitBtn.className = "primary-action-btn purple";
+        submitBtn.textContent = myPrevVote ? "의견 수정 제출하기" : "토론 의견 제출하기";
+        submitBtn.onclick = async () => {
+          if (!selectedChoice) {
+            alert("먼저 선택지 A 또는 B를 선택해 주세요.");
+            return;
+          }
+          submitBtn.disabled = true;
+          await addDoc(collection(db, "steles"), {
+            kind: "gm_vote",
+            debateId: activeDebate.debateId,
+            uid: myState.uid,
+            nickname: myState.nickname,
+            choice: selectedChoice,
+            reason: reasonInput.value.trim(),
+            createdAt: serverTimestamp()
+          });
+          showToast("✅ 토론 의견이 실시간 집계에 반영되었습니다!");
+          closeModal();
+        };
+        container.appendChild(submitBtn);
+
+        // 친구들의 실시간 근거 피드
+        const feed = document.createElement("div");
+        feed.className = "opinion-feed";
+        const items = [];
+        debateVotesMap.forEach((v) => {
+          if (v.debateId === activeDebate.debateId) items.push(v);
+        });
+        if (items.length === 0) {
+          feed.innerHTML = `<div style="color:#94a3b8;">첫 번째로 의견을 제출해 보세요!</div>`;
+        } else {
+          items.forEach((it) => {
+            const rowDiv = document.createElement("div");
+            rowDiv.className = "opinion-item";
+            rowDiv.innerHTML = `<strong style="color:${it.choice === "A" ? "#93c5fd" : "#fca5a5"};">[${it.choice} · ${it.nickname}]</strong> ${it.reason || "(선택 완료)"}`;
+            feed.appendChild(rowDiv);
+          });
+        }
+        container.appendChild(feed);
+      });
+    });
+
+    // =========================================================================
+    // 사상가 딜레마 / 사유의 비석 / 사상 클래스 모달
+    // =========================================================================
     function openPhilosopherModal(npc) {
       openModal(`${npc.name} (${npc.title})`, (container) => {
         const intro = document.createElement("p");
@@ -1286,6 +1970,7 @@
           submitBtn.textContent = "비석 조각 중...";
 
           const steleData = {
+            kind: "stele",
             uid: myState.uid,
             author: myState.nickname,
             topic: topicSel.value,
@@ -1371,7 +2056,7 @@
     });
 
     // =========================================================================
-    // 이동 & 카메라 조작 (PC 키보드/마우스 + 모바일 조이스틱/터치)
+    // 이동 & 카메라 조작
     // =========================================================================
     const keys = {};
     let camYaw = 0;
@@ -1409,7 +2094,6 @@
       camDist = Math.max(5.5, Math.min(22, camDist + e.deltaY * 0.008));
     }, { passive: true });
 
-    // 모바일 카메라 터치 회전
     let camTouchId = null;
     canvas.addEventListener("touchstart", (e) => {
       if (e.changedTouches.length > 0 && camTouchId === null) {
@@ -1435,7 +2119,6 @@
       }
     });
 
-    // 모바일 가상 조이스틱
     let joyVecX = 0;
     let joyVecZ = 0;
     const joyZone = document.getElementById("joystickZone");
@@ -1505,7 +2188,6 @@
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      // 성화대 회전
       flameOrb.rotation.y += dt * 1.8;
       flameOrb.position.y = 2.1 + Math.sin(now * 0.004) * 0.12;
 
@@ -1537,7 +2219,6 @@
           myState.x += moveX * speed * dt;
           myState.z += moveZ * speed * dt;
 
-          // 아고라 광장 외곽 경계 제한 (반지름 24m)
           const distFromCenter = Math.hypot(myState.x, myState.z);
           if (distFromCenter > 24) {
             myState.x = (myState.x / distFromCenter) * 24;
@@ -1565,14 +2246,12 @@
           myAvatar.position.y = 0;
         }
 
-        // 카메라 부드러운 추적
         const targetCamX = myState.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
         const targetCamY = 1.6 + Math.sin(camPitch) * camDist;
         const targetCamZ = myState.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
         camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 0.14);
         camera.lookAt(myState.x, 1.4, myState.z);
 
-        // 가장 가까운 NPC 또는 사유의 비석 탐색
         let closest = null;
         let minDist = 3.3;
         for (const npc of PHILOSOPHERS) {
@@ -1602,7 +2281,6 @@
         }
       }
 
-      // 다른 학생 아바타 부드러운 보간 이동
       remotePlayers.forEach((rp) => {
         rp.mesh.position.x += (rp.targetX - rp.mesh.position.x) * 0.18;
         rp.mesh.position.z += (rp.targetZ - rp.mesh.position.z) * 0.18;
@@ -1641,7 +2319,6 @@
           myState.spectrum = d.spectrum ?? 50;
           myState.steleCount = d.steleCount || 0;
         } else {
-          // 교사(관리자) 테스트 입장용 기본 프로필
           isTeacherGM = true;
           myState.nickname = "윤리교사(GM)";
           myState.job = "아고라 수호자";
@@ -1651,16 +2328,20 @@
         console.warn("프로필 로드 경고:", err);
       }
 
+      if (isTeacherGM) {
+        document.getElementById("openGmModalBtn").style.display = "inline-block";
+      }
+
       updateHudUI();
       myAvatar = createAvatarMesh(myState.nickname, `${myState.job} · Lv.${myState.level}`, isTeacherGM ? 0xf59e0b : 0x3b82f6, false);
       myAvatar.position.set(myState.x, 0, myState.z);
       scene.add(myAvatar);
 
-      await loadRecentSteles();
+      startRealtimeAgoraListener();
       await connectWorldSocket();
 
       document.getElementById("loadingOverlay").style.display = "none";
-      appendChat("시스템", "네 기둥의 윤리 사상가에게 다가가 딜레마를 탐구하고, 광장에 사유의 비석을 세워 보세요!", true);
+      appendChat("시스템", "네 기둥의 윤리 사상가에게 다가가 딜레마를 탐구하고, 광장에 사유의 비석을 세워 보세요!", "sys");
       requestAnimationFrame(animate);
     });
   </script>
