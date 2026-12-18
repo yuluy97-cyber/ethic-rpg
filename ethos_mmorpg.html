@@ -2265,22 +2265,6 @@
       return Math.max(0.8, bestT - 0.35);
     }
 
-      for (let cx = cMinX; cx <= cMaxX; cx++) {
-        for (let cz = cMinZ; cz <= cMaxZ; cz++) {
-          const bucket = spatialCollider.wallGrid.get(getCellKey(cx, cz));
-          if (!bucket) continue;
-          for (let i = 0; i < bucket.length; i++) {
-            if (hitWallTri(bucket[i])) return true;
-          }
-        }
-      }
-      const gWalls = spatialCollider.globalWallTris;
-      for (let i = 0; i < gWalls.length; i++) {
-        if (hitWallTri(gWalls[i])) return true;
-      }
-      return false;
-    }
-
     // =========================================================================
     // GLTFLoader + DRACOLoader 및 대륙 자동 보정 로더
     // =========================================================================
@@ -2406,7 +2390,7 @@
           if (autoPlacedBuildings.length > 0) {
             autoPlacedBuildings.forEach((entry) => {
               entry.obj.position.y = sampleSurfaceAt(entry.x, entry.z, SKY_PROBE_Y).y;
-              walkableMeshes.push(entry.obj);
+              if (!walkableMeshes.includes(entry.obj)) walkableMeshes.push(entry.obj);
             });
             rebuildSpatialCollider();
           }
@@ -2474,66 +2458,6 @@
         if (st.mesh) st.mesh.position.y = st.y;
       });
       myState.y = getSurfaceHeightAt(myState.x, myState.z, SKY_PROBE_Y);
-      if (myAvatar) myAvatar.position.y = myState.y;
-    },
-        undefined,
-        (err) => {
-          console.warn("커스텀 대륙 로드 대기/실패 (기본 지형 유지):", err);
-        }
-      );
-    }
-
-    if (gltfLoader && Array.isArray(ASSET_MANIFEST.buildings)) {
-      ASSET_MANIFEST.buildings.forEach((b) => {
-        if (!b.url) return;
-        gltfLoader.load(b.url, (gltf) => {
-          const obj = gltf.scene;
-          obj.scale.setScalar(b.scale || 1.0);
-          const bx = b.x || 0;
-          const bz = b.z || 0;
-          const hasFixedY = typeof b.y === "number";
-          const by = hasFixedY ? b.y : getSurfaceHeightAt(bx, bz, 180);
-          obj.position.set(bx, by, bz);
-          obj.rotation.y = b.rotY || 0;
-          obj.traverse((c) => {
-            if (c.isMesh) {
-              c.castShadow = true;
-              c.receiveShadow = true;
-            }
-          });
-          scene.add(obj);
-          walkableMeshes.push(obj);
-          if (!hasFixedY) autoPlacedBuildings.push({ obj, x: bx, z: bz });
-          rebuildSpatialCollider();
-          realignAllEntitiesToSurface();
-        });
-      });
-    }
-
-    function realignAllEntitiesToSurface() {
-      lastGroundCache.valid = false;
-      PHILOSOPHERS.forEach((npc) => {
-        npc.y = getSurfaceHeightAt(npc.x, npc.z, 180);
-        if (npc.mesh) npc.mesh.position.y = npc.y;
-      });
-      WISDOM_CHESTS.forEach((ch) => {
-        ch.y = getSurfaceHeightAt(ch.x, ch.z, 180);
-        if (ch.mesh) ch.mesh.position.y = ch.y;
-      });
-      // 대륙 확장 배율(WORLD_SCALE_MULT)에 맞춰 NPC·상자 위치를 동일 구역에 비례 배치
-    PHILOSOPHERS.forEach((npc) => {
-      npc.x = Number((npc.x * WORLD_SCALE_MULT).toFixed(1));
-      npc.z = Number((npc.z * WORLD_SCALE_MULT).toFixed(1));
-    });
-    WISDOM_CHESTS.forEach((ch) => {
-      ch.x = Number((ch.x * WORLD_SCALE_MULT).toFixed(1));
-      ch.z = Number((ch.z * WORLD_SCALE_MULT).toFixed(1));
-    });
-      stelesList.forEach((st) => {
-        st.y = getSurfaceHeightAt(st.x, st.z, 180);
-        if (st.mesh) st.mesh.position.y = st.y;
-      });
-      myState.y = getSurfaceHeightAt(myState.x, myState.z, 180);
       if (myAvatar) myAvatar.position.y = myState.y;
     }
 
@@ -2831,7 +2755,7 @@
     let myAvatar = null;
 
     PHILOSOPHERS.forEach((npc) => {
-      const ny = getSurfaceHeightAt(npc.x, npc.z, 180);
+      const ny = getSurfaceHeightAt(npc.x, npc.z, SKY_PROBE_Y);
       const glbPath = ASSET_MANIFEST.npcs[npc.id] || "";
       const mesh = createCharacterEntity(npc.name, npc.title, glbPath, npc.color, true, ASSET_MANIFEST.npcHeight);
       mesh.position.set(npc.x, ny, npc.z);
@@ -2842,7 +2766,7 @@
     });
 
     WISDOM_CHESTS.forEach((ch) => {
-      const cy = getSurfaceHeightAt(ch.x, ch.z, 180);
+      const cy = getSurfaceHeightAt(ch.x, ch.z, SKY_PROBE_Y);
       ch.y = cy;
       const group = new THREE.Group();
       group.userData.disposed = false;
@@ -2904,11 +2828,11 @@
       label.scale.set(2.6, 0.72, 1);
       group.add(label);
 
-      const sx = clamp(finiteOr(steleData.x, 0), -135, 135);
-      const sz = clamp(finiteOr(steleData.z, 0), -135, 135);
+      const sx = clamp(finiteOr(steleData.x, 0), -STELE_CLAMP_LIMIT, STELE_CLAMP_LIMIT);
+      const sz = clamp(finiteOr(steleData.z, 0), -STELE_CLAMP_LIMIT, STELE_CLAMP_LIMIT);
       const sy = typeof steleData.y === "number" && Number.isFinite(steleData.y)
-        ? clamp(steleData.y, -50, 200)
-        : getSurfaceHeightAt(sx, sz, 180);
+        ? clamp(steleData.y, -50, SKY_PROBE_Y)
+        : getSurfaceHeightAt(sx, sz, SKY_PROBE_Y);
       group.position.set(sx, sy, sz);
       group.lookAt(0, sy, 0);
       scene.add(group);
@@ -2964,13 +2888,12 @@
       const angle = Math.random() * Math.PI * 2;
       myState.x = isTeacherGM ? 0 : Number((Math.cos(angle) * 4.2).toFixed(2));
       myState.z = isTeacherGM ? 3.2 : Number((Math.sin(angle) * 4.2).toFixed(2));
-      myState.y = getSurfaceHeightAt(myState.x, myState.z, 180);
+      myState.y = getSurfaceHeightAt(myState.x, myState.z, SKY_PROBE_Y);
       myState.velY = 0;
       myState.onGround = true;
       myState.isGliding = false;
       myState.isSwimming = false;
       myState.rotY = Math.atan2(-myState.x, -myState.z);
-      lastGroundCache.valid = false;
       if (myAvatar) {
         myAvatar.position.set(myState.x, myState.y, myState.z);
         myAvatar.rotation.y = myState.rotY;
@@ -3090,11 +3013,11 @@
 
     function upsertRemotePlayer(p) {
       if (!p || typeof p.uid !== "string" || !p.uid || p.uid === myState.uid) return;
-      const safeX = clamp(finiteOr(p.x, 0), -140, 140);
-      const safeZ = clamp(finiteOr(p.z, 4), -140, 140);
+      const safeX = clamp(finiteOr(p.x, 0), -WORLD_CLAMP_LIMIT, WORLD_CLAMP_LIMIT);
+      const safeZ = clamp(finiteOr(p.z, 4), -WORLD_CLAMP_LIMIT, WORLD_CLAMP_LIMIT);
       const py = typeof p.y === "number" && Number.isFinite(p.y)
-        ? clamp(p.y, -50, 220)
-        : getSurfaceHeightAt(safeX, safeZ, 180);
+        ? clamp(p.y, -50, SKY_PROBE_Y)
+        : getSurfaceHeightAt(safeX, safeZ, SKY_PROBE_Y);
       const safeRotY = finiteOr(p.rotY, 0);
       const safeNick = sanitizeText(p.nickname || "탐험가", 30);
       const safeJob = sanitizeText(p.job || "의무론", 20);
@@ -3837,8 +3760,9 @@
           if (text.length < 5) { showToast("성찰 내용을 5자 이상 적어 주세요.", "warn"); return; }
           submitBtn.disabled = true;
 
-          const sx = Number(clamp(myState.x + Math.sin(myState.rotY) * 1.4, -130, 130).toFixed(2));
-          const sz = Number(clamp(myState.z + Math.cos(myState.rotY) * 1.4, -130, 130).toFixed(2));
+          const steleWriteLimit = STELE_CLAMP_LIMIT - 5;
+          const sx = Number(clamp(myState.x + Math.sin(myState.rotY) * 1.4, -steleWriteLimit, steleWriteLimit).toFixed(2));
+          const sz = Number(clamp(myState.z + Math.cos(myState.rotY) * 1.4, -steleWriteLimit, steleWriteLimit).toFixed(2));
           const sy = Number(getSurfaceHeightAt(sx, sz, myState.y + 1.5).toFixed(2));
 
           const steleData = {
@@ -4014,11 +3938,18 @@
         const coordText = `x: ${Number(myState.x.toFixed(1))}, z: ${Number(myState.z.toFixed(1))}`;
         if (navigator.clipboard) navigator.clipboard.writeText(coordText).catch(() => {});
         showToast(`📍 현재 부지 좌표 복사됨 → ${coordText}`);
-      } else if (e.code === "BracketLeft" || e.code === "BracketRight") {
+      } } else if (e.code === "BracketLeft" || e.code === "BracketRight") {
         const step = e.code === "BracketRight" ? 0.05 : -0.05;
         ASSET_MANIFEST.oceanSeaLevel = Number((ASSET_MANIFEST.oceanSeaLevel + step).toFixed(2));
         oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
+        terrainShaderUniforms.uSeaLevel.value = ASSET_MANIFEST.oceanSeaLevel;
         showToast(`🌊 현재 수면 높이(oceanSeaLevel): ${ASSET_MANIFEST.oceanSeaLevel}`);
+      } else if (e.code === "KeyV") {
+        TERRAIN_BLEND_CONFIG.debugZones = !TERRAIN_BLEND_CONFIG.debugZones;
+        terrainShaderUniforms.uDebugZones.value = TERRAIN_BLEND_CONFIG.debugZones ? 1.0 : 0.0;
+        showToast(TERRAIN_BLEND_CONFIG.debugZones
+          ? "🧪 바이옴 디버그 ON (초록=풀, 회색=바위, 노랑=모래, 빨강=용암, 분홍=대리석, 파랑=물)"
+          : "🧪 바이옴 디버그 OFF");
       }
     });
     window.addEventListener("keyup", (e) => { keys[e.code] = false; });
@@ -4117,7 +4048,7 @@
       if (!mmCtx) return;
       const w = 132;
       const half = w / 2;
-      const scale = 0.48;
+      const scale = 0.48 / WORLD_SCALE_MULT;
       mmCtx.clearRect(0, 0, w, w);
 
       mmCtx.save();
@@ -4187,6 +4118,7 @@
         animatedMixers[i].update(dt);
       }
       oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel + Math.sin(now * 0.0018) * 0.05;
+      terrainShaderUniforms.uTime.value = now * 0.001;
 
       if (myAvatar) {
         let forward = 0;
@@ -4202,7 +4134,7 @@
         }
 
         const moving = Math.hypot(forward, right) > 0.05 && !modalBackdrop.classList.contains("open");
-        const groundY = getCachedGroundY(myState.x, myState.z, myState.y);
+        const groundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
         const seaY = ASSET_MANIFEST.oceanSeaLevel;
         const charH = ASSET_MANIFEST.playerHeight;
         const deepWaterY = seaY - 0.18;
@@ -4561,7 +4493,7 @@
         false,
         ASSET_MANIFEST.playerHeight
       );
-      myState.y = getSurfaceHeightAt(myState.x, myState.z, 180);
+      myState.y = getSurfaceHeightAt(myState.x, myState.z, SKY_PROBE_Y);
       myAvatar.position.set(myState.x, myState.y, myState.z);
       scene.add(myAvatar);
 
