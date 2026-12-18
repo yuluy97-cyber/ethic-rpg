@@ -838,21 +838,33 @@
 
     const TERRAIN_BLEND_CONFIG = {
       tileScale: {
-        grass: 0.14,
-        rock: 0.11,
-        sand: 0.16,
-        lava: 0.13,
-        marble: 0.18,
-        water: 0.08
+        grass: 0.048,
+        rock: 0.036,
+        sand: 0.055,
+        lava: 0.042,
+        marble: 0.075,
+        water: 0.030
       },
+      // 중앙 대리석 광장
       plazaCenter: [0, 0],
-      plazaRadius: 19.0 * WORLD_SCALE_MULT,
-      volcanoCenter: [-68 * WORLD_SCALE_MULT, -68 * WORLD_SCALE_MULT],
-      volcanoRadius: 52.0 * WORLD_SCALE_MULT,
-      origTintMix: 0.28,
-      shoreBandStart: 0.9,
-      shoreBandEnd: 5.0,
-      debugZones: false // V 키로 실시간 바이옴 영역 토글
+      plazaRadius: 15.0 * WORLD_SCALE_MULT,
+
+      // 컨셉 일러스트 4방위 바이옴 존 (실제 world_map.glb 위치에 맞춰 [C] 키로 미세 조정)
+      purpleCenter:  [-98 * WORLD_SCALE_MULT, -92 * WORLD_SCALE_MULT], // 북서: 보라 수정 산맥
+      purpleRadius:   46 * WORLD_SCALE_MULT,
+      volcanoCenter: [-44 * WORLD_SCALE_MULT, -96 * WORLD_SCALE_MULT], // 북-북서: 화산 & 용암 강
+      volcanoRadius:  44 * WORLD_SCALE_MULT,
+      tealCenter:    [ 38 * WORLD_SCALE_MULT, -94 * WORLD_SCALE_MULT], // 북동: 비취·안개 봉우리
+      tealRadius:     54 * WORLD_SCALE_MULT,
+      goldCenter:    [ 98 * WORLD_SCALE_MULT, -78 * WORLD_SCALE_MULT], // 우측 북동: 황금 봉우리
+      goldRadius:     44 * WORLD_SCALE_MULT,
+
+      origTintMix: 0.30,    // GLB 원본 색 반영 비중 (0.0=완전 일러스트 팔레트, 1.0=원본 유지)
+      shoreBandStart: 0.6,
+      shoreBandEnd: 4.8,
+      mistHeight: 16.0,     // 계곡 하단 흰 안개 최대 높이
+      mistStrength: 0.38,   // 원경 계곡 안개 강도
+      debugZones: false     // [V] 키로 바이옴 영역 색 구분 토글
     };
 
     const SOLID_COLLISION_CONFIG = {
@@ -1328,13 +1340,13 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 1.08;
 
     const MAX_ANISOTROPY = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const textureLoader = new THREE.TextureLoader();
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x7dd3fc, 0.00095);
+    scene.fog = new THREE.FogExp2(0x9bc4de, 0.00055);
 
     const camera = new THREE.PerspectiveCamera(
       56,
@@ -1378,15 +1390,22 @@
       ));
     }
 
+    // 1381~1467번 줄 전체 교체 (방위별 노을·보라·맑은 하늘 + 황금 태양광 + 수심 연동 바다 셰이더)
     const skyRadius = Math.max(900, ASSET_MANIFEST.worldMapTargetWidth * 1.6);
-    const skyGeo = new THREE.SphereGeometry(skyRadius, 32, 24);
+    const skyGeo = new THREE.SphereGeometry(skyRadius, 36, 24);
+    const skySunDir = new THREE.Vector3(0.55, 0.42, -0.72).normalize();
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        topColor: { value: new THREE.Color(0x0284c7) },
-        midColor: { value: new THREE.Color(0x38bdf8) },
-        horizonColor: { value: new THREE.Color(0xfef3c7) }
+        topColor:        { value: new THREE.Color(0x2d7cc4) },
+        midColor:        { value: new THREE.Color(0x8ec3e8) },
+        horizonColor:    { value: new THREE.Color(0xe7f0f5) },
+        volcanoSkyColor: { value: new THREE.Color(0xd96b43) },
+        purpleSkyColor:  { value: new THREE.Color(0x3b2f5c) },
+        uVolcanoDir:     { value: new THREE.Vector2(-0.42, -0.91).normalize() },
+        uPurpleDir:      { value: new THREE.Vector2(-0.74, -0.67).normalize() },
+        uSunDir:         { value: skySunDir }
       },
       vertexShader: `
         varying vec3 vWorldPos;
@@ -1397,31 +1416,42 @@
         }
       `,
       fragmentShader: `
-        uniform vec3 topColor;
-        uniform vec3 midColor;
-        uniform vec3 horizonColor;
+        uniform vec3 topColor, midColor, horizonColor, volcanoSkyColor, purpleSkyColor, uSunDir;
+        uniform vec2 uVolcanoDir, uPurpleDir;
         varying vec3 vWorldPos;
         void main() {
-          float h = normalize(vWorldPos).y;
-          vec3 col = mix(horizonColor, midColor, smoothstep(-0.04, 0.25, h));
-          col = mix(col, topColor, smoothstep(0.25, 0.80, h));
+          vec3 d = normalize(vWorldPos);
+          float h = d.y;
+          vec3 col = mix(horizonColor, midColor, smoothstep(-0.04, 0.22, h));
+          col = mix(col, topColor, smoothstep(0.22, 0.72, h));
+
+          vec2 hd = normalize(d.xz + vec2(0.0001));
+          float horizonBand = 1.0 - smoothstep(0.02, 0.48, h);
+          float volW = smoothstep(0.42, 0.94, dot(hd, uVolcanoDir)) * horizonBand;
+          float purW = smoothstep(0.45, 0.95, dot(hd, uPurpleDir)) * (1.0 - smoothstep(0.02, 0.58, h));
+          col = mix(col, volcanoSkyColor, volW * 0.55);
+          col = mix(col, purpleSkyColor, purW * 0.65);
+
+          float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
+          col += vec3(1.0, 0.93, 0.78) * pow(sunAmt, 12.0) * 0.22;
+          col += vec3(1.0, 0.98, 0.90) * smoothstep(0.996, 0.9995, sunAmt) * 0.85;
           gl_FragColor = vec4(col, 1.0);
         }
       `
     });
     scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x334155, 0.98);
+    const hemiLight = new THREE.HemisphereLight(0xaad5f5, 0x5c4938, 0.78);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
-    sunLight.position.set(48, 72, -42);
+    const sunLight = new THREE.DirectionalLight(0xfff0cc, 1.55);
+    sunLight.position.set(56, 68, -48);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 2048;
     sunLight.shadow.mapSize.height = 2048;
     sunLight.shadow.camera.near = 2;
     sunLight.shadow.camera.far = 260;
-    const dCam = 62; // 플레이어 주변만 정밀 추적해 그림자 해상도 확보
+    const dCam = 68;
     sunLight.shadow.camera.left = -dCam;
     sunLight.shadow.camera.right = dCam;
     sunLight.shadow.camera.top = dCam;
@@ -1431,41 +1461,155 @@
     scene.add(sunLight);
     scene.add(sunLight.target);
 
-    // 외곽 바다 (대륙 크기 3.6배 연동)
+    // WebGL1 안전 2×2 기본 하이트맵 (GLB 로드 전 경고 방지)
+    const dummyHeightBytes = new Uint8Array([0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255]);
+    const dummyHeightTex = new THREE.DataTexture(dummyHeightBytes, 2, 2, THREE.RGBAFormat);
+    dummyHeightTex.minFilter = THREE.LinearFilter;
+    dummyHeightTex.magFilter = THREE.LinearFilter;
+    dummyHeightTex.generateMipmaps = false;
+    dummyHeightTex.flipY = false;
+    dummyHeightTex.needsUpdate = true;
+
+    const oceanShaderUniforms = {
+      uTime:         { value: 0.0 },
+      uSeaLevel:     { value: ASSET_MANIFEST.oceanSeaLevel },
+      uHeightMap:    { value: dummyHeightTex },
+      uHasHeightMap: { value: 0.0 },
+      uWorldHalf:    { value: ASSET_MANIFEST.worldMapTargetWidth * 0.5 },
+      uHeightMin:    { value: -12.0 },
+      uHeightRange:  { value: 48.0 },
+      uWaterTex:     { value: null },
+      uReadyWater:   { value: 0.0 },
+      uShallowColor: { value: new THREE.Color(0x28b5c2) },
+      uMidColor:     { value: new THREE.Color(0x136a91) },
+      uDeepColor:    { value: new THREE.Color(0x0a3359) },
+      uFoamColor:    { value: new THREE.Color(0xeef8fc) },
+      uFogColor:     { value: scene.fog.color.clone() },
+      uFogDensity:   { value: scene.fog.density },
+      uSunDir:       { value: skySunDir }
+    };
+
     const oceanSize = Math.max(2000, ASSET_MANIFEST.worldMapTargetWidth * 3.6);
     const oceanMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(oceanSize, oceanSize),
-      new THREE.MeshStandardMaterial({
-        color: 0x0284c7,
-        roughness: 0.20,
-        metalness: 0.42,
+      new THREE.ShaderMaterial({
+        uniforms: oceanShaderUniforms,
         transparent: true,
-        opacity: 0.86
+        depthWrite: false,
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime, uSeaLevel, uHasHeightMap, uWorldHalf, uHeightMin, uHeightRange;
+          uniform float uReadyWater, uFogDensity;
+          uniform sampler2D uHeightMap, uWaterTex;
+          uniform vec3 uShallowColor, uMidColor, uDeepColor, uFoamColor, uFogColor, uSunDir;
+          varying vec3 vWorldPos;
+
+          float ow_hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+          }
+          float ow_noise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float a = ow_hash(i);
+            float b = ow_hash(i + vec2(1.0, 0.0));
+            float c = ow_hash(i + vec2(0.0, 1.0));
+            float d = ow_hash(i + vec2(1.0, 1.0));
+            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+          }
+          float ow_fbm(vec2 p) {
+            float v = ow_noise(p) * 0.5;
+            p = p * 2.03 + vec2(13.2, 7.4);
+            v += ow_noise(p) * 0.25;
+            p = p * 2.09 + vec2(5.1, 19.3);
+            v += ow_noise(p) * 0.125;
+            return v / 0.875;
+          }
+
+          void main() {
+            vec2 uv1 = vWorldPos.xz * 0.022 + vec2(uTime * 0.025, uTime * 0.015);
+            vec2 uv2 = vWorldPos.xz * 0.036 + vec2(-uTime * 0.018, uTime * 0.024);
+            float w1 = ow_fbm(uv1 * 2.2);
+            float w2 = ow_fbm(uv2 * 2.5);
+            float wave = (w1 + w2) * 0.5;
+
+            float depth = 16.0;
+            if (uHasHeightMap > 0.5) {
+              vec2 hmUv = vWorldPos.xz / (uWorldHalf * 2.0) + 0.5;
+              if (hmUv.x >= 0.0 && hmUv.x <= 1.0 && hmUv.y >= 0.0 && hmUv.y <= 1.0) {
+                vec4 hm = texture2D(uHeightMap, hmUv);
+                float terrainY = uHeightMin + hm.r * uHeightRange;
+                depth = uSeaLevel - terrainY;
+              }
+            }
+
+            float shallowMix = 1.0 - smoothstep(0.6, 11.5, depth);
+            float midMix = 1.0 - smoothstep(6.0, 28.0, depth);
+            vec3 waterCol = mix(uDeepColor, uMidColor, midMix);
+            waterCol = mix(waterCol, uShallowColor, shallowMix);
+
+            // water_tile.png는 벌집 격자가 도드라지지 않도록 16%만 은은하게 혼합
+            if (uReadyWater > 0.5) {
+              vec3 wtA = texture2D(uWaterTex, uv1 * 0.85).rgb;
+              vec3 wtB = texture2D(uWaterTex, uv2 * 1.15).rgb;
+              float tileLum = dot(mix(wtA, wtB, 0.5), vec3(0.299, 0.587, 0.114));
+              waterCol *= (0.93 + 0.16 * tileLum);
+            }
+
+            // 해안선 흰 파도 거품 + 물결 하이라이트
+            float shoreBand = 1.0 - smoothstep(-0.3, 1.55, depth);
+            float surfRipple = sin(depth * 5.2 - uTime * 2.2 + wave * 6.0) * 0.5 + 0.5;
+            float foamEdge = clamp(
+              shoreBand * (0.45 + 0.55 * surfRipple) * smoothstep(0.25, 0.75, wave + shoreBand * 0.45)
+              + (1.0 - smoothstep(-0.15, 0.45, depth)) * 0.65,
+              0.0, 1.0
+            );
+            float crestFoam = smoothstep(0.73, 0.88, wave) * (0.28 + 0.25 * midMix);
+
+            // 햇빛 반짝임
+            vec3 viewDir = normalize(cameraPosition - vWorldPos);
+            vec3 nWave = normalize(vec3((w1 - 0.5) * 0.28, 1.0, (w2 - 0.5) * 0.28));
+            vec3 halfVec = normalize(normalize(uSunDir) + viewDir);
+            float spec = pow(max(dot(nWave, halfVec), 0.0001), 96.0) * 0.65;
+
+            vec3 col = mix(waterCol, uFoamColor, clamp(foamEdge + crestFoam, 0.0, 0.92));
+            col += vec3(1.0, 0.96, 0.86) * spec;
+
+            float fresnel = pow(1.0 - max(dot(viewDir, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
+            col = mix(col, vec3(0.58, 0.81, 0.93), fresnel * 0.22);
+
+            float dist = length(cameraPosition - vWorldPos);
+            float fogF = 1.0 - exp(-dist * dist * uFogDensity * uFogDensity);
+            col = mix(col, uFogColor, clamp(fogF, 0.0, 1.0));
+
+            float alpha = mix(0.95, 0.72, clamp(1.0 - smoothstep(-0.2, 2.2, depth), 0.0, 1.0));
+            alpha = max(alpha, foamEdge * 0.92);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `
       })
     );
     oceanMesh.rotation.x = -Math.PI / 2;
     oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
-    oceanMesh.receiveShadow = true;
     scene.add(oceanMesh);
 
-    const waterRepeat = Math.round(oceanSize / 21.5);
     const oceanWaterTex = textureLoader.load(
       ASSET_MANIFEST.textures.water,
       () => {
-        oceanMesh.material.color.setHex(0xffffff);
-        oceanMesh.material.emissive = new THREE.Color(0x0369a1);
-        oceanMesh.material.emissiveIntensity = 0.16;
-        oceanMesh.material.needsUpdate = true;
+        oceanShaderUniforms.uReadyWater.value = 1.0;
       },
       undefined,
-      () => console.warn("수면 타일 미발견 (기본 바다색 유지):", ASSET_MANIFEST.textures.water)
+      () => console.warn("수면 타일 미발견 (프로시저럴 바다로 실행):", ASSET_MANIFEST.textures.water)
     );
     oceanWaterTex.wrapS = oceanWaterTex.wrapT = THREE.RepeatWrapping;
-    oceanWaterTex.repeat.set(waterRepeat, waterRepeat);
     oceanWaterTex.anisotropy = MAX_ANISOTROPY;
-    oceanWaterTex.encoding = THREE.sRGBEncoding;
-    oceanMesh.material.map = oceanWaterTex;
-
+    oceanShaderUniforms.uWaterTex.value = oceanWaterTex;
     // 텍스처 선명화 및 진단 헬퍼
     function configureTextureQuality(tex, isColorMap) {
       if (!tex) return;
@@ -1501,30 +1645,38 @@
       console.info(`[텍스처 점검: ${label}] 메시 ${meshCount}개 / 텍스처 보유 ${texturedCount}개`);
     }
 
-    // 6종 타일 텍스처 트리플래너(Triplanar) 바이옴 셰이더
+    // 6종 타일 + 컨셉 일러스트 팔레트 재착색 트리플래너 셰이더
     const terrainShaderUniforms = {
-      uGrassTex: { value: null },  uReadyGrass: { value: 0.0 },
-      uRockTex: { value: null },   uReadyRock: { value: 0.0 },
-      uSandTex: { value: null },   uReadySand: { value: 0.0 },
-      uLavaTex: { value: null },   uReadyLava: { value: 0.0 },
+      uGrassTex:  { value: null }, uReadyGrass:  { value: 0.0 },
+      uRockTex:   { value: null }, uReadyRock:   { value: 0.0 },
+      uSandTex:   { value: null }, uReadySand:   { value: 0.0 },
+      uLavaTex:   { value: null }, uReadyLava:   { value: 0.0 },
       uMarbleTex: { value: null }, uReadyMarble: { value: 0.0 },
-      uWaterTex: { value: null },  uReadyWater: { value: 0.0 },
-      uTime: { value: 0.0 },
-      uSeaLevel: { value: ASSET_MANIFEST.oceanSeaLevel },
-      uScaleGrass: { value: TERRAIN_BLEND_CONFIG.tileScale.grass },
-      uScaleRock: { value: TERRAIN_BLEND_CONFIG.tileScale.rock },
-      uScaleSand: { value: TERRAIN_BLEND_CONFIG.tileScale.sand },
-      uScaleLava: { value: TERRAIN_BLEND_CONFIG.tileScale.lava },
+      uWaterTex:  { value: null }, uReadyWater:  { value: 0.0 },
+      uTime:      { value: 0.0 },
+      uSeaLevel:  { value: ASSET_MANIFEST.oceanSeaLevel },
+      uScaleGrass:  { value: TERRAIN_BLEND_CONFIG.tileScale.grass },
+      uScaleRock:   { value: TERRAIN_BLEND_CONFIG.tileScale.rock },
+      uScaleSand:   { value: TERRAIN_BLEND_CONFIG.tileScale.sand },
+      uScaleLava:   { value: TERRAIN_BLEND_CONFIG.tileScale.lava },
       uScaleMarble: { value: TERRAIN_BLEND_CONFIG.tileScale.marble },
-      uScaleWater: { value: TERRAIN_BLEND_CONFIG.tileScale.water },
-      uPlazaCenter: { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.plazaCenter[0], TERRAIN_BLEND_CONFIG.plazaCenter[1]) },
-      uPlazaRadius: { value: TERRAIN_BLEND_CONFIG.plazaRadius },
+      uScaleWater:  { value: TERRAIN_BLEND_CONFIG.tileScale.water },
+      uPlazaCenter:   { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.plazaCenter[0], TERRAIN_BLEND_CONFIG.plazaCenter[1]) },
+      uPlazaRadius:   { value: TERRAIN_BLEND_CONFIG.plazaRadius },
+      uPurpleCenter:  { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.purpleCenter[0], TERRAIN_BLEND_CONFIG.purpleCenter[1]) },
+      uPurpleRadius:  { value: TERRAIN_BLEND_CONFIG.purpleRadius },
       uVolcanoCenter: { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.volcanoCenter[0], TERRAIN_BLEND_CONFIG.volcanoCenter[1]) },
       uVolcanoRadius: { value: TERRAIN_BLEND_CONFIG.volcanoRadius },
-      uOrigTintMix: { value: TERRAIN_BLEND_CONFIG.origTintMix },
-      uShoreStart: { value: TERRAIN_BLEND_CONFIG.shoreBandStart },
-      uShoreEnd: { value: TERRAIN_BLEND_CONFIG.shoreBandEnd },
-      uDebugZones: { value: TERRAIN_BLEND_CONFIG.debugZones ? 1.0 : 0.0 }
+      uTealCenter:    { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.tealCenter[0], TERRAIN_BLEND_CONFIG.tealCenter[1]) },
+      uTealRadius:    { value: TERRAIN_BLEND_CONFIG.tealRadius },
+      uGoldCenter:    { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.goldCenter[0], TERRAIN_BLEND_CONFIG.goldCenter[1]) },
+      uGoldRadius:    { value: TERRAIN_BLEND_CONFIG.goldRadius },
+      uOrigTintMix:   { value: TERRAIN_BLEND_CONFIG.origTintMix },
+      uShoreStart:    { value: TERRAIN_BLEND_CONFIG.shoreBandStart },
+      uShoreEnd:      { value: TERRAIN_BLEND_CONFIG.shoreBandEnd },
+      uMistHeight:    { value: TERRAIN_BLEND_CONFIG.mistHeight },
+      uMistStrength:  { value: TERRAIN_BLEND_CONFIG.mistStrength },
+      uDebugZones:    { value: TERRAIN_BLEND_CONFIG.debugZones ? 1.0 : 0.0 }
     };
 
     function registerTile(url, texKey, readyKey) {
@@ -1535,13 +1687,10 @@
           console.info(`[타일 로드 완료] ${url}`);
         },
         undefined,
-        () => {
-          console.warn(`[타일 로드 실패] ${url}`);
-        }
+        () => console.warn(`[타일 로드 실패] ${url}`)
       );
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       tex.anisotropy = MAX_ANISOTROPY;
-      // 셰이더에서 수동 감마 보정(pow 2.2)하므로 LinearEncoding 유지
       terrainShaderUniforms[texKey].value = tex;
     }
 
@@ -1565,7 +1714,7 @@
       });
       if (mat.map) configureTextureQuality(mat.map, true);
       if (mat.normalMap) configureTextureQuality(mat.normalMap, false);
-      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-triplanar-vc-v3" : "ethos-triplanar-v3");
+      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-concept-triplanar-vc-v4" : "ethos-concept-triplanar-v4");
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, terrainShaderUniforms);
@@ -1601,12 +1750,11 @@
              uniform sampler2D uLavaTex;   uniform float uReadyLava;
              uniform sampler2D uMarbleTex; uniform float uReadyMarble;
              uniform sampler2D uWaterTex;  uniform float uReadyWater;
-             uniform float uTime;
-             uniform float uSeaLevel;
+             uniform float uTime, uSeaLevel;
              uniform float uScaleGrass, uScaleRock, uScaleSand, uScaleLava, uScaleMarble, uScaleWater;
-             uniform vec2 uPlazaCenter, uVolcanoCenter;
-             uniform float uPlazaRadius, uVolcanoRadius;
-             uniform float uOrigTintMix, uShoreStart, uShoreEnd, uDebugZones;
+             uniform vec2 uPlazaCenter, uPurpleCenter, uVolcanoCenter, uTealCenter, uGoldCenter;
+             uniform float uPlazaRadius, uPurpleRadius, uVolcanoRadius, uTealRadius, uGoldRadius;
+             uniform float uOrigTintMix, uShoreStart, uShoreEnd, uMistHeight, uMistStrength, uDebugZones;
 
              float tb_hash(vec2 p) {
                return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -1614,9 +1762,19 @@
              float tb_noise(vec2 p) {
                vec2 i = floor(p), f = fract(p);
                f = f * f * (3.0 - 2.0 * f);
-               float a = tb_hash(i), b = tb_hash(i + vec2(1.0, 0.0));
-               float c = tb_hash(i + vec2(0.0, 1.0)), d = tb_hash(i + vec2(1.0, 1.0));
+               float a = tb_hash(i);
+               float b = tb_hash(i + vec2(1.0, 0.0));
+               float c = tb_hash(i + vec2(0.0, 1.0));
+               float d = tb_hash(i + vec2(1.0, 1.0));
                return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+             }
+             float tb_fbm(vec2 p) {
+               float v = tb_noise(p) * 0.5;
+               p = p * 2.03 + vec2(17.1, 31.7);
+               v += tb_noise(p) * 0.25;
+               p = p * 2.07 + vec2(9.2, 13.4);
+               v += tb_noise(p) * 0.125;
+               return v / 0.875;
              }
              vec3 tb_triWeights(vec3 n) {
                vec3 a = abs(n);
@@ -1624,130 +1782,211 @@
                vec3 w = a2 * a2;
                return w / max(dot(w, vec3(1.0)), 0.0001);
              }
-             vec3 tb_sampleTri(sampler2D tex, vec3 p, vec3 w, float sc) {
+             vec3 tb_sampleRaw(sampler2D tex, vec3 p, vec3 w, float sc) {
                vec3 c = texture2D(tex, p.zy * sc).rgb * w.x
                       + texture2D(tex, p.xz * sc).rgb * w.y
                       + texture2D(tex, p.xy * sc).rgb * w.z;
-               return pow(max(c, vec3(0.0)), vec3(2.2));
+               return pow(max(c, vec3(0.0001)), vec3(2.2));
+             }
+             // 2스케일 + 37° 회전 블렌딩으로 벽돌/격자 반복감 제거
+             vec3 tb_sampleTri(sampler2D tex, vec3 p, vec3 w, float sc) {
+               vec3 pRot = vec3(
+                 0.7986 * p.x - 0.6018 * p.z,
+                 p.y + 13.7,
+                 0.6018 * p.x + 0.7986 * p.z
+               );
+               vec3 nearC = tb_sampleRaw(tex, p, w, sc);
+               vec3 farC  = tb_sampleRaw(tex, pRot, w, sc * 0.41);
+               float m = smoothstep(0.25, 0.75, tb_noise(p.xz * 0.032 + vec2(p.y * 0.025)));
+               return mix(nearC, farC, m);
+             }
+             // 타일 PNG의 밝기/질감만 뽑아 일러스트 팔레트 색조(darkCol~lightCol)로 재착색
+             vec3 tb_grade(vec3 texLin, float ready, float fallbackVal, vec3 darkCol, vec3 lightCol) {
+               float lum = (ready > 0.5)
+                 ? clamp(dot(pow(max(texLin, vec3(0.0001)), vec3(1.0 / 2.2)), vec3(0.299, 0.587, 0.114)), 0.0, 1.0)
+                 : fallbackVal;
+               // 과한 검은 윤곽선을 부드럽게 압축해 회색 블록 느낌 제거
+               float softDetail = mix(0.5, lum, 0.58);
+               return mix(darkCol, lightCol, smoothstep(0.18, 0.85, softDetail));
              }`
           )
           .replace(
             "#include <map_fragment>",
             `#include <map_fragment>
-             vec3 tb_origLinear = diffuseColor.rgb;
-             vec3 tb_orig = pow(max(tb_origLinear, vec3(0.0)), vec3(1.0 / 2.2));
+             vec3 tb_origLin = diffuseColor.rgb;
+             vec3 tb_orig = pow(max(tb_origLin, vec3(0.0001)), vec3(1.0 / 2.2));
              float tb_lum = dot(tb_orig, vec3(0.299, 0.587, 0.114));
-             float tb_cMax = max(tb_orig.r, max(tb_orig.g, tb_orig.b));
-             float tb_cMin = min(tb_orig.r, min(tb_orig.g, tb_orig.b));
-             float tb_sat = (tb_cMax > 0.001) ? (tb_cMax - tb_cMin) / tb_cMax : 0.0;
 
-             vec3 tb_n = normalize(vTriNorm);
+             vec3 tb_n = vTriNorm / max(length(vTriNorm), 0.0001);
              vec3 tb_tw = tb_triWeights(tb_n);
              float tb_flat = abs(tb_n.y);
              float tb_h = vTriPos.y - uSeaLevel;
+             float tb_macro = tb_fbm(vTriPos.xz * 0.015);
+             float tb_detailN = tb_fbm(vTriPos.xz * 0.068 + vec2(vTriPos.y * 0.04));
 
-             float tb_waterFlat = smoothstep(0.025, 0.085, tb_orig.b - tb_orig.r)
-                                * smoothstep(-0.02, 0.05, tb_orig.g - tb_orig.r)
-                                * smoothstep(0.35, 0.65, tb_flat);
-             float tb_waterfall = smoothstep(0.11, 0.20, tb_orig.b - tb_orig.r)
-                                * smoothstep(0.05, 0.13, tb_orig.g - tb_orig.r);
+             // ── 1. 강물 / 수직 폭포 판별 ─────────────────────────────
+             float tb_waterFlat = smoothstep(0.03, 0.095, tb_orig.b - tb_orig.r)
+                                * smoothstep(-0.01, 0.06, tb_orig.g - tb_orig.r)
+                                * smoothstep(0.32, 0.62, tb_flat);
+             float tb_waterfall = smoothstep(0.11, 0.21, tb_orig.b - tb_orig.r)
+                                * smoothstep(0.05, 0.14, tb_orig.g - tb_orig.r)
+                                * (1.0 - smoothstep(0.45, 0.78, tb_flat));
              float tb_wWater = clamp(max(tb_waterFlat, tb_waterfall), 0.0, 1.0);
 
-             float tb_nwDist = length(vTriPos.xz - uVolcanoCenter);
-             float tb_nwZone = 1.0 - smoothstep(uVolcanoRadius * 0.55, uVolcanoRadius, tb_nwDist);
-             float tb_lavaColMask = max(
-               smoothstep(0.28, 0.12, tb_lum) * (1.0 - tb_wWater),
-               max(
-                 smoothstep(0.18, 0.34, tb_orig.r - tb_orig.b) * smoothstep(0.30, 0.55, tb_orig.r),
-                 smoothstep(0.03, 0.10, tb_orig.b - tb_orig.g) * smoothstep(0.48, 0.24, tb_lum)
-               )
-             );
-             float tb_wLava = clamp(max(tb_lavaColMask, tb_nwZone * 0.65 * smoothstep(0.60, 0.25, tb_lum)), 0.0, 1.0);
-             tb_wLava *= (1.0 - tb_wWater);
+             // ── 2. 4방위 산맥 바이옴 구역 (경계 노이즈로 자연스러운 전환) ─
+             float tb_zoneWarp = (tb_macro - 0.5) * 26.0;
+             float tb_wPurpleZone = (uPurpleRadius > 0.1)
+               ? (1.0 - smoothstep(uPurpleRadius * 0.55, uPurpleRadius, length(vTriPos.xz - uPurpleCenter) + tb_zoneWarp))
+               : 0.0;
+             float tb_wVolcanoZone = (uVolcanoRadius > 0.1)
+               ? (1.0 - smoothstep(uVolcanoRadius * 0.52, uVolcanoRadius, length(vTriPos.xz - uVolcanoCenter) + tb_zoneWarp))
+               : 0.0;
+             float tb_wTealZone = (uTealRadius > 0.1)
+               ? (1.0 - smoothstep(uTealRadius * 0.48, uTealRadius, length(vTriPos.xz - uTealCenter) + tb_zoneWarp))
+               : 0.0;
+             float tb_wGoldZone = (uGoldRadius > 0.1)
+               ? (1.0 - smoothstep(uGoldRadius * 0.50, uGoldRadius, length(vTriPos.xz - uGoldCenter) + tb_zoneWarp))
+               : 0.0;
 
-             float tb_edgeNoise = (tb_noise(vTriPos.xz * 0.09) - 0.5) * 14.0;
-             float tb_plazaDist = length(vTriPos.xz - uPlazaCenter) + tb_edgeNoise;
-             float tb_wMarble = (1.0 - smoothstep(uPlazaRadius * 0.65, uPlazaRadius, tb_plazaDist))
-                              * smoothstep(0.80, 0.93, tb_flat)
-                              * (1.0 - tb_wWater) * (1.0 - tb_wLava);
+             // ── 3. 중앙 광장 대리석 ──────────────────────────────────
+             float tb_plazaDist = length(vTriPos.xz - uPlazaCenter) + (tb_detailN - 0.5) * 16.0;
+             float tb_wMarble = (1.0 - smoothstep(uPlazaRadius * 0.60, uPlazaRadius, tb_plazaDist))
+                              * smoothstep(0.82, 0.94, tb_flat)
+                              * (1.0 - tb_wWater);
 
-             float tb_slopeRock = 1.0 - smoothstep(0.55, 0.82, tb_flat);
-             float tb_colRock = smoothstep(0.18, 0.06, tb_sat)
-                              * smoothstep(0.18, 0.30, tb_lum)
-                              * smoothstep(0.88, 0.65, tb_lum) * 0.65;
-             float tb_wRock = clamp(max(tb_slopeRock, tb_colRock), 0.0, 1.0)
-                            * (1.0 - tb_wWater) * (1.0 - tb_wLava * 0.85) * (1.0 - tb_wMarble * 0.9);
+             // ── 4. 절벽 / 해변 모래 / 고원 황토 흙 / 올리브 잔디 림 ────
+             float tb_wRock = (1.0 - smoothstep(0.56, 0.80, tb_flat)) * (1.0 - tb_wWater);
+             float tb_shoreBand = (1.0 - smoothstep(uShoreStart, uShoreEnd, tb_h)) * smoothstep(0.62, 0.86, tb_flat);
+             float tb_wSand = clamp(tb_shoreBand, 0.0, 1.0) * (1.0 - tb_wWater) * (1.0 - tb_wMarble);
 
-             float tb_shore = (1.0 - smoothstep(uShoreStart, uShoreEnd, tb_h)) * smoothstep(0.58, 0.84, tb_flat);
-             float tb_warmSand = smoothstep(-0.02, 0.06, tb_orig.r - tb_orig.g)
-                               * smoothstep(0.03, 0.11, tb_orig.g - tb_orig.b)
-                               * smoothstep(0.38, 0.58, tb_lum)
-                               * smoothstep(0.65, 0.88, tb_flat);
-             float tb_wSand = clamp(max(tb_shore, tb_warmSand * 0.9), 0.0, 1.0)
-                            * (1.0 - tb_wWater) * (1.0 - tb_wLava) * (1.0 - tb_wMarble);
+             // 컨셉 일러스트 핵심: 평지 안쪽=따뜻한 황토/흙길, 절벽 가장자리 림=올리브 잔디
+             float tb_flatInner = smoothstep(0.87, 0.96, tb_flat);
+             float tb_dirtPath = 1.0 - smoothstep(0.0, 0.10, abs(tb_fbm(vTriPos.xz * 0.017) - 0.50));
+             float tb_dirtPatch = smoothstep(0.36, 0.68, tb_macro * 0.72 + tb_flatInner * 0.42);
+             float tb_flatRem = max(0.0, 1.0 - tb_wWater - tb_wMarble - tb_wRock - tb_wSand);
+             float tb_dirtRatio = clamp(max(tb_dirtPatch * 0.92, tb_dirtPath * 0.88), 0.0, 1.0);
+             float tb_wDirt  = tb_flatRem * tb_dirtRatio;
+             float tb_wGrass = tb_flatRem * (1.0 - tb_dirtRatio);
 
-             float tb_greenHint = smoothstep(-0.01, 0.05, tb_orig.g - tb_orig.r)
-                                * smoothstep(0.0, 0.05, tb_orig.g - tb_orig.b);
-             float tb_rem = max(0.0, 1.0 - tb_wWater - tb_wLava - tb_wMarble - tb_wRock - tb_wSand);
-             float tb_wGrass = max(tb_rem, tb_greenHint * smoothstep(0.55, 0.82, tb_flat)
-                                           * (1.0 - tb_wWater) * (1.0 - tb_wLava) * (1.0 - tb_wMarble));
+             // ── 5. 타일 샘플링 & 일러스트 팔레트 재착색 (Linear sRGB) ─
+             vec3 tb_rawGrass  = tb_sampleTri(uGrassTex,  vTriPos, tb_tw, uScaleGrass);
+             vec3 tb_rawRock   = tb_sampleTri(uRockTex,   vTriPos, tb_tw, uScaleRock);
+             vec3 tb_rawSand   = tb_sampleTri(uSandTex,   vTriPos, tb_tw, uScaleSand);
+             vec3 tb_rawLava   = tb_sampleTri(uLavaTex,   vTriPos, tb_tw, uScaleLava);
+             vec3 tb_rawMarble = tb_sampleTri(uMarbleTex, vTriPos, tb_tw, uScaleMarble);
 
-             float tb_sum = max(tb_wGrass + tb_wRock + tb_wSand + tb_wLava + tb_wMarble + tb_wWater, 0.0001);
-             tb_wGrass /= tb_sum;  tb_wRock /= tb_sum;   tb_wSand /= tb_sum;
-             tb_wLava /= tb_sum;   tb_wMarble /= tb_sum; tb_wWater /= tb_sum;
+             // 올리브·이끼빛 잔디 (형광 초록 제거)
+             vec3 tb_cGrass = tb_grade(tb_rawGrass, uReadyGrass, tb_detailN, vec3(0.11, 0.14, 0.045), vec3(0.34, 0.36, 0.11));
+             // 고원 중앙 따뜻한 황토·사암 흙
+             vec3 tb_cDirt  = tb_grade(tb_rawSand,  uReadySand,  tb_detailN, vec3(0.28, 0.20, 0.11),  vec3(0.58, 0.43, 0.25));
+             // 해변 밝은 베이지 모래
+             vec3 tb_cSand  = tb_grade(tb_rawSand,  uReadySand,  tb_detailN, vec3(0.42, 0.34, 0.20),  vec3(0.76, 0.64, 0.42));
+             // 풍화된 사암/슬레이트 절벽 + 수평 퇴적층(strata) 띠 음영
+             float tb_strata = 0.72 + 0.28 * sin(vTriPos.y * 0.62 + tb_noise(vTriPos.xz * 0.045) * 5.2);
+             float tb_cliffAO = mix(0.66, 1.0, smoothstep(0.15, 0.85, tb_detailN));
+             vec3 tb_cRock = tb_grade(tb_rawRock, uReadyRock, tb_detailN, vec3(0.08, 0.065, 0.055), vec3(0.36, 0.29, 0.21))
+                           * tb_strata * tb_cliffAO;
+             // 중앙 광장 밝은 베이지 대리석
+             vec3 tb_cMarble = tb_grade(tb_rawMarble, uReadyMarble, tb_detailN, vec3(0.42, 0.37, 0.30), vec3(0.78, 0.72, 0.60));
 
-             vec3 tb_cGrass  = mix(tb_origLinear, tb_sampleTri(uGrassTex,  vTriPos, tb_tw, uScaleGrass),  uReadyGrass);
-             vec3 tb_cRock   = mix(tb_origLinear, tb_sampleTri(uRockTex,   vTriPos, tb_tw, uScaleRock),   uReadyRock);
-             vec3 tb_cSand   = mix(tb_origLinear, tb_sampleTri(uSandTex,   vTriPos, tb_tw, uScaleSand),   uReadySand);
-             vec3 tb_cLava   = mix(tb_origLinear, tb_sampleTri(uLavaTex,   vTriPos, tb_tw, uScaleLava),   uReadyLava);
-             vec3 tb_cMarble = mix(tb_origLinear, tb_sampleTri(uMarbleTex, vTriPos, tb_tw, uScaleMarble), uReadyMarble);
+             // 강물 & 절벽 수직 폭포 흰 물줄기 애니메이션
+             float tb_wfStreak = smoothstep(0.38, 0.82, tb_fbm(vec2((vTriPos.x + vTriPos.z) * 0.14, vTriPos.y * 0.06 + uTime * 0.85)));
+             vec3 tb_riverCol = mix(vec3(0.04, 0.26, 0.40), vec3(0.14, 0.56, 0.66), tb_detailN);
+             vec3 tb_fallCol  = mix(vec3(0.30, 0.68, 0.82), vec3(0.92, 0.96, 1.00), tb_wfStreak);
+             vec3 tb_cWater   = mix(tb_riverCol, tb_fallCol, clamp(tb_waterfall * 1.25, 0.0, 1.0));
 
-             vec3 tb_wt1 = tb_sampleTri(uWaterTex, vTriPos + vec3(uTime * 1.1, 0.0, uTime * 0.7), tb_tw, uScaleWater);
-             vec3 tb_wt2 = tb_sampleTri(uWaterTex, vTriPos + vec3(-uTime * 0.65, 0.0, uTime * 0.95), tb_tw, uScaleWater * 1.45);
-             vec3 tb_cWater = mix(tb_origLinear, mix(tb_wt1, tb_wt2, 0.42), uReadyWater);
+             vec3 tb_baseCol = tb_cGrass * tb_wGrass
+                             + tb_cDirt  * tb_wDirt
+                             + tb_cRock  * tb_wRock
+                             + tb_cSand  * tb_wSand
+                             + tb_cMarble * tb_wMarble
+                             + tb_cWater * tb_wWater;
 
-             float tb_lavaGlow = smoothstep(0.25, 0.55, tb_cLava.r - tb_cLava.b) * smoothstep(0.22, 0.62, tb_cLava.r) * uReadyLava;
-             vec3 tb_blended = tb_cGrass * tb_wGrass + tb_cRock * tb_wRock + tb_cSand * tb_wSand
-                             + tb_cLava * tb_wLava + tb_cMarble * tb_wMarble + tb_cWater * tb_wWater;
+             // 원본 GLB 명암·색조 소량 혼합
+             vec3 tb_normTint = clamp(tb_origLin / max(tb_lum * tb_lum, 0.08), vec3(0.78), vec3(1.25));
+             tb_baseCol *= mix(vec3(1.0), tb_normTint, uOrigTintMix * (1.0 - tb_wWater));
 
-             vec3 tb_normTint = clamp(tb_orig / max(tb_lum, 0.25), vec3(0.84), vec3(1.16));
-             float tb_macro = 0.93 + 0.14 * tb_noise(vTriPos.xz * 0.032);
-             vec3 tb_finalCol = tb_blended * mix(vec3(1.0), tb_normTint, uOrigTintMix * (1.0 - tb_wWater)) * tb_macro;
+             // ── 6. 4방위 산맥 테마 입히기 (잔디·일반 계곡 번짐 0%) ─────
+             float tb_mtnMask = clamp(max(tb_wRock * 1.15, smoothstep(uShoreEnd + 2.5, uShoreEnd + 16.0, tb_h)), 0.0, 1.0);
 
-             vec3 tb_debugCol = vec3(0.15, 0.85, 0.20) * tb_wGrass
-                              + vec3(0.45, 0.45, 0.48) * tb_wRock
-                              + vec3(0.95, 0.85, 0.20) * tb_wSand
-                              + vec3(0.95, 0.20, 0.10) * tb_wLava
-                              + vec3(0.95, 0.70, 0.90) * tb_wMarble
-                              + vec3(0.10, 0.55, 0.95) * tb_wWater;
+             // (a) 북서: 어두운 자수정 수정 산맥 + 보라 에너지 균열
+             float tb_purMask = tb_wPurpleZone * tb_mtnMask * (1.0 - tb_wWater);
+             vec3 tb_purRock = tb_grade(tb_rawRock, uReadyRock, tb_detailN, vec3(0.025, 0.02, 0.06), vec3(0.16, 0.13, 0.25));
+             float tb_purCrack = 1.0 - smoothstep(0.0, 0.09, abs(tb_fbm(vTriPos.xz * 0.045 + vec2(vTriPos.y * 0.03)) - 0.5));
+             float tb_purpleGlow = tb_purMask * tb_purCrack * (1.0 - smoothstep(10.0, 38.0, tb_h));
+             tb_baseCol = mix(tb_baseCol, tb_purRock, tb_purMask * 0.90);
 
-             diffuseColor.rgb = (uDebugZones > 0.5) ? tb_debugCol : tb_finalCol;
-             float tb_anyReady = clamp(
-               tb_wGrass * uReadyGrass + tb_wRock * uReadyRock + tb_wSand * uReadySand
-               + tb_wLava * uReadyLava + tb_wMarble * uReadyMarble + tb_wWater * uReadyWater, 0.0, 1.0
-             );`
+             // (b) 북-북서: 검은 현무암 화산 & 주황-금빛 용암 강
+             float tb_volMask = tb_wVolcanoZone * tb_mtnMask * (1.0 - tb_wWater);
+             vec3 tb_basalt = tb_grade(tb_rawRock, uReadyRock, tb_detailN, vec3(0.022, 0.016, 0.018), vec3(0.13, 0.065, 0.05));
+             float tb_ridgeVein = 1.0 - smoothstep(0.0, 0.11, abs(tb_fbm(vTriPos.xz * 0.036 + vec2(0.0, vTriPos.y * 0.025)) - 0.5));
+             float tb_lavaTexHot = (uReadyLava > 0.5)
+               ? smoothstep(0.24, 0.58, tb_rawLava.r - tb_rawLava.b)
+               : 0.6;
+             float tb_lavaOrigHot = smoothstep(0.18, 0.36, tb_orig.r - tb_orig.g) * smoothstep(0.32, 0.58, tb_orig.r);
+             float tb_lavaVein = clamp(max(tb_ridgeVein * (0.45 + 0.55 * tb_lavaTexHot), tb_lavaOrigHot), 0.0, 1.0)
+                               * tb_volMask;
+             tb_baseCol = mix(tb_baseCol, tb_basalt, tb_volMask * 0.92);
+             vec3 tb_lavaHotCol = mix(vec3(0.95, 0.18, 0.02), vec3(1.0, 0.72, 0.14), smoothstep(0.45, 0.92, tb_lavaVein));
+             tb_baseCol = mix(tb_baseCol, tb_lavaHotCol, tb_lavaVein * 0.85);
+             float tb_wLava = tb_volMask;
+             float tb_lavaGlow = tb_lavaVein;
+
+             // (c) 북동: 안개 낀 비취/청록 암봉
+             float tb_wTeal = tb_wTealZone * tb_mtnMask * (1.0 - tb_wWater) * (1.0 - tb_volMask);
+             vec3 tb_tealRock = tb_grade(tb_rawRock, uReadyRock, tb_detailN, vec3(0.06, 0.14, 0.16), vec3(0.27, 0.42, 0.44)) * tb_strata;
+             tb_baseCol = mix(tb_baseCol, tb_tealRock, tb_wTeal * 0.78);
+
+             // (d) 우측 북동: 햇빛 받은 황금 사암 봉우리
+             float tb_wGold = tb_wGoldZone * tb_mtnMask * (1.0 - tb_wWater) * (1.0 - tb_volMask);
+             vec3 tb_goldRock = tb_grade(tb_rawRock, uReadyRock, tb_detailN, vec3(0.22, 0.15, 0.045), vec3(0.82, 0.62, 0.24)) * tb_strata;
+             tb_baseCol = mix(tb_baseCol, tb_goldRock, tb_wGold * 0.88);
+
+             // ── 7. 원경 계곡 저고도 안개 (가까운 화면은 선명하게 유지) ────
+             float tb_camDist = length(cameraPosition - vTriPos);
+             float tb_valleyMist = (1.0 - smoothstep(uShoreStart, uMistHeight, tb_h))
+                                 * smoothstep(42.0, 195.0, tb_camDist)
+                                 * uMistStrength;
+             tb_baseCol = mix(tb_baseCol, vec3(0.76, 0.86, 0.92), tb_valleyMist);
+
+             // ── 8. [V] 디버그 영역 색상 모드 ─────────────────────────
+             vec3 tb_debugCol = vec3(0.20, 0.80, 0.25) * tb_wGrass
+                              + vec3(0.82, 0.65, 0.35) * tb_wDirt
+                              + vec3(0.48, 0.43, 0.38) * tb_wRock
+                              + vec3(0.95, 0.88, 0.35) * tb_wSand
+                              + vec3(0.95, 0.72, 0.90) * tb_wMarble
+                              + vec3(0.10, 0.62, 0.95) * tb_wWater;
+             tb_debugCol = mix(tb_debugCol, vec3(0.62, 0.20, 0.92), tb_purMask * 0.82);
+             tb_debugCol = mix(tb_debugCol, vec3(1.00, 0.28, 0.05), tb_volMask * 0.88);
+             tb_debugCol = mix(tb_debugCol, vec3(0.25, 0.75, 0.78), tb_wTeal * 0.72);
+             tb_debugCol = mix(tb_debugCol, vec3(0.95, 0.80, 0.18), tb_wGold * 0.82);
+
+             diffuseColor.rgb = (uDebugZones > 0.5) ? tb_debugCol : tb_baseCol;
+             float tb_anyReady = 1.0;`
           )
           .replace(
             "#include <roughnessmap_fragment>",
             `#include <roughnessmap_fragment>
-             float tb_wetShore = tb_wSand * (1.0 - smoothstep(0.0, 0.48, tb_h));
-             float tb_targetRough = tb_wGrass * 0.91 + tb_wRock * 0.83 + tb_wSand * 0.87
-                                  + tb_wLava * mix(0.78, 0.25, tb_lavaGlow)
-                                  + tb_wMarble * 0.62 + tb_wWater * 0.18;
-             tb_targetRough = mix(tb_targetRough, 0.38, tb_wetShore);
+             float tb_wetShore = tb_wSand * (1.0 - smoothstep(0.0, 0.6, tb_h));
+             float tb_targetRough = tb_wGrass * 0.92 + tb_wDirt * 0.95 + tb_wRock * 0.88 + tb_wSand * 0.90
+                                  + tb_wMarble * 0.66 + tb_wWater * 0.18;
+             tb_targetRough = mix(tb_targetRough, 0.34, tb_wetShore);
+             tb_targetRough = mix(tb_targetRough, 0.30, tb_lavaGlow);
              roughnessFactor = mix(roughnessFactor, tb_targetRough, tb_anyReady);`
           )
           .replace(
             "#include <metalnessmap_fragment>",
             `#include <metalnessmap_fragment>
-             float tb_targetMetal = tb_wMarble * 0.05 + tb_wWater * 0.35;
+             float tb_targetMetal = tb_wMarble * 0.06 + tb_wWater * 0.30 + tb_wGold * 0.28;
              metalnessFactor = mix(metalnessFactor, tb_targetMetal, tb_anyReady);`
           )
           .replace(
             "#include <emissivemap_fragment>",
             `#include <emissivemap_fragment>
-             totalEmissiveRadiance += vec3(1.0, 0.42, 0.06) * tb_lavaGlow * tb_wLava * (0.85 + 0.25 * sin(uTime * 1.8));
-             totalEmissiveRadiance += vec3(0.04, 0.34, 0.52) * tb_wWater * uReadyWater * 0.20;`
+             float tb_pulse = 0.82 + 0.28 * sin(uTime * 1.9);
+             totalEmissiveRadiance += vec3(1.0, 0.36, 0.04) * tb_lavaGlow * 1.65 * tb_pulse;
+             totalEmissiveRadiance += vec3(0.62, 0.22, 0.98) * tb_purpleGlow * 1.25 * (0.88 + 0.18 * sin(uTime * 1.3));
+             totalEmissiveRadiance += vec3(0.06, 0.38, 0.56) * tb_wWater * 0.24;`
           );
       };
 
@@ -2384,6 +2623,9 @@
           const finalBox = new THREE.Box3().setFromObject(mapObj);
           const baseShoreY = Number.isFinite(minShoreY) ? minShoreY : finalBox.min.y;
           ASSET_MANIFEST.oceanSeaLevel = Number((baseShoreY + 0.50).toFixed(2));
+          oceanShaderUniforms.uSeaLevel.value = ASSET_MANIFEST.oceanSeaLevel;
+          rebuildOceanHeightMap(baseShoreY);
+          spawnConceptCloudLayer();
           oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
           terrainShaderUniforms.uSeaLevel.value = ASSET_MANIFEST.oceanSeaLevel;
 
@@ -2396,6 +2638,105 @@
           }
 
           realignAllEntitiesToSurface();
+          const conceptClouds = [];
+
+    function rebuildOceanHeightMap(baseShoreY) {
+      const size = 128;
+      const worldHalf = ASSET_MANIFEST.worldMapTargetWidth * 0.52;
+      const hMin = baseShoreY - 12.0;
+      const hRange = 48.0;
+      const bytes = new Uint8Array(size * size * 4);
+
+      for (let j = 0; j < size; j++) {
+        const z = -worldHalf + ((j + 0.5) / size) * (worldHalf * 2);
+        for (let i = 0; i < size; i++) {
+          const x = -worldHalf + ((i + 0.5) / size) * (worldHalf * 2);
+          const s = sampleSurfaceAt(x, z, SKY_PROBE_Y);
+          const idx = (j * size + i) * 4;
+          if (s.found) {
+            bytes[idx] = Math.round(clamp((s.y - hMin) / hRange, 0, 1) * 255);
+            bytes[idx + 1] = 255;
+          } else {
+            bytes[idx] = 0;
+            bytes[idx + 1] = 0;
+          }
+          bytes[idx + 2] = 0;
+          bytes[idx + 3] = 255;
+        }
+      }
+
+      if (oceanShaderUniforms.uHeightMap.value && oceanShaderUniforms.uHeightMap.value !== dummyHeightTex) {
+        oceanShaderUniforms.uHeightMap.value.dispose();
+      }
+      const hmTex = new THREE.DataTexture(bytes, size, size, THREE.RGBAFormat);
+      hmTex.minFilter = THREE.LinearFilter;
+      hmTex.magFilter = THREE.LinearFilter;
+      hmTex.wrapS = THREE.ClampToEdgeWrapping;
+      hmTex.wrapT = THREE.ClampToEdgeWrapping;
+      hmTex.generateMipmaps = false;
+      hmTex.flipY = false;
+      hmTex.needsUpdate = true;
+
+      oceanShaderUniforms.uHeightMap.value = hmTex;
+      oceanShaderUniforms.uWorldHalf.value = worldHalf;
+      oceanShaderUniforms.uHeightMin.value = hMin;
+      oceanShaderUniforms.uHeightRange.value = hRange;
+      oceanShaderUniforms.uHasHeightMap.value = 1.0;
+    }
+
+    function createSoftCloudTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 128;
+      const ctx = c.getContext("2d");
+      const puffs = [
+        [72, 68, 52], [128, 54, 62], [184, 70, 50], [110, 82, 46], [156, 80, 48]
+      ];
+      puffs.forEach(([px, py, pr]) => {
+        const g = ctx.createRadialGradient(px, py, pr * 0.1, px, py, pr);
+        g.addColorStop(0, "rgba(244, 249, 255, 0.42)");
+        g.addColorStop(0.55, "rgba(226, 240, 250, 0.16)");
+        g.addColorStop(1, "rgba(226, 240, 250, 0.0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      return new THREE.CanvasTexture(c);
+    }
+
+    function spawnConceptCloudLayer() {
+      if (conceptClouds.length > 0) return;
+      const cloudTex = createSoftCloudTexture();
+      const mat = new THREE.MeshBasicMaterial({
+        map: cloudTex,
+        transparent: true,
+        opacity: 0.46,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const half = ASSET_MANIFEST.worldMapTargetWidth * 0.46;
+      const seaY = ASSET_MANIFEST.oceanSeaLevel;
+      // 북동 폭포 계곡 & 외곽 절벽 주변에 저고도 운해 배치
+      const spots = [
+        [ 48, 12, -96, 95], [ 84, 16, -82, 110], [ 14, 10, -108, 90],
+        [-108, 14, -76, 88], [112,  8,   18, 96], [-115,  6,   45, 92],
+        [  0,   5, 118, 105], [ 78,  4,  92, 86], [-72,  5,  96, 90]
+      ];
+      spots.forEach(([nx, ny, nz, sc], idx) => {
+        const px = nx * WORLD_SCALE_MULT;
+        const pz = nz * WORLD_SCALE_MULT;
+        const py = seaY + ny;
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sc, sc * 0.46), mat);
+        mesh.position.set(px, py, pz);
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.rotation.z = idx * 0.7;
+        scene.add(mesh);
+        conceptClouds.push({ mesh, baseX: px, speed: 0.6 + (idx % 3) * 0.25, phase: idx * 1.4 });
+      });
+      // 해안/계곡 경계에서 수평선 바깥 구름이 맵 중앙을 가리지 않도록 범위 유지
+      void half;
+    }
           appendChat(
             "시스템",
             `✨ ${ASSET_MANIFEST.worldMapTargetWidth}m 확장 대륙 및 6종 타일 셰이더·고체 충돌 시스템 적용 완료! ([ / ] 수면, [V] 영역 디버그)`,
@@ -3943,12 +4284,13 @@
         ASSET_MANIFEST.oceanSeaLevel = Number((ASSET_MANIFEST.oceanSeaLevel + step).toFixed(2));
         oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
         terrainShaderUniforms.uSeaLevel.value = ASSET_MANIFEST.oceanSeaLevel;
+        oceanShaderUniforms.uSeaLevel.value = ASSET_MANIFEST.oceanSeaLevel;
         showToast(`🌊 현재 수면 높이(oceanSeaLevel): ${ASSET_MANIFEST.oceanSeaLevel}`);
       } else if (e.code === "KeyV") {
         TERRAIN_BLEND_CONFIG.debugZones = !TERRAIN_BLEND_CONFIG.debugZones;
         terrainShaderUniforms.uDebugZones.value = TERRAIN_BLEND_CONFIG.debugZones ? 1.0 : 0.0;
         showToast(TERRAIN_BLEND_CONFIG.debugZones
-          ? "🧪 바이옴 디버그 ON (초록=풀, 회색=바위, 노랑=모래, 빨강=용암, 분홍=대리석, 파랑=물)"
+          ? "🧪 바이옴 디버그 ON (초록=올리브잔디, 황토=흙, 갈회=절벽, 빨강=화산, 보라=수정, 황금=황금산, 청록=비취산)"
           : "🧪 바이옴 디버그 OFF");
       }
     });
@@ -4119,6 +4461,11 @@
       }
       oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel + Math.sin(now * 0.0018) * 0.05;
       terrainShaderUniforms.uTime.value = now * 0.001;
+      oceanShaderUniforms.uTime.value = now * 0.001;
+      for (let i = 0; i < conceptClouds.length; i++) {
+        const cl = conceptClouds[i];
+        cl.mesh.position.x = cl.baseX + Math.sin(now * 0.00018 * cl.speed + cl.phase) * 14.0;
+      }
 
       if (myAvatar) {
         let forward = 0;
