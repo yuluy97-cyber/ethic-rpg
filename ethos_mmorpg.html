@@ -3938,7 +3938,7 @@
         const coordText = `x: ${Number(myState.x.toFixed(1))}, z: ${Number(myState.z.toFixed(1))}`;
         if (navigator.clipboard) navigator.clipboard.writeText(coordText).catch(() => {});
         showToast(`📍 현재 부지 좌표 복사됨 → ${coordText}`);
-      } } else if (e.code === "BracketLeft" || e.code === "BracketRight") {
+      } else if (e.code === "BracketLeft" || e.code === "BracketRight") {
         const step = e.code === "BracketRight" ? 0.05 : -0.05;
         ASSET_MANIFEST.oceanSeaLevel = Number((ASSET_MANIFEST.oceanSeaLevel + step).toFixed(2));
         oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
