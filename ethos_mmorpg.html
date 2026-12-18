@@ -2636,9 +2636,6 @@
             });
             rebuildSpatialCollider();
           }
-
-          realignAllEntitiesToSurface();
-          
           // 반드시 다른 함수 바깥(최상단 스코프)에 위치해야 합니다.
           const conceptClouds = [];
 
@@ -2739,6 +2736,7 @@
       // 해안/계곡 경계에서 수평선 바깥 구름이 맵 중앙을 가리지 않도록 범위 유지
       void half;
     }
+          realignAllEntitiesToSurface();
           appendChat(
             "시스템",
             `✨ ${ASSET_MANIFEST.worldMapTargetWidth}m 확장 대륙 및 6종 타일 셰이더·고체 충돌 시스템 적용 완료! ([ / ] 수면, [V] 영역 디버그)`,
