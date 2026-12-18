@@ -743,10 +743,6 @@
     </div>
   </div>
 
-  <!-- Three.js 코어 + GLTFLoader + DRACOLoader + PostProcessing Bloom CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
@@ -1008,8 +1004,8 @@
         name: "이마누엘 칸트",
         title: "의무론 · 정언명령",
         color: 0x3b82f6,
-        x: -22,
-        z: -34,
+        x: Math.round(-22 * WORLD_SCALE_MULT),
+        z: Math.round(-34 * WORLD_SCALE_MULT),
         intro: "“네 의지의 준칙이 언제나 동시에 보편적 입법의 원리가 될 수 있도록 행위하라.” 결과보다 옳은 동기 그 자체가 중요하다네.",
         dilemma: {
           question: "[윤리 딜레마] 친구가 위험한 범죄자에게 쫓겨 네 집에 숨었다. 잠시 후 범죄자가 찾아와 친구의 행방을 묻는다면 어떻게 하겠는가?",
@@ -1036,8 +1032,8 @@
         name: "제러미 벤담 & 밀",
         title: "공리주의 · 최대 행복",
         color: 0xf59e0b,
-        x: 22,
-        z: -32,
+        x: Math.round(22 * WORLD_SCALE_MULT),
+        z: Math.round(-32 * WORLD_SCALE_MULT),
         intro: "“최대 다수의 최대 행복!” 모든 행위의 옳고 그름은 그것이 가져오는 쾌락과 행복의 총량으로 판단해야 합니다.",
         dilemma: {
           question: "[윤리 딜레마] 브레이크가 고장 난 자율주행차가 직진하면 보행자 5명이 다치고, 핸들을 꺾으면 탑승자 1명이 다친다. AI는 어떻게 설계되어야 할까?",
@@ -1064,8 +1060,8 @@
         name: "아리스토텔레스",
         title: "덕 윤리 · 중용과 행복",
         color: 0x10b981,
-        x: -64,
-        z: 18,
+        x: Math.round(-64 * WORLD_SCALE_MULT),
+        z: Math.round(18 * WORLD_SCALE_MULT),
         intro: "“제비 한 마리가 왔다고 봄이 온 것은 아니다.” 도덕적 탁월성(덕)은 규칙 암기가 아니라 꾸준한 실천과 습관에서 비롯된다네.",
         dilemma: {
           question: "[윤리 딜레마] 모둠 수행평가에서 한 친구가 계속 무임승차를 하고 있다. 공동체와 우정 사이에서 어떤 태도가 '중용'에 가까울까?",
@@ -1092,8 +1088,8 @@
         name: "존 롤스",
         title: "정의론 · 무지의 베일",
         color: 0xa855f7,
-        x: -36,
-        z: 14,
+        x: Math.round(-36 * WORLD_SCALE_MULT),
+        z: Math.round(14 * WORLD_SCALE_MULT),
         intro: "자신이 어떤 처지로 태어날지 전혀 모르는 '무지의 베일' 뒤에서 합의한 규칙만이 진정으로 공정합니다.",
         dilemma: {
           question: "[윤리 딜레마] AI 학습 데이터와 첨단 의료 기술의 혜택을 사회 구성원에게 어떻게 분배하는 것이 정의로울까?",
@@ -1118,13 +1114,12 @@
     ];
 
     const WISDOM_CHESTS = [
-      { id: "chest_1", x: -45, z: -68, title: "화산 기슭의 고대 상자", quote: "“너 자신을 알라.” — 소크라테스 (무지에 대한 자각이 참된 지혜의 시작입니다.)", xp: 50, opened: false },
-      { id: "chest_2", x: 58, z: 24, title: "동부 계곡 유적 상자", quote: "“인간은 목적 그 자체로 대우받아야 하며, 결코 단순한 수단으로 취급되어서는 안 된다.” — 칸트", xp: 40, opened: false },
-      { id: "chest_3", x: -82, z: -26, title: "서북 절벽 성역 상자", quote: "“불의한 법은 법이 아니다.” — 아우구스티누스 & 마틴 루터 킹", xp: 40, opened: false },
-      { id: "chest_4", x: 0, z: 36, title: "남쪽 항구 전망대 상자", quote: "“덕은 중용에 있으며, 이성을 지닌 사람이 결정할 기준에 의해 규정된다.” — 아리스토텔레스", xp: 40, opened: false },
-      { id: "chest_5", x: 78, z: -38, title: "동북 폭포 봉우리 상자", quote: "“네 행위의 결과가 지구상 생명의 지속과 조화를 이루도록 행위하라.” — 한스 요나스", xp: 40, opened: false }
+      { id: "chest_1", x: Math.round(-45 * WORLD_SCALE_MULT), z: Math.round(-68 * WORLD_SCALE_MULT), title: "화산 기슭의 고대 상자", quote: "“너 자신을 알라.” — 소크라테스 (무지에 대한 자각이 참된 지혜의 시작입니다.)", xp: 50, opened: false },
+      { id: "chest_2", x: Math.round(58 * WORLD_SCALE_MULT),  z: Math.round(24 * WORLD_SCALE_MULT),  title: "동부 계곡 유적 상자", quote: "“인간은 목적 그 자체로 대우받아야 하며, 결코 단순한 수단으로 취급되어서는 안 된다.” — 칸트", xp: 40, opened: false },
+      { id: "chest_3", x: Math.round(-82 * WORLD_SCALE_MULT), z: Math.round(-26 * WORLD_SCALE_MULT), title: "서북 절벽 성역 상자", quote: "“불의한 법은 법이 아니다.” — 아우구스티누스 & 마틴 루터 킹", xp: 40, opened: false },
+      { id: "chest_4", x: 0,                                  z: Math.round(36 * WORLD_SCALE_MULT),  title: "남쪽 항구 전망대 상자", quote: "“덕은 중용에 있으며, 이성을 지닌 사람이 결정할 기준에 의해 규정된다.” — 아리스토텔레스", xp: 40, opened: false },
+      { id: "chest_5", x: Math.round(78 * WORLD_SCALE_MULT),  z: Math.round(-38 * WORLD_SCALE_MULT), title: "동북 폭포 봉우리 상자", quote: "“네 행위의 결과가 지구상 생명의 지속과 조화를 이루도록 행위하라.” — 한스 요나스", xp: 40, opened: false }
     ];
-
     const PHILOSOPHY_CLASSES = [
       { name: "의무론", desc: "보편적 도덕 법칙과 인간의 존엄성을 최우선으로 지키는 탐구자", color: 0x2563eb },
       { name: "공리주의", desc: "사회 전체의 행복 증진과 합리적 결과를 분석하는 전략가", color: 0xd97706 },
@@ -1478,8 +1473,6 @@
       uWorldHalf:    { value: ASSET_MANIFEST.worldMapTargetWidth * 0.5 },
       uHeightMin:    { value: -12.0 },
       uHeightRange:  { value: 48.0 },
-      uWaterTex:     { value: null },
-      uReadyWater:   { value: 0.0 },
       uShallowColor: { value: new THREE.Color(0x28b5c2) },
       uMidColor:     { value: new THREE.Color(0x136a91) },
       uDeepColor:    { value: new THREE.Color(0x0a3359) },
@@ -1660,7 +1653,6 @@
       uScaleSand:   { value: TERRAIN_BLEND_CONFIG.tileScale.sand },
       uScaleLava:   { value: TERRAIN_BLEND_CONFIG.tileScale.lava },
       uScaleMarble: { value: TERRAIN_BLEND_CONFIG.tileScale.marble },
-      uScaleWater:  { value: TERRAIN_BLEND_CONFIG.tileScale.water },
       uPlazaCenter:   { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.plazaCenter[0], TERRAIN_BLEND_CONFIG.plazaCenter[1]) },
       uPlazaRadius:   { value: TERRAIN_BLEND_CONFIG.plazaRadius },
       uPurpleCenter:  { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.purpleCenter[0], TERRAIN_BLEND_CONFIG.purpleCenter[1]) },
@@ -1699,7 +1691,6 @@
     registerTile(ASSET_MANIFEST.textures.sand,   "uSandTex",   "uReadySand");
     registerTile(ASSET_MANIFEST.textures.lava,   "uLavaTex",   "uReadyLava");
     registerTile(ASSET_MANIFEST.textures.marble, "uMarbleTex", "uReadyMarble");
-    registerTile(ASSET_MANIFEST.textures.water,  "uWaterTex",  "uReadyWater");
 
     function applyTriplanarBiomeShader(mesh) {
       const srcMat = mesh.material;
@@ -1750,8 +1741,6 @@
              uniform sampler2D uLavaTex;   uniform float uReadyLava;
              uniform sampler2D uMarbleTex; uniform float uReadyMarble;
              uniform sampler2D uWaterTex;  uniform float uReadyWater;
-             uniform float uTime, uSeaLevel;
-             uniform float uScaleGrass, uScaleRock, uScaleSand, uScaleLava, uScaleMarble, uScaleWater;
              uniform vec2 uPlazaCenter, uPurpleCenter, uVolcanoCenter, uTealCenter, uGoldCenter;
              uniform float uPlazaRadius, uPurpleRadius, uVolcanoRadius, uTealRadius, uGoldRadius;
              uniform float uOrigTintMix, uShoreStart, uShoreEnd, uMistHeight, uMistStrength, uDebugZones;
@@ -1811,8 +1800,8 @@
              }`
           )
           .replace(
-            "#include <map_fragment>",
-            `#include <map_fragment>
+            "#include <color_fragment>",
+            `#include <color_fragment>
              vec3 tb_origLin = diffuseColor.rgb;
              vec3 tb_orig = pow(max(tb_origLin, vec3(0.0001)), vec3(1.0 / 2.2));
              float tb_lum = dot(tb_orig, vec3(0.299, 0.587, 0.114));
@@ -2016,7 +2005,7 @@
 
     const terrainMeshes = [];
     const walkableMeshes = [];
-    const autoPlacedBuildings = [];
+    const loadedBuildings = [];
 
     function getCellKey(cx, cz) {
       return (cx + GRID_BIAS) * GRID_STRIDE + (cz + GRID_BIAS);
@@ -2554,90 +2543,7 @@
     }
     buildFallbackWorld();
 
-    if (gltfLoader && ASSET_MANIFEST.worldMap) {
-      gltfLoader.load(
-        ASSET_MANIFEST.worldMap,
-        (gltf) => {
-          const mapObj = gltf.scene;
-          mapObj.rotation.x = ASSET_MANIFEST.worldMapRotX || 0;
-          mapObj.rotation.y = ASSET_MANIFEST.worldMapRotY || 0;
-          mapObj.updateMatrixWorld(true);
-
-          const rawBox = new THREE.Box3().setFromObject(mapObj);
-          const rawSize = new THREE.Vector3();
-          rawBox.getSize(rawSize);
-          const maxHoriz = Math.max(rawSize.x, rawSize.z);
-          if (maxHoriz > 0 && ASSET_MANIFEST.worldMapTargetWidth) {
-            const autoScale = ASSET_MANIFEST.worldMapTargetWidth / maxHoriz;
-            const hScale = ASSET_MANIFEST.worldMapHeightScale || 1.0;
-            mapObj.scale.set(autoScale, autoScale * hScale, autoScale);
-          }
-          mapObj.updateMatrixWorld(true);
-
-          const scaledBox = new THREE.Box3().setFromObject(mapObj);
-          const center = new THREE.Vector3();
-          scaledBox.getCenter(center);
-          mapObj.position.x -= center.x;
-          mapObj.position.z -= center.z;
-          mapObj.updateMatrixWorld(true);
-
-          const probeRay = new THREE.Raycaster(new THREE.Vector3(0, 1000, 0), new THREE.Vector3(0, -1, 0));
-          const centerHits = probeRay.intersectObject(mapObj, true);
-          if (centerHits.length > 0) {
-            mapObj.position.y += (0.25 - centerHits[0].point.y);
-          } else {
-            mapObj.position.y -= (scaledBox.min.y + scaledBox.max.y) * 0.45;
-          }
-          mapObj.updateMatrixWorld(true);
-
-          mapObj.traverse((child) => {
-            if (child.isMesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-              applyTriplanarBiomeShader(child);
-            }
-          });
-
-          scene.remove(fallbackWorldGroup);
-          disposeObject3D(fallbackWorldGroup, true);
-          scene.add(mapObj);
-          walkableMeshes.length = 0;
-          terrainMeshes.length = 0;
-          walkableMeshes.push(mapObj);
-          terrainMeshes.push(mapObj);
-
-          // 공간 그리드 먼저 구축 후 대륙 전체 해안선 최저 높이를 동적 격자 스캔
-          rebuildSpatialCollider();
-
-          let minShoreY = Infinity;
-          const scanHalf = ASSET_MANIFEST.worldMapTargetWidth * 0.48;
-          const scanStep = Math.max(12, Math.round(ASSET_MANIFEST.worldMapTargetWidth / 22));
-          for (let sx = -scanHalf; sx <= scanHalf; sx += scanStep) {
-            for (let sz = -scanHalf; sz <= scanHalf; sz += scanStep) {
-              const sample = sampleSurfaceAt(sx, sz, SKY_PROBE_Y);
-              if (sample.found && sample.y < minShoreY) {
-                minShoreY = sample.y;
-              }
-            }
-          }
-          const finalBox = new THREE.Box3().setFromObject(mapObj);
-          const baseShoreY = Number.isFinite(minShoreY) ? minShoreY : finalBox.min.y;
-          ASSET_MANIFEST.oceanSeaLevel = Number((baseShoreY + 0.50).toFixed(2));
-          oceanShaderUniforms.uSeaLevel.value = ASSET_MANIFEST.oceanSeaLevel;
-          rebuildOceanHeightMap(baseShoreY);
-          spawnConceptCloudLayer();
-          oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
-          terrainShaderUniforms.uSeaLevel.value = ASSET_MANIFEST.oceanSeaLevel;
-
-          if (autoPlacedBuildings.length > 0) {
-            autoPlacedBuildings.forEach((entry) => {
-              entry.obj.position.y = sampleSurfaceAt(entry.x, entry.z, SKY_PROBE_Y).y;
-              if (!walkableMeshes.includes(entry.obj)) walkableMeshes.push(entry.obj);
-            });
-            rebuildSpatialCollider();
-          }
-          // 반드시 다른 함수 바깥(최상단 스코프)에 위치해야 합니다.
-          const conceptClouds = [];
+    const conceptClouds = [];
 
     function rebuildOceanHeightMap(baseShoreY) {
       const size = 128;
@@ -2714,7 +2620,6 @@
         depthWrite: false,
         side: THREE.DoubleSide
       });
-      const half = ASSET_MANIFEST.worldMapTargetWidth * 0.46;
       const seaY = ASSET_MANIFEST.oceanSeaLevel;
       // 북동 폭포 계곡 & 외곽 절벽 주변에 저고도 운해 배치
       const spots = [
@@ -2733,6 +2638,93 @@
         scene.add(mesh);
         conceptClouds.push({ mesh, baseX: px, speed: 0.6 + (idx % 3) * 0.25, phase: idx * 1.4 });
       });
+    }
+    
+    if (gltfLoader && ASSET_MANIFEST.worldMap) {
+      gltfLoader.load(
+        ASSET_MANIFEST.worldMap,
+        (gltf) => {
+          const mapObj = gltf.scene;
+          mapObj.rotation.x = ASSET_MANIFEST.worldMapRotX || 0;
+          mapObj.rotation.y = ASSET_MANIFEST.worldMapRotY || 0;
+          mapObj.updateMatrixWorld(true);
+
+          const rawBox = new THREE.Box3().setFromObject(mapObj);
+          const rawSize = new THREE.Vector3();
+          rawBox.getSize(rawSize);
+          const maxHoriz = Math.max(rawSize.x, rawSize.z);
+          if (maxHoriz > 0 && ASSET_MANIFEST.worldMapTargetWidth) {
+            const autoScale = ASSET_MANIFEST.worldMapTargetWidth / maxHoriz;
+            const hScale = ASSET_MANIFEST.worldMapHeightScale || 1.0;
+            mapObj.scale.set(autoScale, autoScale * hScale, autoScale);
+          }
+          mapObj.updateMatrixWorld(true);
+
+          const scaledBox = new THREE.Box3().setFromObject(mapObj);
+          const center = new THREE.Vector3();
+          scaledBox.getCenter(center);
+          mapObj.position.x -= center.x;
+          mapObj.position.z -= center.z;
+          mapObj.updateMatrixWorld(true);
+
+          const probeRay = new THREE.Raycaster(new THREE.Vector3(0, 1000, 0), new THREE.Vector3(0, -1, 0));
+          const centerHits = probeRay.intersectObject(mapObj, true);
+          if (centerHits.length > 0) {
+            mapObj.position.y += (0.25 - centerHits[0].point.y);
+          } else {
+            mapObj.position.y -= (scaledBox.min.y + scaledBox.max.y) * 0.45;
+          }
+          mapObj.updateMatrixWorld(true);
+
+          mapObj.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+              applyTriplanarBiomeShader(child);
+            }
+          });
+
+          scene.remove(fallbackWorldGroup);
+          disposeObject3D(fallbackWorldGroup, true);
+          scene.add(mapObj);
+          walkableMeshes.length = 0;
+          terrainMeshes.length = 0;
+          walkableMeshes.push(mapObj);
+          terrainMeshes.push(mapObj);
+
+          // 공간 그리드 먼저 구축 후 대륙 전체 해안선 최저 높이를 동적 격자 스캔
+          rebuildSpatialCollider();
+
+          let minShoreY = Infinity;
+          const scanHalf = ASSET_MANIFEST.worldMapTargetWidth * 0.48;
+          const scanStep = Math.max(12, Math.round(ASSET_MANIFEST.worldMapTargetWidth / 22));
+          for (let sx = -scanHalf; sx <= scanHalf; sx += scanStep) {
+            for (let sz = -scanHalf; sz <= scanHalf; sz += scanStep) {
+              const sample = sampleSurfaceAt(sx, sz, SKY_PROBE_Y);
+              if (sample.found && sample.y < minShoreY) {
+                minShoreY = sample.y;
+              }
+            }
+          }
+          const finalBox = new THREE.Box3().setFromObject(mapObj);
+          const baseShoreY = Number.isFinite(minShoreY) ? minShoreY : finalBox.min.y;
+          ASSET_MANIFEST.oceanSeaLevel = Number((baseShoreY + 0.50).toFixed(2));
+          oceanShaderUniforms.uSeaLevel.value = ASSET_MANIFEST.oceanSeaLevel;
+          oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
+          terrainShaderUniforms.uSeaLevel.value = ASSET_MANIFEST.oceanSeaLevel;
+          rebuildOceanHeightMap(baseShoreY);
+          spawnConceptCloudLayer();
+
+          if (loadedBuildings.length > 0) {
+            loadedBuildings.forEach((entry) => {
+              if (!entry.hasFixedY) {
+                entry.obj.position.y = sampleSurfaceAt(entry.x, entry.z, SKY_PROBE_Y).y;
+              }
+              if (!walkableMeshes.includes(entry.obj)) walkableMeshes.push(entry.obj);
+            });
+            rebuildSpatialCollider();
+          }
+          
       // 해안/계곡 경계에서 수평선 바깥 구름이 맵 중앙을 가리지 않도록 범위 유지
       void half;
     }
@@ -2971,6 +2963,7 @@
       const root = new THREE.Group();
       root.userData.charHeight = targetHeight;
       root.userData.disposed = false;
+      root.userData.assetPath = glbPath || "";
 
       const glider = createCustomGlider(fallbackColorHex, targetHeight, root);
       root.add(glider);
@@ -3542,6 +3535,8 @@
         nickname: myState.nickname,
         job: myState.job,
         level: myState.level,
+        role: isTeacherGM ? "teacher" : "student",
+        isGM: isTeacherGM,
         x: Number(myState.x.toFixed(2)),
         y: Number(myState.y.toFixed(2)),
         z: Number(myState.z.toFixed(2)),
@@ -3661,7 +3656,6 @@
                 author: myState.nickname,
                 updatedAt: serverTimestamp()
               });
-              sendWs({ type: "chat", uid: myState.uid, nickname: "📢 공지", text });
               showToast("📢 모든 학생 화면에 공지가 전송되었습니다!");
               closeModal();
             } catch (err) {
@@ -4728,8 +4722,7 @@
       });
 
       drawMinimap();
-      if (composer) composer.render();
-      else renderer.render(scene, camera);
+      renderer.render(scene, camera);
     }
 
     window.addEventListener("resize", () => {
