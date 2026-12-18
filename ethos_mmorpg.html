@@ -4754,13 +4754,19 @@
       currentUser = user;
       myState.uid = user.uid;
 
+      const ADMIN_EMAILS = [
+        "yuluy97@gmail.com"
+      ];
+      const userEmail = (user.email || "").toLowerCase();
+      const isAllowedAdminEmail = Boolean(userEmail && ADMIN_EMAILS.includes(userEmail));
+
       let hasTeacherClaim = false;
       try {
         const tokenRes = await user.getIdTokenResult();
         const claims = tokenRes.claims || {};
+        const claimRole = typeof claims.role === "string" ? claims.role.toLowerCase() : "";
         hasTeacherClaim =
-          claims.role === "teacher" ||
-          claims.role === "gm" ||
+          ["teacher", "gm", "admin"].includes(claimRole) ||
           claims.teacher === true ||
           claims.gm === true ||
           claims.admin === true;
@@ -4774,13 +4780,19 @@
         if (snap.exists()) {
           const d = snap.data() || {};
           const role = typeof d.role === "string" ? d.role.toLowerCase() : "";
-          isTeacherGM = hasTeacherClaim || role === "teacher" || role === "gm" || d.isGM === true;
+          isTeacherGM =
+            hasTeacherClaim ||
+            isAllowedAdminEmail ||
+            ["teacher", "gm", "admin", "교사", "관리자"].includes(role) ||
+            d.isGM === true ||
+            d.isAdmin === true ||
+            d.isTeacher === true;
 
           myState.nickname = sanitizeText(d.nickname || (isTeacherGM ? "윤리교사(GM)" : "탐험가"), 30);
           myState.job = sanitizeText(d.job || (isTeacherGM ? "아고라 수호자" : "의무론"), 20);
           myState.level = Math.max(1, Math.round(finiteOr(d.level, isTeacherGM ? 99 : 1)));
           myState.xp = clamp(Math.round(finiteOr(d.xp, 0)), 0, 99);
-          myState.spectrum = clamp(finiteOr(d.spectrum, 50), 0, 100);
+          myState.spectrum = clamp(Math.round(finiteOr(d.spectrum, 50)), 0, 100);
           myState.steleCount = Math.max(0, Math.round(finiteOr(d.steleCount, 0)));
 
           if (Array.isArray(d.openedChests)) {
@@ -4794,8 +4806,7 @@
             });
           }
         } else {
-          // 보안 수정: 프로필 문서가 없다는 이유만으로 GM 권한을 자동 부여하지 않음
-          isTeacherGM = hasTeacherClaim;
+          isTeacherGM = hasTeacherClaim || isAllowedAdminEmail;
           if (isTeacherGM) {
             myState.nickname = "윤리교사(GM)";
             myState.job = "아고라 수호자";
@@ -4809,7 +4820,12 @@
         }
       } catch (err) {
         console.warn("프로필 로드 경고:", err);
-        isTeacherGM = hasTeacherClaim;
+        isTeacherGM = hasTeacherClaim || isAllowedAdminEmail;
+        if (isTeacherGM) {
+          myState.nickname = "윤리교사(GM)";
+          myState.job = "아고라 수호자";
+          myState.level = 99;
+        }
         showToast("프로필 정보를 불러오지 못했습니다. 기본 설정으로 입장합니다.", "warn");
       }
 
