@@ -791,26 +791,87 @@
     // =========================================================================
     // 🎨 [커스텀 3D 대륙 & 캐릭터 에셋 통합 관리표]
     // =========================================================================
+    // =========================================================================
+    // 🎨 [커스텀 3D 대륙 · 6종 텍스처 · 물리 통합 설정표]
+    // =========================================================================
     const ASSET_MANIFEST = {
       worldMap: "./models/world_map.glb",
-      worldMapTargetWidth: 260,
-      oceanSeaLevel: -0.65,
+      worldMapTargetWidth: 650,   // 기존 260m 대비 2.5배 확장 (2배: 520, 3배: 780)
+      worldMapHeightScale: 1.0,   // 산·절벽 높이 추가 배율 (1.15~1.3이면 더 웅장함)
+      oceanSeaLevel: 0.50,        // 초기 해수면 높이(m) — GLB 스캔 후 자동 갱신
+      terrainSideDouble: true,    // Meshy 모델 일부 뒷면 누락 방지
       worldMapRotX: 0,
       worldMapRotY: 0,
-      buildings: [],
+      textures: {
+        grass:  "./textures/grass_tile.png",
+        rock:   "./textures/rock_tile.png",
+        sand:   "./textures/sand_tile.png",
+        lava:   "./textures/lava_tile.png",
+        marble: "./textures/marble_tile.png",
+        water:  "./textures/water_tile.png"
+      },
+      buildings: [
+        // 추후 다리·신전 GLB 추가 시 여기에 입력
+        // { url: "./models/bridge.glb", x: 0, z: 30, scale: 1.0, rotY: 0 }
+      ],
       playerHeight: 1.20,
       npcHeight: 1.26,
-      playerCharacter: "./models/player.glb",
-      gmCharacter: "./models/gm.glb",
+      // models/ 폴더에 업로드된 에셋만 경로 지정 (없는 GLB는 404 방지를 위해 "" 유지)
+      playerCharacter: "",
+      gmCharacter: "",
       npcs: {
-        kant: "./models/npc_kant.glb",
-        bentham: "./models/npc_bentham.glb",
-        aristotle: "./models/npc_aristotle.glb",
-        rawls: "./models/npc_rawls.glb"
+        kant: "",
+        bentham: "",
+        aristotle: "",
+        rawls: ""
       },
-      stele: "./models/stele.glb",
-      chest: "./models/chest.glb",
-      glider: "./models/glider.glb"
+      stele: "",
+      chest: "",
+      glider: ""
+    };
+
+    const WORLD_SCALE_MULT = ASSET_MANIFEST.worldMapTargetWidth / 260;
+    const WORLD_BOUND_RADIUS = Math.round(132 * WORLD_SCALE_MULT);   // 650m 기준 330m
+    const WORLD_CLAMP_LIMIT = Math.round(140 * WORLD_SCALE_MULT);    // 원격 유저 클램프 350m
+    const STELE_CLAMP_LIMIT = Math.round(135 * WORLD_SCALE_MULT);    // 비석 클램프 338m
+    const SKY_PROBE_Y = 600;                                         // 확대된 산봉우리 상공 탐색 높이
+
+    const TERRAIN_BLEND_CONFIG = {
+      tileScale: {
+        grass: 0.14,
+        rock: 0.11,
+        sand: 0.16,
+        lava: 0.13,
+        marble: 0.18,
+        water: 0.08
+      },
+      plazaCenter: [0, 0],
+      plazaRadius: 19.0 * WORLD_SCALE_MULT,
+      volcanoCenter: [-68 * WORLD_SCALE_MULT, -68 * WORLD_SCALE_MULT],
+      volcanoRadius: 52.0 * WORLD_SCALE_MULT,
+      origTintMix: 0.28,
+      shoreBandStart: 0.9,
+      shoreBandEnd: 5.0,
+      debugZones: false // V 키로 실시간 바이옴 영역 토글
+    };
+
+    const SOLID_COLLISION_CONFIG = {
+      playerRadius: 0.45,
+      maxStepUp: 1.35,
+      stepClearance: 0.38,
+      minWalkableNormalY: 0.58,
+      ejectInsideTerrain: true,
+      enableCameraCollision: true
+    };
+
+    const MOVE_CONFIG = {
+      walkSpeed: 7.5,
+      sprintSpeed: 12.8,
+      swimSpeed: 5.4,
+      swimSprintSpeed: 8.2,
+      swimExhaustedSpeed: 3.0,
+      glideSpeed: 15.5,
+      glideSinkSpeed: -2.4
     };
 
     // =========================================================================
@@ -1261,18 +1322,26 @@
 
     const canvas = document.getElementById("gameCanvas");
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.98;
+    renderer.toneMappingExposure = 1.02;
+
+    const MAX_ANISOTROPY = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const textureLoader = new THREE.TextureLoader();
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0022);
+    scene.fog = new THREE.FogExp2(0x7dd3fc, 0.00095);
 
-    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 680);
+    const camera = new THREE.PerspectiveCamera(
+      56,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      Math.max(1500, ASSET_MANIFEST.worldMapTargetWidth * 2.6)
+    );
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
@@ -1294,19 +1363,23 @@
     pmremGenerator.dispose();
     disposeObject3D(envScene, true);
 
+    // Three.js r128 EffectComposer는 MSAA 및 sRGB/ACES 톤매핑을 깨뜨리므로 기본 비활성화
+    const ENABLE_BLOOM = false;
     let composer = null;
-    if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+    if (ENABLE_BLOOM && THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
       composer = new THREE.EffectComposer(renderer);
+      composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       composer.addPass(new THREE.RenderPass(scene, camera));
       composer.addPass(new THREE.UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        0.14,
-        0.50,
-        1.05
+        0.10,
+        0.40,
+        1.15
       ));
     }
 
-    const skyGeo = new THREE.SphereGeometry(420, 32, 24);
+    const skyRadius = Math.max(900, ASSET_MANIFEST.worldMapTargetWidth * 1.6);
+    const skyGeo = new THREE.SphereGeometry(skyRadius, 32, 24);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -1342,25 +1415,30 @@
     scene.add(hemiLight);
 
     const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
-    sunLight.position.set(75, 110, -65);
+    sunLight.position.set(48, 72, -42);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 2048;
     sunLight.shadow.mapSize.height = 2048;
-    sunLight.shadow.camera.near = 5;
-    sunLight.shadow.camera.far = 320;
-    const dCam = 135;
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 260;
+    const dCam = 62; // 플레이어 주변만 정밀 추적해 그림자 해상도 확보
     sunLight.shadow.camera.left = -dCam;
     sunLight.shadow.camera.right = dCam;
     sunLight.shadow.camera.top = dCam;
     sunLight.shadow.camera.bottom = -dCam;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.04;
     scene.add(sunLight);
+    scene.add(sunLight.target);
 
+    // 외곽 바다 (대륙 크기 3.6배 연동)
+    const oceanSize = Math.max(2000, ASSET_MANIFEST.worldMapTargetWidth * 3.6);
     const oceanMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(900, 900),
+      new THREE.PlaneGeometry(oceanSize, oceanSize),
       new THREE.MeshStandardMaterial({
         color: 0x0284c7,
-        roughness: 0.22,
-        metalness: 0.55,
+        roughness: 0.20,
+        metalness: 0.42,
         transparent: true,
         opacity: 0.86
       })
@@ -1370,12 +1448,319 @@
     oceanMesh.receiveShadow = true;
     scene.add(oceanMesh);
 
+    const waterRepeat = Math.round(oceanSize / 21.5);
+    const oceanWaterTex = textureLoader.load(
+      ASSET_MANIFEST.textures.water,
+      () => {
+        oceanMesh.material.color.setHex(0xffffff);
+        oceanMesh.material.emissive = new THREE.Color(0x0369a1);
+        oceanMesh.material.emissiveIntensity = 0.16;
+        oceanMesh.material.needsUpdate = true;
+      },
+      undefined,
+      () => console.warn("수면 타일 미발견 (기본 바다색 유지):", ASSET_MANIFEST.textures.water)
+    );
+    oceanWaterTex.wrapS = oceanWaterTex.wrapT = THREE.RepeatWrapping;
+    oceanWaterTex.repeat.set(waterRepeat, waterRepeat);
+    oceanWaterTex.anisotropy = MAX_ANISOTROPY;
+    oceanWaterTex.encoding = THREE.sRGBEncoding;
+    oceanMesh.material.map = oceanWaterTex;
+
+    // 텍스처 선명화 및 진단 헬퍼
+    function configureTextureQuality(tex, isColorMap) {
+      if (!tex) return;
+      tex.anisotropy = MAX_ANISOTROPY;
+      tex.encoding = isColorMap ? THREE.sRGBEncoding : THREE.LinearEncoding;
+      if (!tex.isCompressedTexture) {
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = true;
+      }
+      tex.needsUpdate = true;
+    }
+
+    function enhanceMaterialTextures(rootObj, label = "model", forceDoubleSide = false) {
+      const colorKeys = ["map", "emissiveMap"];
+      const dataKeys = ["normalMap", "roughnessMap", "metalnessMap", "aoMap", "bumpMap", "alphaMap"];
+      let meshCount = 0;
+      let texturedCount = 0;
+      rootObj.traverse((child) => {
+        if (!child.isMesh) return;
+        meshCount++;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        let hasMap = false;
+        mats.forEach((m) => {
+          if (!m) return;
+          if (forceDoubleSide) m.side = THREE.DoubleSide;
+          colorKeys.forEach((k) => { if (m[k]) { configureTextureQuality(m[k], true); hasMap = true; } });
+          dataKeys.forEach((k) => { if (m[k]) configureTextureQuality(m[k], false); });
+          m.needsUpdate = true;
+        });
+        if (hasMap) texturedCount++;
+      });
+      console.info(`[텍스처 점검: ${label}] 메시 ${meshCount}개 / 텍스처 보유 ${texturedCount}개`);
+    }
+
+    // 6종 타일 텍스처 트리플래너(Triplanar) 바이옴 셰이더
+    const terrainShaderUniforms = {
+      uGrassTex: { value: null },  uReadyGrass: { value: 0.0 },
+      uRockTex: { value: null },   uReadyRock: { value: 0.0 },
+      uSandTex: { value: null },   uReadySand: { value: 0.0 },
+      uLavaTex: { value: null },   uReadyLava: { value: 0.0 },
+      uMarbleTex: { value: null }, uReadyMarble: { value: 0.0 },
+      uWaterTex: { value: null },  uReadyWater: { value: 0.0 },
+      uTime: { value: 0.0 },
+      uSeaLevel: { value: ASSET_MANIFEST.oceanSeaLevel },
+      uScaleGrass: { value: TERRAIN_BLEND_CONFIG.tileScale.grass },
+      uScaleRock: { value: TERRAIN_BLEND_CONFIG.tileScale.rock },
+      uScaleSand: { value: TERRAIN_BLEND_CONFIG.tileScale.sand },
+      uScaleLava: { value: TERRAIN_BLEND_CONFIG.tileScale.lava },
+      uScaleMarble: { value: TERRAIN_BLEND_CONFIG.tileScale.marble },
+      uScaleWater: { value: TERRAIN_BLEND_CONFIG.tileScale.water },
+      uPlazaCenter: { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.plazaCenter[0], TERRAIN_BLEND_CONFIG.plazaCenter[1]) },
+      uPlazaRadius: { value: TERRAIN_BLEND_CONFIG.plazaRadius },
+      uVolcanoCenter: { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.volcanoCenter[0], TERRAIN_BLEND_CONFIG.volcanoCenter[1]) },
+      uVolcanoRadius: { value: TERRAIN_BLEND_CONFIG.volcanoRadius },
+      uOrigTintMix: { value: TERRAIN_BLEND_CONFIG.origTintMix },
+      uShoreStart: { value: TERRAIN_BLEND_CONFIG.shoreBandStart },
+      uShoreEnd: { value: TERRAIN_BLEND_CONFIG.shoreBandEnd },
+      uDebugZones: { value: TERRAIN_BLEND_CONFIG.debugZones ? 1.0 : 0.0 }
+    };
+
+    function registerTile(url, texKey, readyKey) {
+      const tex = textureLoader.load(
+        url,
+        () => {
+          terrainShaderUniforms[readyKey].value = 1.0;
+          console.info(`[타일 로드 완료] ${url}`);
+        },
+        undefined,
+        () => {
+          console.warn(`[타일 로드 실패] ${url}`);
+        }
+      );
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = MAX_ANISOTROPY;
+      // 셰이더에서 수동 감마 보정(pow 2.2)하므로 LinearEncoding 유지
+      terrainShaderUniforms[texKey].value = tex;
+    }
+
+    registerTile(ASSET_MANIFEST.textures.grass,  "uGrassTex",  "uReadyGrass");
+    registerTile(ASSET_MANIFEST.textures.rock,   "uRockTex",   "uReadyRock");
+    registerTile(ASSET_MANIFEST.textures.sand,   "uSandTex",   "uReadySand");
+    registerTile(ASSET_MANIFEST.textures.lava,   "uLavaTex",   "uReadyLava");
+    registerTile(ASSET_MANIFEST.textures.marble, "uMarbleTex", "uReadyMarble");
+    registerTile(ASSET_MANIFEST.textures.water,  "uWaterTex",  "uReadyWater");
+
+    function applyTriplanarBiomeShader(mesh) {
+      const srcMat = mesh.material;
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: (srcMat && srcMat.map) ? srcMat.map : null,
+        normalMap: (srcMat && srcMat.normalMap) ? srcMat.normalMap : null,
+        vertexColors: Boolean(mesh.geometry && mesh.geometry.attributes && mesh.geometry.attributes.color),
+        roughness: 1.0,
+        metalness: 0.0,
+        side: ASSET_MANIFEST.terrainSideDouble ? THREE.DoubleSide : THREE.FrontSide
+      });
+      if (mat.map) configureTextureQuality(mat.map, true);
+      if (mat.normalMap) configureTextureQuality(mat.normalMap, false);
+      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-triplanar-vc-v3" : "ethos-triplanar-v3");
+
+      mat.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, terrainShaderUniforms);
+
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            "#include <common>",
+            `#include <common>
+             varying vec3 vTriPos;
+             varying vec3 vTriNorm;`
+          )
+          .replace(
+            "#include <worldpos_vertex>",
+            `#include <worldpos_vertex>
+             vTriPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+             vec3 tb_colLenSq = vec3(
+               max(dot(modelMatrix[0].xyz, modelMatrix[0].xyz), 0.00001),
+               max(dot(modelMatrix[1].xyz, modelMatrix[1].xyz), 0.00001),
+               max(dot(modelMatrix[2].xyz, modelMatrix[2].xyz), 0.00001)
+             );
+             vTriNorm = normalize(mat3(modelMatrix) * (objectNormal / tb_colLenSq));`
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            "#include <common>",
+            `#include <common>
+             varying vec3 vTriPos;
+             varying vec3 vTriNorm;
+             uniform sampler2D uGrassTex;  uniform float uReadyGrass;
+             uniform sampler2D uRockTex;   uniform float uReadyRock;
+             uniform sampler2D uSandTex;   uniform float uReadySand;
+             uniform sampler2D uLavaTex;   uniform float uReadyLava;
+             uniform sampler2D uMarbleTex; uniform float uReadyMarble;
+             uniform sampler2D uWaterTex;  uniform float uReadyWater;
+             uniform float uTime;
+             uniform float uSeaLevel;
+             uniform float uScaleGrass, uScaleRock, uScaleSand, uScaleLava, uScaleMarble, uScaleWater;
+             uniform vec2 uPlazaCenter, uVolcanoCenter;
+             uniform float uPlazaRadius, uVolcanoRadius;
+             uniform float uOrigTintMix, uShoreStart, uShoreEnd, uDebugZones;
+
+             float tb_hash(vec2 p) {
+               return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+             }
+             float tb_noise(vec2 p) {
+               vec2 i = floor(p), f = fract(p);
+               f = f * f * (3.0 - 2.0 * f);
+               float a = tb_hash(i), b = tb_hash(i + vec2(1.0, 0.0));
+               float c = tb_hash(i + vec2(0.0, 1.0)), d = tb_hash(i + vec2(1.0, 1.0));
+               return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+             }
+             vec3 tb_triWeights(vec3 n) {
+               vec3 a = abs(n);
+               vec3 a2 = a * a;
+               vec3 w = a2 * a2;
+               return w / max(dot(w, vec3(1.0)), 0.0001);
+             }
+             vec3 tb_sampleTri(sampler2D tex, vec3 p, vec3 w, float sc) {
+               vec3 c = texture2D(tex, p.zy * sc).rgb * w.x
+                      + texture2D(tex, p.xz * sc).rgb * w.y
+                      + texture2D(tex, p.xy * sc).rgb * w.z;
+               return pow(max(c, vec3(0.0)), vec3(2.2));
+             }`
+          )
+          .replace(
+            "#include <map_fragment>",
+            `#include <map_fragment>
+             vec3 tb_origLinear = diffuseColor.rgb;
+             vec3 tb_orig = pow(max(tb_origLinear, vec3(0.0)), vec3(1.0 / 2.2));
+             float tb_lum = dot(tb_orig, vec3(0.299, 0.587, 0.114));
+             float tb_cMax = max(tb_orig.r, max(tb_orig.g, tb_orig.b));
+             float tb_cMin = min(tb_orig.r, min(tb_orig.g, tb_orig.b));
+             float tb_sat = (tb_cMax > 0.001) ? (tb_cMax - tb_cMin) / tb_cMax : 0.0;
+
+             vec3 tb_n = normalize(vTriNorm);
+             vec3 tb_tw = tb_triWeights(tb_n);
+             float tb_flat = abs(tb_n.y);
+             float tb_h = vTriPos.y - uSeaLevel;
+
+             float tb_waterFlat = smoothstep(0.025, 0.085, tb_orig.b - tb_orig.r)
+                                * smoothstep(-0.02, 0.05, tb_orig.g - tb_orig.r)
+                                * smoothstep(0.35, 0.65, tb_flat);
+             float tb_waterfall = smoothstep(0.11, 0.20, tb_orig.b - tb_orig.r)
+                                * smoothstep(0.05, 0.13, tb_orig.g - tb_orig.r);
+             float tb_wWater = clamp(max(tb_waterFlat, tb_waterfall), 0.0, 1.0);
+
+             float tb_nwDist = length(vTriPos.xz - uVolcanoCenter);
+             float tb_nwZone = 1.0 - smoothstep(uVolcanoRadius * 0.55, uVolcanoRadius, tb_nwDist);
+             float tb_lavaColMask = max(
+               smoothstep(0.28, 0.12, tb_lum) * (1.0 - tb_wWater),
+               max(
+                 smoothstep(0.18, 0.34, tb_orig.r - tb_orig.b) * smoothstep(0.30, 0.55, tb_orig.r),
+                 smoothstep(0.03, 0.10, tb_orig.b - tb_orig.g) * smoothstep(0.48, 0.24, tb_lum)
+               )
+             );
+             float tb_wLava = clamp(max(tb_lavaColMask, tb_nwZone * 0.65 * smoothstep(0.60, 0.25, tb_lum)), 0.0, 1.0);
+             tb_wLava *= (1.0 - tb_wWater);
+
+             float tb_edgeNoise = (tb_noise(vTriPos.xz * 0.09) - 0.5) * 14.0;
+             float tb_plazaDist = length(vTriPos.xz - uPlazaCenter) + tb_edgeNoise;
+             float tb_wMarble = (1.0 - smoothstep(uPlazaRadius * 0.65, uPlazaRadius, tb_plazaDist))
+                              * smoothstep(0.80, 0.93, tb_flat)
+                              * (1.0 - tb_wWater) * (1.0 - tb_wLava);
+
+             float tb_slopeRock = 1.0 - smoothstep(0.55, 0.82, tb_flat);
+             float tb_colRock = smoothstep(0.18, 0.06, tb_sat)
+                              * smoothstep(0.18, 0.30, tb_lum)
+                              * smoothstep(0.88, 0.65, tb_lum) * 0.65;
+             float tb_wRock = clamp(max(tb_slopeRock, tb_colRock), 0.0, 1.0)
+                            * (1.0 - tb_wWater) * (1.0 - tb_wLava * 0.85) * (1.0 - tb_wMarble * 0.9);
+
+             float tb_shore = (1.0 - smoothstep(uShoreStart, uShoreEnd, tb_h)) * smoothstep(0.58, 0.84, tb_flat);
+             float tb_warmSand = smoothstep(-0.02, 0.06, tb_orig.r - tb_orig.g)
+                               * smoothstep(0.03, 0.11, tb_orig.g - tb_orig.b)
+                               * smoothstep(0.38, 0.58, tb_lum)
+                               * smoothstep(0.65, 0.88, tb_flat);
+             float tb_wSand = clamp(max(tb_shore, tb_warmSand * 0.9), 0.0, 1.0)
+                            * (1.0 - tb_wWater) * (1.0 - tb_wLava) * (1.0 - tb_wMarble);
+
+             float tb_greenHint = smoothstep(-0.01, 0.05, tb_orig.g - tb_orig.r)
+                                * smoothstep(0.0, 0.05, tb_orig.g - tb_orig.b);
+             float tb_rem = max(0.0, 1.0 - tb_wWater - tb_wLava - tb_wMarble - tb_wRock - tb_wSand);
+             float tb_wGrass = max(tb_rem, tb_greenHint * smoothstep(0.55, 0.82, tb_flat)
+                                           * (1.0 - tb_wWater) * (1.0 - tb_wLava) * (1.0 - tb_wMarble));
+
+             float tb_sum = max(tb_wGrass + tb_wRock + tb_wSand + tb_wLava + tb_wMarble + tb_wWater, 0.0001);
+             tb_wGrass /= tb_sum;  tb_wRock /= tb_sum;   tb_wSand /= tb_sum;
+             tb_wLava /= tb_sum;   tb_wMarble /= tb_sum; tb_wWater /= tb_sum;
+
+             vec3 tb_cGrass  = mix(tb_origLinear, tb_sampleTri(uGrassTex,  vTriPos, tb_tw, uScaleGrass),  uReadyGrass);
+             vec3 tb_cRock   = mix(tb_origLinear, tb_sampleTri(uRockTex,   vTriPos, tb_tw, uScaleRock),   uReadyRock);
+             vec3 tb_cSand   = mix(tb_origLinear, tb_sampleTri(uSandTex,   vTriPos, tb_tw, uScaleSand),   uReadySand);
+             vec3 tb_cLava   = mix(tb_origLinear, tb_sampleTri(uLavaTex,   vTriPos, tb_tw, uScaleLava),   uReadyLava);
+             vec3 tb_cMarble = mix(tb_origLinear, tb_sampleTri(uMarbleTex, vTriPos, tb_tw, uScaleMarble), uReadyMarble);
+
+             vec3 tb_wt1 = tb_sampleTri(uWaterTex, vTriPos + vec3(uTime * 1.1, 0.0, uTime * 0.7), tb_tw, uScaleWater);
+             vec3 tb_wt2 = tb_sampleTri(uWaterTex, vTriPos + vec3(-uTime * 0.65, 0.0, uTime * 0.95), tb_tw, uScaleWater * 1.45);
+             vec3 tb_cWater = mix(tb_origLinear, mix(tb_wt1, tb_wt2, 0.42), uReadyWater);
+
+             float tb_lavaGlow = smoothstep(0.25, 0.55, tb_cLava.r - tb_cLava.b) * smoothstep(0.22, 0.62, tb_cLava.r) * uReadyLava;
+             vec3 tb_blended = tb_cGrass * tb_wGrass + tb_cRock * tb_wRock + tb_cSand * tb_wSand
+                             + tb_cLava * tb_wLava + tb_cMarble * tb_wMarble + tb_cWater * tb_wWater;
+
+             vec3 tb_normTint = clamp(tb_orig / max(tb_lum, 0.25), vec3(0.84), vec3(1.16));
+             float tb_macro = 0.93 + 0.14 * tb_noise(vTriPos.xz * 0.032);
+             vec3 tb_finalCol = tb_blended * mix(vec3(1.0), tb_normTint, uOrigTintMix * (1.0 - tb_wWater)) * tb_macro;
+
+             vec3 tb_debugCol = vec3(0.15, 0.85, 0.20) * tb_wGrass
+                              + vec3(0.45, 0.45, 0.48) * tb_wRock
+                              + vec3(0.95, 0.85, 0.20) * tb_wSand
+                              + vec3(0.95, 0.20, 0.10) * tb_wLava
+                              + vec3(0.95, 0.70, 0.90) * tb_wMarble
+                              + vec3(0.10, 0.55, 0.95) * tb_wWater;
+
+             diffuseColor.rgb = (uDebugZones > 0.5) ? tb_debugCol : tb_finalCol;
+             float tb_anyReady = clamp(
+               tb_wGrass * uReadyGrass + tb_wRock * uReadyRock + tb_wSand * uReadySand
+               + tb_wLava * uReadyLava + tb_wMarble * uReadyMarble + tb_wWater * uReadyWater, 0.0, 1.0
+             );`
+          )
+          .replace(
+            "#include <roughnessmap_fragment>",
+            `#include <roughnessmap_fragment>
+             float tb_wetShore = tb_wSand * (1.0 - smoothstep(0.0, 0.48, tb_h));
+             float tb_targetRough = tb_wGrass * 0.91 + tb_wRock * 0.83 + tb_wSand * 0.87
+                                  + tb_wLava * mix(0.78, 0.25, tb_lavaGlow)
+                                  + tb_wMarble * 0.62 + tb_wWater * 0.18;
+             tb_targetRough = mix(tb_targetRough, 0.38, tb_wetShore);
+             roughnessFactor = mix(roughnessFactor, tb_targetRough, tb_anyReady);`
+          )
+          .replace(
+            "#include <metalnessmap_fragment>",
+            `#include <metalnessmap_fragment>
+             float tb_targetMetal = tb_wMarble * 0.05 + tb_wWater * 0.35;
+             metalnessFactor = mix(metalnessFactor, tb_targetMetal, tb_anyReady);`
+          )
+          .replace(
+            "#include <emissivemap_fragment>",
+            `#include <emissivemap_fragment>
+             totalEmissiveRadiance += vec3(1.0, 0.42, 0.06) * tb_lavaGlow * tb_wLava * (0.85 + 0.25 * sin(uTime * 1.8));
+             totalEmissiveRadiance += vec3(0.04, 0.34, 0.52) * tb_wWater * uReadyWater * 0.20;`
+          );
+      };
+
+      mesh.material = mat;
+    }
+
     // =========================================================================
     // 고속 2D 공간 삼각형 해시 그리드 (매 프레임 전체 GLB 레이캐스팅 제거 + 벽/절벽 충돌 차단)
     // =========================================================================
-    const MAX_STEP_HEIGHT = 1.15;
-    const PLAYER_RADIUS = 0.38;
-    const CELL_SIZE = 4.0;
+    const MAX_STEP_HEIGHT = SOLID_COLLISION_CONFIG.maxStepUp;
+    const STEP_CLEARANCE = SOLID_COLLISION_CONFIG.stepClearance;
+    const PLAYER_RADIUS = SOLID_COLLISION_CONFIG.playerRadius;
+    const CELL_SIZE = 6.0;
     const GRID_BIAS = 2048;
     const GRID_STRIDE = 4096;
 
@@ -1390,7 +1775,9 @@
       globalWallTris: []
     };
 
-    const lastGroundCache = { valid: false, version: -1, x: 0, z: 0, refY: 0, y: 0, blocked: false };
+    const terrainMeshes = [];
+    const walkableMeshes = [];
+    const autoPlacedBuildings = [];
 
     function getCellKey(cx, cz) {
       return (cx + GRID_BIAS) * GRID_STRIDE + (cz + GRID_BIAS);
@@ -1402,7 +1789,7 @@
       const cMinZ = Math.floor(minZ / CELL_SIZE);
       const cMaxZ = Math.floor(maxZ / CELL_SIZE);
       const span = (cMaxX - cMinX + 1) * (cMaxZ - cMinZ + 1);
-      if (span > 144) {
+      if (span > 196) {
         globalList.push(idx);
         return;
       }
@@ -1419,8 +1806,14 @@
       }
     }
 
-    const walkableMeshes = [];
-    const autoPlacedBuildings = [];
+    function isObjectVisibleInHierarchy(obj) {
+      let curr = obj;
+      while (curr) {
+        if (!curr.visible) return false;
+        curr = curr.parent;
+      }
+      return true;
+    }
 
     function rebuildSpatialCollider() {
       spatialCollider.floorTris = [];
@@ -1433,7 +1826,6 @@
       if (walkableMeshes.length === 0) {
         spatialCollider.built = false;
         spatialCollider.version += 1;
-        lastGroundCache.valid = false;
         return;
       }
 
@@ -1443,61 +1835,81 @@
       const e1 = new THREE.Vector3();
       const e2 = new THREE.Vector3();
       const normal = new THREE.Vector3();
+      const instMat = new THREE.Matrix4();
+      const finalMat = new THREE.Matrix4();
 
       walkableMeshes.forEach((rootObj) => {
+        const isTerrainFlag = terrainMeshes.includes(rootObj) ? 1 : 0;
         rootObj.updateMatrixWorld(true);
         rootObj.traverse((child) => {
-          if (!child.isMesh || !child.visible || !child.geometry) return;
+          if (!child.isMesh || !child.geometry || !isObjectVisibleInHierarchy(child)) return;
           const pos = child.geometry.attributes.position;
           if (!pos) return;
           const index = child.geometry.index;
           const triCount = index ? Math.floor(index.count / 3) : Math.floor(pos.count / 3);
-          const mw = child.matrixWorld;
+          const instanceCount = child.isInstancedMesh ? child.count : 1;
 
-          for (let i = 0; i < triCount; i++) {
-            const i0 = index ? index.getX(i * 3) : i * 3;
-            const i1 = index ? index.getX(i * 3 + 1) : i * 3 + 1;
-            const i2 = index ? index.getX(i * 3 + 2) : i * 3 + 2;
-
-            vA.fromBufferAttribute(pos, i0).applyMatrix4(mw);
-            vB.fromBufferAttribute(pos, i1).applyMatrix4(mw);
-            vC.fromBufferAttribute(pos, i2).applyMatrix4(mw);
-
-            e1.subVectors(vB, vA);
-            e2.subVectors(vC, vA);
-            normal.crossVectors(e1, e2);
-            const nLen = normal.length();
-            if (nLen < 1e-6) continue;
-
-            const minX = Math.min(vA.x, vB.x, vC.x);
-            const maxX = Math.max(vA.x, vB.x, vC.x);
-            const minZ = Math.min(vA.z, vB.z, vC.z);
-            const maxZ = Math.max(vA.z, vB.z, vC.z);
-            const minY = Math.min(vA.y, vB.y, vC.y);
-            const maxY = Math.max(vA.y, vB.y, vC.y);
-
-            const absNyRatio = Math.abs(normal.y) / nLen;
-            if (absNyRatio >= 0.35) {
-              const det = e1.x * e2.z - e2.x * e1.z;
-              if (Math.abs(det) < 1e-6) continue;
-              const fIdx = spatialCollider.floorTris.length;
-              spatialCollider.floorTris.push([
-                vA.x, vA.y, vA.z,
-                e1.x, e1.y, e1.z,
-                e2.x, e2.y, e2.z,
-                1.0 / det,
-                minX, maxX, minZ, maxZ
-              ]);
-              insertBoundsIntoGrid(spatialCollider.floorGrid, spatialCollider.globalFloorTris, fIdx, minX, maxX, minZ, maxZ);
+          for (let inst = 0; inst < instanceCount; inst++) {
+            if (child.isInstancedMesh) {
+              child.getMatrixAt(inst, instMat);
+              finalMat.multiplyMatrices(child.matrixWorld, instMat);
             } else {
-              const wIdx = spatialCollider.wallTris.length;
-              spatialCollider.wallTris.push([
-                vA.x, vA.y, vA.z,
-                e1.x, e1.y, e1.z,
-                e2.x, e2.y, e2.z,
-                minY, maxY, minX, maxX, minZ, maxZ
-              ]);
-              insertBoundsIntoGrid(spatialCollider.wallGrid, spatialCollider.globalWallTris, wIdx, minX, maxX, minZ, maxZ);
+              finalMat.copy(child.matrixWorld);
+            }
+
+            for (let i = 0; i < triCount; i++) {
+              const i0 = index ? index.getX(i * 3) : i * 3;
+              const i1 = index ? index.getX(i * 3 + 1) : i * 3 + 1;
+              const i2 = index ? index.getX(i * 3 + 2) : i * 3 + 2;
+
+              vA.fromBufferAttribute(pos, i0).applyMatrix4(finalMat);
+              vB.fromBufferAttribute(pos, i1).applyMatrix4(finalMat);
+              vC.fromBufferAttribute(pos, i2).applyMatrix4(finalMat);
+
+              e1.subVectors(vB, vA);
+              e2.subVectors(vC, vA);
+              normal.crossVectors(e1, e2);
+              const nLen = normal.length();
+              if (nLen < 1e-6) continue;
+
+              const minX = Math.min(vA.x, vB.x, vC.x);
+              const maxX = Math.max(vA.x, vB.x, vC.x);
+              const minZ = Math.min(vA.z, vB.z, vC.z);
+              const maxZ = Math.max(vA.z, vB.z, vC.z);
+              const minY = Math.min(vA.y, vB.y, vC.y);
+              const maxY = Math.max(vA.y, vB.y, vC.y);
+
+              const nyRatio = normal.y / nLen;
+              const absNyRatio = Math.abs(nyRatio);
+
+              // 경사면(45°~63°)은 바닥과 벽 모두 등록해 지붕·절벽 관통 차단
+              if (absNyRatio >= 0.45) {
+                const det = e1.x * e2.z - e2.x * e1.z;
+                if (Math.abs(det) >= 1e-6) {
+                  const fIdx = spatialCollider.floorTris.length;
+                  spatialCollider.floorTris.push([
+                    vA.x, vA.y, vA.z,
+                    e1.x, e1.y, e1.z,
+                    e2.x, e2.y, e2.z,
+                    1.0 / det,
+                    minX, maxX, minZ, maxZ,
+                    nyRatio, isTerrainFlag
+                  ]);
+                  insertBoundsIntoGrid(spatialCollider.floorGrid, spatialCollider.globalFloorTris, fIdx, minX, maxX, minZ, maxZ);
+                }
+              }
+              if (absNyRatio < Math.max(0.70, SOLID_COLLISION_CONFIG.minWalkableNormalY)) {
+                const wIdx = spatialCollider.wallTris.length;
+                spatialCollider.wallTris.push([
+                  vA.x, vA.y, vA.z,
+                  e1.x, e1.y, e1.z,
+                  e2.x, e2.y, e2.z,
+                  minY, maxY, minX, maxX, minZ, maxZ,
+                  vB.x, vB.y, vB.z,
+                  vC.x, vC.y, vC.z
+                ]);
+                insertBoundsIntoGrid(spatialCollider.wallGrid, spatialCollider.globalWallTris, wIdx, minX, maxX, minZ, maxZ);
+              }
             }
           }
         });
@@ -1505,7 +1917,7 @@
 
       spatialCollider.built = true;
       spatialCollider.version += 1;
-      lastGroundCache.valid = false;
+      console.info(`[충돌체 구축 완료] floorTris=${spatialCollider.floorTris.length}, wallTris=${spatialCollider.wallTris.length}`);
     }
 
     function testFloorTri(tri, x, z) {
@@ -1522,26 +1934,56 @@
     }
 
     function getFallbackHeight(x, z) {
-      const r = Math.hypot(x, z);
+      const sx = x / WORLD_SCALE_MULT;
+      const sz = z / WORLD_SCALE_MULT;
+      const r = Math.hypot(sx, sz);
       if (r <= 16.0) return 0.25;
       if (r > 16.0 && r < 26.0) {
-        if (Math.abs(x) < 2.6 || Math.abs(z) < 2.6) {
+        if (Math.abs(sx) < 2.6 || Math.abs(sz) < 2.6) {
           return 0.25 + Math.sin(((r - 16.0) / 10.0) * Math.PI) * 1.15;
         }
         return -1.25;
       }
-      const cliffDist = Math.hypot(x, z + 56);
+      const cliffDist = Math.hypot(sx, sz + 56);
       if (cliffDist < 18.0) {
         const plateau = Math.max(0, 1 - Math.max(0, cliffDist - 7.5) / 10.5);
-        return 0.3 + plateau * 12.7;
+        return 0.3 + plateau * 12.7 * Math.max(1, WORLD_SCALE_MULT * 0.7);
       }
-      const hill = Math.sin(x * 0.055) * Math.cos(z * 0.055) * 2.1 + Math.sin((x + z) * 0.035) * 1.2;
+      const hill = Math.sin(sx * 0.055) * Math.cos(sz * 0.055) * 2.1 + Math.sin((sx + sz) * 0.035) * 1.2;
       const edgeBlend = Math.min(1, (r - 26.0) / 8.0);
-      return 0.25 + Math.max(-0.1, hill) * edgeBlend;
+      return 0.25 + Math.max(-0.1, hill * Math.max(1, WORLD_SCALE_MULT * 0.65)) * edgeBlend;
     }
 
-    // { found, y, blocked } 반환 — 모든 충돌면이 현재 발 높이 + MAX_STEP_HEIGHT보다 높으면 blocked: true
-    function sampleSurfaceAt(x, z, currentY = 180) {
+    // 속 빈 대륙(world_map.glb) 겉껍질 안쪽 끼임 여부 고속 판별
+    function isPointUnderTerrainShell(x, testY, z) {
+      if (!spatialCollider.built || terrainMeshes.length === 0) return false;
+      const cx = Math.floor(x / CELL_SIZE);
+      const cz = Math.floor(z / CELL_SIZE);
+      const bucket = spatialCollider.floorGrid.get(getCellKey(cx, cz));
+
+      let minAboveY = Infinity;
+      let minAboveNy = 0;
+
+      const checkIdx = (idx) => {
+        const tri = spatialCollider.floorTris[idx];
+        if (tri[15] !== 1) return;
+        const h = testFloorTri(tri, x, z);
+        if (h !== null && h > testY && h < minAboveY) {
+          minAboveY = h;
+          minAboveNy = tri[14];
+        }
+      };
+
+      if (bucket) {
+        for (let i = 0; i < bucket.length; i++) checkIdx(bucket[i]);
+      }
+      const globals = spatialCollider.globalFloorTris;
+      for (let i = 0; i < globals.length; i++) checkIdx(globals[i]);
+
+      return minAboveY !== Infinity && minAboveNy > 0.15;
+    }
+
+    function sampleSurfaceAt(x, z, currentY = SKY_PROBE_Y) {
       if (!spatialCollider.built) {
         return { found: true, y: getFallbackHeight(x, z), blocked: false };
       }
@@ -1571,7 +2013,7 @@
       if (hitCount === 0) {
         return { found: false, y: ASSET_MANIFEST.oceanSeaLevel - 15.0, blocked: false };
       }
-      if (currentY > 100) {
+      if (currentY >= 500) {
         return { found: true, y: highestHit, blocked: false };
       }
       if (bestWalkable !== -Infinity) {
@@ -1580,29 +2022,8 @@
       return { found: true, y: currentY, blocked: true };
     }
 
-    function getSurfaceHeightAt(x, z, currentY = 180) {
+    function getSurfaceHeightAt(x, z, currentY = SKY_PROBE_Y) {
       return sampleSurfaceAt(x, z, currentY).y;
-    }
-
-    function getCachedGroundY(x, z, refY) {
-      if (
-        lastGroundCache.valid &&
-        lastGroundCache.version === spatialCollider.version &&
-        Math.abs(x - lastGroundCache.x) < 0.02 &&
-        Math.abs(z - lastGroundCache.z) < 0.02 &&
-        Math.abs(refY - lastGroundCache.refY) < 0.5
-      ) {
-        return lastGroundCache.y;
-      }
-      const sample = sampleSurfaceAt(x, z, refY);
-      lastGroundCache.valid = true;
-      lastGroundCache.version = spatialCollider.version;
-      lastGroundCache.x = x;
-      lastGroundCache.z = z;
-      lastGroundCache.refY = refY;
-      lastGroundCache.y = sample.y;
-      lastGroundCache.blocked = sample.blocked;
-      return sample.y;
     }
 
     function isHorizontalBlocked(ox, oy, oz, dirX, dirZ, maxDist) {
@@ -1619,8 +2040,7 @@
         if (tested.has(idx)) return false;
         tested.add(idx);
         const tri = spatialCollider.wallTris[idx];
-        // 허리 높이 구간에 걸치는 벽/절벽만 검사 (낮은 턱·계단은 MAX_STEP_HEIGHT가 처리)
-        if (tri[10] < oy - 0.1 || tri[9] > oy + 0.45) return false;
+        if (tri[10] < oy - 0.05 || tri[9] > oy + 0.05) return false;
         const e1x = tri[3], e1y = tri[4], e1z = tri[5];
         const e2x = tri[6], e2y = tri[7], e2z = tri[8];
         const pvx = -dirZ * e2y;
@@ -1659,6 +2079,208 @@
       return false;
     }
 
+    function closestPointOnTri(px, py, pz, tri, out) {
+      const ax = tri[0], ay = tri[1], az = tri[2];
+      const bx = tri[15], by = tri[16], bz = tri[17];
+      const cx = tri[18], cy = tri[19], cz = tri[20];
+      const abx = tri[3], aby = tri[4], abz = tri[5];
+      const acx = tri[6], acy = tri[7], acz = tri[8];
+
+      const apx = px - ax, apy = py - ay, apz = pz - az;
+      const d1 = abx * apx + aby * apy + abz * apz;
+      const d2 = acx * apx + acy * apy + acz * apz;
+      if (d1 <= 0 && d2 <= 0) { out.x = ax; out.y = ay; out.z = az; return; }
+
+      const bpx = px - bx, bpy = py - by, bpz = pz - bz;
+      const d3 = abx * bpx + aby * bpy + abz * bpz;
+      const d4 = acx * bpx + acy * bpy + acz * bpz;
+      if (d3 >= 0 && d4 <= d3) { out.x = bx; out.y = by; out.z = bz; return; }
+
+      const vc = d1 * d4 - d3 * d2;
+      if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+        const v = d1 / (d1 - d3);
+        out.x = ax + v * abx; out.y = ay + v * aby; out.z = az + v * abz;
+        return;
+      }
+
+      const cpx = px - cx, cpy = py - cy, cpz = pz - cz;
+      const d5 = abx * cpx + aby * cpy + abz * cpz;
+      const d6 = acx * cpx + acy * cpy + acz * cpz;
+      if (d6 >= 0 && d5 <= d6) { out.x = cx; out.y = cy; out.z = cz; return; }
+
+      const vb = d5 * d2 - d1 * d6;
+      if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+        const w = d2 / (d2 - d6);
+        out.x = ax + w * acx; out.y = ay + w * acy; out.z = az + w * acz;
+        return;
+      }
+
+      const va = d3 * d6 - d5 * d4;
+      if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) {
+        const w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+        out.x = bx + w * (cx - bx); out.y = by + w * (cy - by); out.z = bz + w * (cz - bz);
+        return;
+      }
+
+      const denom = 1.0 / (va + vb + vc);
+      const v = vb * denom;
+      const w = vc * denom;
+      out.x = ax + abx * v + acx * w;
+      out.y = ay + aby * v + acy * w;
+      out.z = az + abz * v + acz * w;
+    }
+
+    const _tmpClosest = { x: 0, y: 0, z: 0 };
+    function resolveWallCollisions(x, y, z, radius, charHeight, fallbackDirX = 0, fallbackDirZ = 0) {
+      if (!spatialCollider.built) return { x, z };
+      const sampleHeights = [
+        y + 0.50,
+        y + Math.min(0.80, charHeight * 0.66),
+        y + Math.min(1.08, charHeight * 0.90)
+      ];
+      const minBlockY = y + STEP_CLEARANCE;
+      const maxBlockY = y + charHeight;
+
+      for (let iter = 0; iter < 2; iter++) {
+        const cMinX = Math.floor((x - radius) / CELL_SIZE);
+        const cMaxX = Math.floor((x + radius) / CELL_SIZE);
+        const cMinZ = Math.floor((z - radius) / CELL_SIZE);
+        const cMaxZ = Math.floor((z + radius) / CELL_SIZE);
+        const tested = new Set();
+
+        const testTri = (idx) => {
+          if (tested.has(idx)) return;
+          tested.add(idx);
+          const tri = spatialCollider.wallTris[idx];
+          if (tri[10] < minBlockY || tri[9] > maxBlockY) return;
+          if (tri[12] < x - radius || tri[11] > x + radius || tri[14] < z - radius || tri[13] > z + radius) return;
+
+          for (let s = 0; s < sampleHeights.length; s++) {
+            const sy = sampleHeights[s];
+            closestPointOnTri(x, sy, z, tri, _tmpClosest);
+            if (_tmpClosest.y < minBlockY || _tmpClosest.y > maxBlockY) continue;
+            const dx = x - _tmpClosest.x;
+            const dy = sy - _tmpClosest.y;
+            const dz = z - _tmpClosest.z;
+            const distSq = dx * dx + dy * dy + dz * dz;
+            if (distSq >= radius * radius) continue;
+
+            const neededH = Math.sqrt(Math.max(0, radius * radius - dy * dy));
+            const hLen = Math.hypot(dx, dz);
+            if (hLen < neededH) {
+              const push = neededH - hLen;
+              if (hLen > 1e-4) {
+                x += (dx / hLen) * push;
+                z += (dz / hLen) * push;
+              } else if (fallbackDirX !== 0 || fallbackDirZ !== 0) {
+                x -= fallbackDirX * push;
+                z -= fallbackDirZ * push;
+              }
+            }
+          }
+        };
+
+        for (let cx = cMinX; cx <= cMaxX; cx++) {
+          for (let cz = cMinZ; cz <= cMaxZ; cz++) {
+            const bucket = spatialCollider.wallGrid.get(getCellKey(cx, cz));
+            if (!bucket) continue;
+            for (let i = 0; i < bucket.length; i++) testTri(bucket[i]);
+          }
+        }
+        const gWalls = spatialCollider.globalWallTris;
+        for (let i = 0; i < gWalls.length; i++) testTri(gWalls[i]);
+      }
+      return { x, z };
+    }
+
+    function resolveEntityObstacles(x, z, y, radius = PLAYER_RADIUS) {
+      const pushFrom = (ox, oz, oy, minDist) => {
+        if (Math.abs(y - oy) > 1.8) return;
+        const dx = x - ox;
+        const dz = z - oz;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < minDist * minDist) {
+          const d = Math.sqrt(dSq);
+          if (d > 1e-4) {
+            x = ox + (dx / d) * minDist;
+            z = oz + (dz / d) * minDist;
+          } else {
+            x += minDist;
+          }
+        }
+      };
+      PHILOSOPHERS.forEach((npc) => pushFrom(npc.x, npc.z, npc.y, radius + 0.45));
+      WISDOM_CHESTS.forEach((ch) => pushFrom(ch.x, ch.z, ch.y, radius + 0.48));
+      stelesList.forEach((st) => pushFrom(st.x, st.z, st.y, radius + 0.36));
+      return { x, z };
+    }
+
+    function getCameraClipDist(ox, oy, oz, dirX, dirY, dirZ, maxDist) {
+      if (!SOLID_COLLISION_CONFIG.enableCameraCollision || !spatialCollider.built) return maxDist;
+      const endX = ox + dirX * maxDist;
+      const endZ = oz + dirZ * maxDist;
+      const cMinX = Math.floor(Math.min(ox, endX) / CELL_SIZE);
+      const cMaxX = Math.floor(Math.max(ox, endX) / CELL_SIZE);
+      const cMinZ = Math.floor(Math.min(oz, endZ) / CELL_SIZE);
+      const cMaxZ = Math.floor(Math.max(oz, endZ) / CELL_SIZE);
+      const minY = Math.min(oy, oy + dirY * maxDist);
+      const maxY = Math.max(oy, oy + dirY * maxDist);
+      let bestT = maxDist;
+      const tested = new Set();
+
+      const testTri = (idx) => {
+        if (tested.has(idx)) return;
+        tested.add(idx);
+        const tri = spatialCollider.wallTris[idx];
+        if (tri[10] < minY || tri[9] > maxY) return;
+        const e1x = tri[3], e1y = tri[4], e1z = tri[5];
+        const e2x = tri[6], e2y = tri[7], e2z = tri[8];
+        const pvx = dirY * e2z - dirZ * e2y;
+        const pvy = dirZ * e2x - dirX * e2z;
+        const pvz = dirX * e2y - dirY * e2x;
+        const det = e1x * pvx + e1y * pvy + e1z * pvz;
+        if (Math.abs(det) < 1e-7) return;
+        const invDet = 1.0 / det;
+        const tvx = ox - tri[0], tvy = oy - tri[1], tvz = oz - tri[2];
+        const u = (tvx * pvx + tvy * pvy + tvz * pvz) * invDet;
+        if (u < 0 || u > 1) return;
+        const qvx = tvy * e1z - tvz * e1y;
+        const qvy = tvz * e1x - tvx * e1z;
+        const qvz = tvx * e1y - tvy * e1x;
+        const v = (dirX * qvx + dirY * qvy + dirZ * qvz) * invDet;
+        if (v < 0 || u + v > 1) return;
+        const t = (e2x * qvx + e2y * qvy + e2z * qvz) * invDet;
+        if (t > 0.25 && t < bestT) bestT = t;
+      };
+
+      for (let cx = cMinX; cx <= cMaxX; cx++) {
+        for (let cz = cMinZ; cz <= cMaxZ; cz++) {
+          const bucket = spatialCollider.wallGrid.get(getCellKey(cx, cz));
+          if (!bucket) continue;
+          for (let i = 0; i < bucket.length; i++) testTri(bucket[i]);
+        }
+      }
+      const gWalls = spatialCollider.globalWallTris;
+      for (let i = 0; i < gWalls.length; i++) testTri(gWalls[i]);
+      return Math.max(0.8, bestT - 0.35);
+    }
+
+      for (let cx = cMinX; cx <= cMaxX; cx++) {
+        for (let cz = cMinZ; cz <= cMaxZ; cz++) {
+          const bucket = spatialCollider.wallGrid.get(getCellKey(cx, cz));
+          if (!bucket) continue;
+          for (let i = 0; i < bucket.length; i++) {
+            if (hitWallTri(bucket[i])) return true;
+          }
+        }
+      }
+      const gWalls = spatialCollider.globalWallTris;
+      for (let i = 0; i < gWalls.length; i++) {
+        if (hitWallTri(gWalls[i])) return true;
+      }
+      return false;
+    }
+
     // =========================================================================
     // GLTFLoader + DRACOLoader 및 대륙 자동 보정 로더
     // =========================================================================
@@ -1673,13 +2295,13 @@
     scene.add(fallbackWorldGroup);
 
     function buildFallbackWorld() {
-      const worldSize = 180;
-      const worldSegs = 112;
+      const worldSize = Math.round(180 * WORLD_SCALE_MULT);
+      const worldSegs = 128;
       const terrainGeo = new THREE.PlaneGeometry(worldSize, worldSize, worldSegs, worldSegs);
       terrainGeo.rotateX(-Math.PI / 2);
       const posAttr = terrainGeo.attributes.position;
       const colors = [];
-      const cMarble = new THREE.Color(0x64748b);
+      const cMarble = new THREE.Color(0x94a3b8);
       const cGrass = new THREE.Color(0x22c55e);
       const cCliff = new THREE.Color(0x52525b);
       const cSand = new THREE.Color(0xd6d3d1);
@@ -1689,11 +2311,11 @@
         const vz = posAttr.getZ(i);
         const vy = getFallbackHeight(vx, vz);
         posAttr.setY(i, vy);
-        const r = Math.hypot(vx, vz);
+        const r = Math.hypot(vx / WORLD_SCALE_MULT, vz / WORLD_SCALE_MULT);
         let col = cGrass;
         if (r <= 16.2) col = cMarble;
         else if (vy < -0.1) col = cSand;
-        else if (vy > 3.2) col = cCliff;
+        else if (vy > 3.2 * Math.max(1, WORLD_SCALE_MULT * 0.65)) col = cCliff;
         colors.push(col.r, col.g, col.b);
       }
       terrainGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
@@ -1704,6 +2326,7 @@
         new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })
       );
       terrainMesh.receiveShadow = true;
+      applyTriplanarBiomeShader(terrainMesh);
       fallbackWorldGroup.add(terrainMesh);
     }
     buildFallbackWorld();
@@ -1723,7 +2346,8 @@
           const maxHoriz = Math.max(rawSize.x, rawSize.z);
           if (maxHoriz > 0 && ASSET_MANIFEST.worldMapTargetWidth) {
             const autoScale = ASSET_MANIFEST.worldMapTargetWidth / maxHoriz;
-            mapObj.scale.setScalar(autoScale);
+            const hScale = ASSET_MANIFEST.worldMapHeightScale || 1.0;
+            mapObj.scale.set(autoScale, autoScale * hScale, autoScale);
           }
           mapObj.updateMatrixWorld(true);
 
@@ -1734,7 +2358,7 @@
           mapObj.position.z -= center.z;
           mapObj.updateMatrixWorld(true);
 
-          const probeRay = new THREE.Raycaster(new THREE.Vector3(0, 500, 0), new THREE.Vector3(0, -1, 0));
+          const probeRay = new THREE.Raycaster(new THREE.Vector3(0, 1000, 0), new THREE.Vector3(0, -1, 0));
           const centerHits = probeRay.intersectObject(mapObj, true);
           if (centerHits.length > 0) {
             mapObj.position.y += (0.25 - centerHits[0].point.y);
@@ -1747,25 +2371,27 @@
             if (child.isMesh) {
               child.castShadow = true;
               child.receiveShadow = true;
-              if (child.material) {
-                const mats = Array.isArray(child.material) ? child.material : [child.material];
-                mats.forEach((m) => { if (m) m.side = THREE.DoubleSide; });
-              }
+              applyTriplanarBiomeShader(child);
             }
           });
 
           scene.remove(fallbackWorldGroup);
           disposeObject3D(fallbackWorldGroup, true);
           scene.add(mapObj);
-          walkableMeshes.unshift(mapObj);
+          walkableMeshes.length = 0;
+          terrainMeshes.length = 0;
+          walkableMeshes.push(mapObj);
+          terrainMeshes.push(mapObj);
 
-          // 공간 그리드 먼저 구축 후 해안선 최저 높이를 고속 탐색
+          // 공간 그리드 먼저 구축 후 대륙 전체 해안선 최저 높이를 동적 격자 스캔
           rebuildSpatialCollider();
 
           let minShoreY = Infinity;
-          for (let sx = -125; sx <= 125; sx += 12) {
-            for (let sz = -125; sz <= 125; sz += 12) {
-              const sample = sampleSurfaceAt(sx, sz, 180);
+          const scanHalf = ASSET_MANIFEST.worldMapTargetWidth * 0.48;
+          const scanStep = Math.max(12, Math.round(ASSET_MANIFEST.worldMapTargetWidth / 22));
+          for (let sx = -scanHalf; sx <= scanHalf; sx += scanStep) {
+            for (let sz = -scanHalf; sz <= scanHalf; sz += scanStep) {
+              const sample = sampleSurfaceAt(sx, sz, SKY_PROBE_Y);
               if (sample.found && sample.y < minShoreY) {
                 minShoreY = sample.y;
               }
@@ -1773,21 +2399,83 @@
           }
           const finalBox = new THREE.Box3().setFromObject(mapObj);
           const baseShoreY = Number.isFinite(minShoreY) ? minShoreY : finalBox.min.y;
-          ASSET_MANIFEST.oceanSeaLevel = Number((baseShoreY + 0.35).toFixed(2));
+          ASSET_MANIFEST.oceanSeaLevel = Number((baseShoreY + 0.50).toFixed(2));
           oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
+          terrainShaderUniforms.uSeaLevel.value = ASSET_MANIFEST.oceanSeaLevel;
 
-          // 자동 배치 건물(고정 y 미지정)도 새 대륙 지형에 맞춰 재정렬
           if (autoPlacedBuildings.length > 0) {
             autoPlacedBuildings.forEach((entry) => {
-              const by = sampleSurfaceAt(entry.x, entry.z, 180).y;
-              entry.obj.position.y = by;
+              entry.obj.position.y = sampleSurfaceAt(entry.x, entry.z, SKY_PROBE_Y).y;
+              walkableMeshes.push(entry.obj);
             });
             rebuildSpatialCollider();
           }
 
           realignAllEntitiesToSurface();
-          appendChat("시스템", "✨ 커스텀 3D 대륙 지형 및 고속 충돌·수영 시스템이 적용되었습니다! ([ / ] 키로 수면 조절)", "sys");
+          appendChat(
+            "시스템",
+            `✨ ${ASSET_MANIFEST.worldMapTargetWidth}m 확장 대륙 및 6종 타일 셰이더·고체 충돌 시스템 적용 완료! ([ / ] 수면, [V] 영역 디버그)`,
+            "sys"
+          );
         },
+        undefined,
+        (err) => {
+          console.error("커스텀 대륙(world_map.glb) 로드 실패:", err);
+          showToast("world_map.glb 로드 실패 — F12 Console을 확인하세요.", "error");
+          appendChat("시스템", "⚠ world_map.glb를 불러오지 못해 폴백 대륙으로 실행 중입니다.", "sys");
+        }
+      );
+    }
+
+    if (gltfLoader && Array.isArray(ASSET_MANIFEST.buildings)) {
+      ASSET_MANIFEST.buildings.forEach((b) => {
+        if (!b.url) return;
+        gltfLoader.load(
+          b.url,
+          (gltf) => {
+            const obj = gltf.scene;
+            obj.scale.setScalar(b.scale || 1.0);
+            const bx = b.x || 0;
+            const bz = b.z || 0;
+            const hasFixedY = typeof b.y === "number";
+            const by = hasFixedY ? b.y : getSurfaceHeightAt(bx, bz, SKY_PROBE_Y);
+            obj.position.set(bx, by, bz);
+            obj.rotation.y = b.rotY || 0;
+            enhanceMaterialTextures(obj, b.url, false);
+            obj.traverse((c) => {
+              if (c.isMesh) {
+                c.castShadow = true;
+                c.receiveShadow = true;
+              }
+            });
+            scene.add(obj);
+            walkableMeshes.push(obj);
+            if (!hasFixedY) autoPlacedBuildings.push({ obj, x: bx, z: bz });
+            rebuildSpatialCollider();
+            realignAllEntitiesToSurface();
+          },
+          undefined,
+          (err) => console.error(`건물 GLB 로드 실패 (${b.url}):`, err)
+        );
+      });
+    }
+
+    function realignAllEntitiesToSurface() {
+      PHILOSOPHERS.forEach((npc) => {
+        npc.y = getSurfaceHeightAt(npc.x, npc.z, SKY_PROBE_Y);
+        if (npc.mesh) npc.mesh.position.y = npc.y;
+      });
+      WISDOM_CHESTS.forEach((ch) => {
+        ch.y = getSurfaceHeightAt(ch.x, ch.z, SKY_PROBE_Y);
+        if (ch.mesh) ch.mesh.position.y = ch.y;
+      });
+      stelesList.forEach((st) => {
+        st.y = getSurfaceHeightAt(st.x, st.z, SKY_PROBE_Y);
+        if (st.mesh) st.mesh.position.y = st.y;
+      });
+      myState.y = getSurfaceHeightAt(myState.x, myState.z, SKY_PROBE_Y);
+      if (myAvatar) myAvatar.position.y = myState.y;
+    },
         undefined,
         (err) => {
           console.warn("커스텀 대륙 로드 대기/실패 (기본 지형 유지):", err);
@@ -1832,6 +2520,15 @@
         ch.y = getSurfaceHeightAt(ch.x, ch.z, 180);
         if (ch.mesh) ch.mesh.position.y = ch.y;
       });
+      // 대륙 확장 배율(WORLD_SCALE_MULT)에 맞춰 NPC·상자 위치를 동일 구역에 비례 배치
+    PHILOSOPHERS.forEach((npc) => {
+      npc.x = Number((npc.x * WORLD_SCALE_MULT).toFixed(1));
+      npc.z = Number((npc.z * WORLD_SCALE_MULT).toFixed(1));
+    });
+    WISDOM_CHESTS.forEach((ch) => {
+      ch.x = Number((ch.x * WORLD_SCALE_MULT).toFixed(1));
+      ch.z = Number((ch.z * WORLD_SCALE_MULT).toFixed(1));
+    });
       stelesList.forEach((st) => {
         st.y = getSurfaceHeightAt(st.x, st.z, 180);
         if (st.mesh) st.mesh.position.y = st.y;
@@ -1928,6 +2625,7 @@
       scaledBox.getCenter(center);
       model.position.set(-center.x, -scaledBox.min.y, -center.z);
 
+      enhanceMaterialTextures(model, parentGroup.userData.assetPath || "model", false);
       model.traverse((child) => {
         if (child.isMesh) {
           child.castShadow = true;
@@ -3553,114 +4251,153 @@
         }
 
         if (moving) {
-          const len = Math.hypot(forward, right);
-          forward /= len;
-          right /= len;
+       const len = Math.hypot(forward, right);
+       forward /= len;
+       right /= len;
 
-          const sinY = Math.sin(camYaw);
-          const cosY = Math.cos(camYaw);
-          const moveX = -sinY * forward + cosY * right;
-          const moveZ = -cosY * forward - sinY * right;
+       const sinY = Math.sin(camYaw);
+       const cosY = Math.cos(camYaw);
+       const moveX = -sinY * forward + cosY * right;
+       const moveZ = -cosY * forward - sinY * right;
 
-          const speed = myState.isSwimming
-            ? (myState.exhausted ? 2.4 : (wantsSprint ? 6.8 : 4.2))
-            : (myState.isGliding ? 9.5 : (wantsSprint ? 9.8 : 6.0));
-          const stepDist = speed * dt;
-          const nextX = myState.x + moveX * stepDist;
-          const nextZ = myState.z + moveZ * stepDist;
-          const probeX = myState.x + moveX * (stepDist + PLAYER_RADIUS);
-          const probeZ = myState.z + moveZ * (stepDist + PLAYER_RADIUS);
+       const speed = myState.isSwimming
+         ? (myState.exhausted ? MOVE_CONFIG.swimExhaustedSpeed : (wantsSprint ? MOVE_CONFIG.swimSprintSpeed : MOVE_CONFIG.swimSpeed))
+         : (myState.isGliding ? MOVE_CONFIG.glideSpeed : (wantsSprint ? MOVE_CONFIG.sprintSpeed : MOVE_CONFIG.walkSpeed));
+       const totalDist = speed * dt;
+       const subSteps = Math.max(1, Math.ceil(totalDist / 0.18));
+       const subDist = totalDist / subSteps;
 
-          const wallCheckY = (myState.isSwimming ? Math.max(myState.y, seaY - 0.1) : myState.y) + 0.55;
-          const hitWall = isHorizontalBlocked(myState.x, wallCheckY, myState.z, moveX, moveZ, stepDist + PLAYER_RADIUS);
+       for (let s = 0; s < subSteps; s++) {
+         const baseWallY = myState.isSwimming ? Math.max(myState.y, seaY - 0.1) : myState.y;
+         const prevX = myState.x;
+         const prevZ = myState.z;
 
-          if (!hitWall) {
-            const nextStep = sampleSurfaceAt(nextX, nextZ, myState.y);
-            const probeStep = sampleSurfaceAt(probeX, probeZ, myState.y);
-            if (!nextStep.blocked && !probeStep.blocked && nextStep.y <= myState.y + MAX_STEP_HEIGHT) {
-              myState.x = nextX;
-              myState.z = nextZ;
-            }
-          }
+         const isRayBlocked = (dx, dz, dist) =>
+           isHorizontalBlocked(prevX, baseWallY + 0.50, prevZ, dx, dz, dist) ||
+           isHorizontalBlocked(prevX, baseWallY + 0.80, prevZ, dx, dz, dist) ||
+           isHorizontalBlocked(prevX, baseWallY + 1.08, prevZ, dx, dz, dist);
 
-          const distFromCenter = Math.hypot(myState.x, myState.z);
-          if (distFromCenter > 132) {
-            myState.x = (myState.x / distFromCenter) * 132;
-            myState.z = (myState.z / distFromCenter) * 132;
-          }
+         let candX = prevX + moveX * subDist;
+         let candZ = prevZ + moveZ * subDist;
+         const checkDist = subDist + 0.08;
 
-          myState.rotY = Math.atan2(moveX, moveZ);
-          myAvatar.rotation.y = myState.rotY;
-        }
+         if (isRayBlocked(moveX, moveZ, checkDist)) {
+           const slideX = Math.abs(moveX) > 0.01 && !isRayBlocked(Math.sign(moveX), 0, Math.abs(moveX * subDist) + 0.08);
+           const slideZ = Math.abs(moveZ) > 0.01 && !isRayBlocked(0, Math.sign(moveZ), Math.abs(moveZ * subDist) + 0.08);
+           candX = slideX ? prevX + moveX * subDist : prevX;
+           candZ = slideZ ? prevZ + moveZ * subDist : prevZ;
+         }
 
-        const currGroundY = getCachedGroundY(myState.x, myState.z, myState.y);
-        if (myState.isSwimming) {
-          const swimFloatY = Math.max(currGroundY + 0.05, seaY - charH * 0.28);
-          myState.y = swimFloatY + Math.sin(now * 0.0045) * 0.04;
-          myState.velY = 0;
-        } else {
-          if (myState.isGliding) {
-            myState.velY = Math.max(-2.0, myState.velY - 6.0 * dt);
-          } else {
-            myState.velY -= 21.0 * dt;
-          }
-          myState.y += myState.velY * dt;
+         const pushed = resolveWallCollisions(candX, baseWallY, candZ, PLAYER_RADIUS, charH, moveX, moveZ);
+         const entPushed = resolveEntityObstacles(pushed.x, pushed.z, myState.y, PLAYER_RADIUS);
 
-          if (myState.y <= currGroundY) {
-            myState.y = currGroundY;
-            myState.velY = 0;
-            myState.onGround = true;
-            myState.isGliding = false;
-          } else {
-            myState.onGround = false;
-          }
+         const stepCheck = sampleSurfaceAt(entPushed.x, entPushed.z, myState.y);
+         const insideShell = SOLID_COLLISION_CONFIG.ejectInsideTerrain &&
+           !myState.isSwimming &&
+           isPointUnderTerrainShell(entPushed.x, myState.y + 0.5, entPushed.z);
 
-          // 지형 외곽 추락 시 중앙 광장 안전 복귀
-          if (myState.y < seaY - 22) {
-            myState.x = 0;
-            myState.z = 4;
-            myState.y = getSurfaceHeightAt(0, 4, 180);
-            myState.velY = 0;
-            myState.isGliding = false;
-            myState.onGround = true;
-            showToast("지형 밖으로 이탈해 중앙 광장으로 복귀했습니다.", "warn");
-          }
-        }
+         if (!insideShell && !stepCheck.blocked && stepCheck.y <= myState.y + MAX_STEP_HEIGHT) {
+           const segDX = entPushed.x - prevX;
+           const segDZ = entPushed.z - prevZ;
+           const segLen = Math.hypot(segDX, segDZ);
+           if (segLen < 1e-5 || !isRayBlocked(segDX / segLen, segDZ / segLen, segLen + 0.02)) {
+             myState.x = entPushed.x;
+             myState.z = entPushed.z;
+           }
+         }
+       }
 
-        if (myAvatar.userData.glider) {
-          myAvatar.userData.glider.visible = myState.isGliding;
-        }
+       const distFromCenter = Math.hypot(myState.x, myState.z);
+       if (distFromCenter > WORLD_BOUND_RADIUS) {
+         myState.x = (myState.x / distFromCenter) * WORLD_BOUND_RADIUS;
+         myState.z = (myState.z / distFromCenter) * WORLD_BOUND_RADIUS;
+       }
 
-        myAvatar.position.set(myState.x, myState.y, myState.z);
-        const animName = myState.isSwimming
-          ? (moving ? (wantsSprint ? "run" : "walk") : "idle")
-          : (myState.isGliding ? "idle" : (moving ? (wantsSprint ? "run" : "walk") : "idle"));
-        setCharacterAnimState(myAvatar, animName);
-        applyCharacterSwimPose(myAvatar, myState.isSwimming, moving, now);
+       myState.rotY = Math.atan2(moveX, moveZ);
+       myAvatar.rotation.y = myState.rotY;
+     }
 
-        const coordsText = `좌표: ${Math.round(myState.x)}, ${Math.round(myState.y)}, ${Math.round(myState.z)}`;
-        if (coordsText !== lastHudCoordsText) {
-          lastHudCoordsText = coordsText;
-          document.getElementById("hudCoords").textContent = coordsText;
-        }
+     // 속 빈 지형 모델 내부 끼임 감지 시 즉시 겉면 상단으로 탈출
+     if (SOLID_COLLISION_CONFIG.ejectInsideTerrain && !myState.isSwimming && isPointUnderTerrainShell(myState.x, myState.y + 0.5, myState.z)) {
+       myState.y = getSurfaceHeightAt(myState.x, myState.z, SKY_PROBE_Y) + 0.05;
+       myState.velY = 0;
+       myState.onGround = true;
+     }
 
-        // 이동·공중·수영 중 90ms 간격 전송 + 멈춤/착지 직후 최종 상태 즉시 전송
-        const isActiveMove = moving || !myState.onGround || myState.isSwimming || myState.isGliding;
-        if (isActiveMove && now - lastNetSync > 90) {
-          lastNetSync = now;
-          sendPlayerMoveNow();
-        } else if (wasActiveMove && !isActiveMove) {
-          lastNetSync = now;
-          sendPlayerMoveNow();
-        }
-        wasActiveMove = isActiveMove;
+     const currGroundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
+     if (myState.isSwimming) {
+       const swimFloatY = Math.max(currGroundY + 0.05, seaY - charH * 0.28);
+       myState.y = swimFloatY + Math.sin(now * 0.0045) * 0.04;
+       myState.velY = 0;
+     } else {
+       if (myState.isGliding) {
+         myState.velY = Math.max(MOVE_CONFIG.glideSinkSpeed, myState.velY - 6.0 * dt);
+       } else {
+         myState.velY -= 21.0 * dt;
+       }
+       myState.y += myState.velY * dt;
 
-        const lookAtY = myState.y + ASSET_MANIFEST.playerHeight * 0.72;
-        const targetCamX = myState.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
-        const targetCamY = lookAtY + Math.sin(camPitch) * camDist;
-        const targetCamZ = myState.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
-        camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 0.16);
-        camera.lookAt(myState.x, lookAtY, myState.z);
+       if (myState.y <= currGroundY) {
+         myState.y = currGroundY;
+         myState.velY = 0;
+         myState.onGround = true;
+         myState.isGliding = false;
+       } else {
+         myState.onGround = false;
+       }
+
+       if (myState.y < seaY - 22) {
+         myState.x = 0;
+         myState.z = 4;
+         myState.y = getSurfaceHeightAt(0, 4, SKY_PROBE_Y);
+         myState.velY = 0;
+         myState.isGliding = false;
+         myState.onGround = true;
+         showToast("지형 밖으로 이탈해 중앙 광장으로 복귀했습니다.", "warn");
+       }
+     }
+
+     sunLight.position.set(myState.x + 48, myState.y + 72, myState.z - 42);
+     sunLight.target.position.set(myState.x, myState.y, myState.z);
+     sunLight.target.updateMatrixWorld();
+
+     if (myAvatar.userData.glider) {
+       myAvatar.userData.glider.visible = myState.isGliding;
+     }
+
+     myAvatar.position.set(myState.x, myState.y, myState.z);
+     const animName = myState.isSwimming
+       ? (moving ? (wantsSprint ? "run" : "walk") : "idle")
+       : (myState.isGliding ? "idle" : (moving ? (wantsSprint ? "run" : "walk") : "idle"));
+     setCharacterAnimState(myAvatar, animName);
+     applyCharacterSwimPose(myAvatar, myState.isSwimming, moving, now);
+
+     const coordsText = `좌표: ${Math.round(myState.x)}, ${Math.round(myState.y)}, ${Math.round(myState.z)}`;
+     if (coordsText !== lastHudCoordsText) {
+       lastHudCoordsText = coordsText;
+       document.getElementById("hudCoords").textContent = coordsText;
+     }
+
+     const isActiveMove = moving || !myState.onGround || myState.isSwimming || myState.isGliding;
+     if (isActiveMove && now - lastNetSync > 90) {
+       lastNetSync = now;
+       sendPlayerMoveNow();
+     } else if (wasActiveMove && !isActiveMove) {
+       lastNetSync = now;
+       sendPlayerMoveNow();
+     }
+     wasActiveMove = isActiveMove;
+
+     const lookAtY = myState.y + ASSET_MANIFEST.playerHeight * 0.72;
+     const camDirX = Math.sin(camYaw) * Math.cos(camPitch);
+     const camDirY = Math.sin(camPitch);
+     const camDirZ = Math.cos(camYaw) * Math.cos(camPitch);
+     const safeCamDist = getCameraClipDist(myState.x, lookAtY, myState.z, camDirX, camDirY, camDirZ, camDist);
+     const targetCamX = myState.x + camDirX * safeCamDist;
+     const targetCamY = lookAtY + camDirY * safeCamDist;
+     const targetCamZ = myState.z + camDirZ * safeCamDist;
+     camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 0.18);
+     camera.lookAt(myState.x, lookAtY, myState.z);
 
         let closest = null;
         let minDist = 3.2;
@@ -3717,12 +4454,17 @@
     }
 
     window.addEventListener("resize", () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      if (composer) composer.setSize(window.innerWidth, window.innerHeight);
-      syncTopBannerLayout();
-    });
+    const pr = Math.min(window.devicePixelRatio || 1, 2);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(pr);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    if (composer) {
+      composer.setPixelRatio(pr);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    }
+    syncTopBannerLayout();
+  });
 
     // =========================================================================
     // 인증 & 역할 검증 (문서 없음 시 자동 GM 부여 제거 → 명시적 Claims / role 필드만 허용)
@@ -3828,7 +4570,7 @@
 
       document.getElementById("loadingOverlay").style.display = "none";
       syncTopBannerLayout();
-      appendChat("시스템", "새 대륙 위에서 [C] 키로 부지 좌표 복사, [ / ] 키로 수면 높이를 미세 조정할 수 있습니다.", "sys");
+      appendChat("시스템", "확장 대륙 위에서 [C] 부지 좌표 복사, [ / ] 수면 조절, [V] 바이옴 영역 디버그 토글을 사용할 수 있습니다.", "sys");
       requestAnimationFrame(animate);
     });
   </script>
