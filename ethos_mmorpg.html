@@ -2710,25 +2710,69 @@ terrainShaderUniforms.uWaterTex.value = oceanWaterTex;
       return seaY;
     }
 
-      if (oceanShaderUniforms.uHeightMap.value && oceanShaderUniforms.uHeightMap.value !== dummyHeightTex) {
-        oceanShaderUniforms.uHeightMap.value.dispose();
+    // 2) 해안선 외곽 밑으로 빈 틈이 보이지 않도록 자연스러운 해저 모래 사면 스커트 생성
+    function buildCoastalSeabedSkirt(seaY) {
+      if (!lastCoastalScan) return;
+      if (coastalSkirtMesh) {
+        scene.remove(coastalSkirtMesh);
+        disposeObject3D(coastalSkirtMesh, true);
+        coastalSkirtMesh = null;
       }
-      const hmTex = new THREE.DataTexture(bytes, size, size, THREE.RGBAFormat);
-      hmTex.minFilter = THREE.LinearFilter;
-      hmTex.magFilter = THREE.LinearFilter;
-      hmTex.wrapS = THREE.ClampToEdgeWrapping;
-      hmTex.wrapT = THREE.ClampToEdgeWrapping;
-      hmTex.generateMipmaps = false;
-      hmTex.flipY = false;
-      hmTex.needsUpdate = true;
 
-      oceanShaderUniforms.uHeightMap.value = hmTex;
-      oceanShaderUniforms.uWorldHalf.value = worldHalf;
-      oceanShaderUniforms.uHeightMin.value = hMin;
-      oceanShaderUniforms.uHeightRange.value = hRange;
-      oceanShaderUniforms.uHasHeightMap.value = 1.0;
-    }
+      const { N, worldHalf, gridY, gridFound } = lastCoastalScan;
+      const total = N * N;
+      const dist = new Int16Array(total);
+      const nearY = new Float32Array(total);
+      const isPerimeter = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      let qHead = 0, qTail = 0;
 
+      for (let idx = 0; idx < total; idx++) {
+        if (gridFound[idx]) {
+          dist[idx] = 0;
+          nearY[idx] = gridY[idx];
+          queue[qTail++] = idx;
+        } else {
+          dist[idx] = 999;
+          nearY[idx] = seaY - 14.0;
+        }
+      }
+
+      for (let j = 1; j < N - 1; j++) {
+        for (let i = 1; i < N - 1; i++) {
+          const idx = j * N + i;
+          if (!gridFound[idx]) continue;
+          if (!gridFound[idx - 1] || !gridFound[idx + 1] || !gridFound[idx - N] || !gridFound[idx + N]) {
+            isPerimeter[idx] = 1;
+          }
+        }
+      }
+
+      // 3) 384x384 고정밀 수심맵 (해수면 ±8m 구간에 6cm 정밀도 집중)
+   function rebuildOceanHeightMap(seaY) {
+      const size = 384;
+      const worldHalf = ASSET_MANIFEST.worldMapTargetWidth * 0.52;
+      const hMin = seaY - 8.0;
+      const hRange = 16.0;
+      const rawHeights = new Float32Array(size * size);
+      const foundMask = new Uint8Array(size * size);
+
+      for (let j = 0; j < size; j++) {
+        const z = -worldHalf + ((j + 0.5) / size) * (worldHalf * 2);
+        for (let i = 0; i < size; i++) {
+          const x = -worldHalf + ((i + 0.5) / size) * (worldHalf * 2);
+          const idx = j * size + i;
+          const s = sampleSurfaceAt(x, z, SKY_PROBE_Y);
+          if (s.found) {
+            rawHeights[idx] = s.y;
+            foundMask[idx] = 1;
+          } else {
+            rawHeights[idx] = hMin;
+            foundMask[idx] = 0;
+          }
+        }
+      }
+      
     function createSoftCloudTexture() {
       const c = document.createElement("canvas");
       c.width = 256;
@@ -2835,44 +2879,6 @@ terrainShaderUniforms.uWaterTex.value = oceanWaterTex;
           // 공간 그리드 먼저 구축 후 대륙 전체 해안선 최저 높이를 동적 격자 스캔
           rebuildSpatialCollider();
 
-    // 2) 해안선 외곽 밑으로 빈 틈이 보이지 않도록 자연스러운 해저 모래 사면 스커트 생성
-    function buildCoastalSeabedSkirt(seaY) {
-      if (!lastCoastalScan) return;
-      if (coastalSkirtMesh) {
-        scene.remove(coastalSkirtMesh);
-        disposeObject3D(coastalSkirtMesh, true);
-        coastalSkirtMesh = null;
-      }
-
-      const { N, worldHalf, gridY, gridFound } = lastCoastalScan;
-      const total = N * N;
-      const dist = new Int16Array(total);
-      const nearY = new Float32Array(total);
-      const isPerimeter = new Uint8Array(total);
-      const queue = new Int32Array(total);
-      let qHead = 0, qTail = 0;
-
-      for (let idx = 0; idx < total; idx++) {
-        if (gridFound[idx]) {
-          dist[idx] = 0;
-          nearY[idx] = gridY[idx];
-          queue[qTail++] = idx;
-        } else {
-          dist[idx] = 999;
-          nearY[idx] = seaY - 14.0;
-        }
-      }
-
-      for (let j = 1; j < N - 1; j++) {
-        for (let i = 1; i < N - 1; i++) {
-          const idx = j * N + i;
-          if (!gridFound[idx]) continue;
-          if (!gridFound[idx - 1] || !gridFound[idx + 1] || !gridFound[idx - N] || !gridFound[idx + N]) {
-            isPerimeter[idx] = 1;
-          }
-        }
-      }
-
       // 해안선에서 바깥쪽 바다로 BFS 거리·높이 전파
       while (qHead < qTail) {
         const cur = queue[qHead++];
@@ -2969,31 +2975,6 @@ terrainShaderUniforms.uWaterTex.value = oceanWaterTex;
       coastalSkirtMesh.receiveShadow = true;
       scene.add(coastalSkirtMesh);
     }
-
-    // 3) 384x384 고정밀 수심맵 (해수면 ±8m 구간에 6cm 정밀도 집중)
-    function rebuildOceanHeightMap(seaY) {
-      const size = 384;
-      const worldHalf = ASSET_MANIFEST.worldMapTargetWidth * 0.52;
-      const hMin = seaY - 8.0;
-      const hRange = 16.0;
-      const rawHeights = new Float32Array(size * size);
-      const foundMask = new Uint8Array(size * size);
-
-      for (let j = 0; j < size; j++) {
-        const z = -worldHalf + ((j + 0.5) / size) * (worldHalf * 2);
-        for (let i = 0; i < size; i++) {
-          const x = -worldHalf + ((i + 0.5) / size) * (worldHalf * 2);
-          const idx = j * size + i;
-          const s = sampleSurfaceAt(x, z, SKY_PROBE_Y);
-          if (s.found) {
-            rawHeights[idx] = s.y;
-            foundMask[idx] = 1;
-          } else {
-            rawHeights[idx] = hMin;
-            foundMask[idx] = 0;
-          }
-        }
-      }
 
       // 해안선 바깥 얕은 수심 구배를 3회 부드럽게 확산시켜 포말·청록 수심 띠가 끊기지 않게 처리
       const smoothed = new Float32Array(rawHeights);
