@@ -743,6 +743,10 @@
     </div>
   </div>
 
+  <!-- Three.js 코어 + GLTFLoader + DRACOLoader CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
@@ -1473,6 +1477,8 @@
       uWorldHalf:    { value: ASSET_MANIFEST.worldMapTargetWidth * 0.5 },
       uHeightMin:    { value: -12.0 },
       uHeightRange:  { value: 48.0 },
+      uWaterTex:     { value: null },
+      uReadyWater:   { value: 0.0 },
       uShallowColor: { value: new THREE.Color(0x28b5c2) },
       uMidColor:     { value: new THREE.Color(0x136a91) },
       uDeepColor:    { value: new THREE.Color(0x0a3359) },
@@ -1645,7 +1651,6 @@
       uSandTex:   { value: null }, uReadySand:   { value: 0.0 },
       uLavaTex:   { value: null }, uReadyLava:   { value: 0.0 },
       uMarbleTex: { value: null }, uReadyMarble: { value: 0.0 },
-      uWaterTex:  { value: null }, uReadyWater:  { value: 0.0 },
       uTime:      { value: 0.0 },
       uSeaLevel:  { value: ASSET_MANIFEST.oceanSeaLevel },
       uScaleGrass:  { value: TERRAIN_BLEND_CONFIG.tileScale.grass },
@@ -1740,7 +1745,8 @@
              uniform sampler2D uSandTex;   uniform float uReadySand;
              uniform sampler2D uLavaTex;   uniform float uReadyLava;
              uniform sampler2D uMarbleTex; uniform float uReadyMarble;
-             uniform sampler2D uWaterTex;  uniform float uReadyWater;
+             uniform float uTime, uSeaLevel;
+             uniform float uScaleGrass, uScaleRock, uScaleSand, uScaleLava, uScaleMarble;
              uniform vec2 uPlazaCenter, uPurpleCenter, uVolcanoCenter, uTealCenter, uGoldCenter;
              uniform float uPlazaRadius, uPurpleRadius, uVolcanoRadius, uTealRadius, uGoldRadius;
              uniform float uOrigTintMix, uShoreStart, uShoreEnd, uMistHeight, uMistStrength, uDebugZones;
@@ -2725,9 +2731,6 @@
             rebuildSpatialCollider();
           }
           
-      // 해안/계곡 경계에서 수평선 바깥 구름이 맵 중앙을 가리지 않도록 범위 유지
-      void half;
-    }
           realignAllEntitiesToSurface();
           appendChat(
             "시스템",
@@ -2767,7 +2770,7 @@
             });
             scene.add(obj);
             walkableMeshes.push(obj);
-            if (!hasFixedY) autoPlacedBuildings.push({ obj, x: bx, z: bz });
+            loadedBuildings.push({ obj, x: bx, z: bz, hasFixedY });
             rebuildSpatialCollider();
             realignAllEntitiesToSurface();
           },
