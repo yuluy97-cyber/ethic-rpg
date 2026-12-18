@@ -60,6 +60,7 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
+      flex-wrap: wrap;
       gap: 10px;
       pointer-events: none;
       z-index: 20;
@@ -80,10 +81,12 @@
       flex-direction: column;
       gap: 6px;
       min-width: 265px;
+      max-width: 100%;
     }
     .player-header {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
       font-weight: 700;
       font-size: 0.95rem;
@@ -127,6 +130,7 @@
       color: #cbd5e1;
       margin-top: 2px;
       font-variant-numeric: tabular-nums;
+      gap: 10px;
     }
 
     .top-right-group {
@@ -180,10 +184,10 @@
       box-shadow: 0 0 18px rgba(139, 92, 246, 0.5);
     }
 
-    /* 실시간 수업 공지 및 윤리 토론 배너 */
+    /* 실시간 수업 공지 및 윤리 토론 배너 (토스트와 겹치지 않도록 동적 오프셋 지원) */
     #gmLiveContainer {
       position: fixed;
-      top: 88px;
+      top: 92px;
       left: 50%;
       transform: translateX(-50%);
       width: 620px;
@@ -193,6 +197,7 @@
       gap: 8px;
       z-index: 24;
       pointer-events: none;
+      transition: top 0.22s ease;
     }
     .live-banner {
       pointer-events: auto;
@@ -235,9 +240,10 @@
       line-height: 1.45;
       user-select: text;
       -webkit-user-select: text;
+      word-break: break-word;
     }
     .vote-bar-wrap { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
-    .vote-labels { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; color: #e2e8f0; }
+    .vote-labels { display: flex; justify-content: space-between; gap: 8px; font-size: 0.78rem; font-weight: 700; color: #e2e8f0; }
     .vote-track { height: 10px; border-radius: 99px; background: #ef4444; overflow: hidden; display: flex; }
     .vote-fill-a { height: 100%; background: #3b82f6; transition: width 0.35s ease; }
     .banner-action-btn {
@@ -268,6 +274,10 @@
       cursor: pointer;
       z-index: 25;
       display: none;
+      max-width: calc(100vw - 24px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       animation: pulsePrompt 1.5s infinite;
     }
     @keyframes pulsePrompt {
@@ -303,6 +313,7 @@
       padding-right: 4px;
       user-select: text;
       -webkit-user-select: text;
+      word-break: break-word;
     }
     .chat-log::-webkit-scrollbar { width: 4px; }
     .chat-log::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 99px; }
@@ -368,6 +379,8 @@
       .right-bottom-panel { display: none; }
       .chat-box { bottom: 135px; width: 280px; }
       .chat-log { height: 80px; }
+      .player-info { min-width: 210px; }
+      .hud-btn { padding: 7px 10px; font-size: 0.78rem; }
     }
 
     #joystickZone {
@@ -446,10 +459,22 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 14px;
+      gap: 12px;
     }
     .modal-header h3 { font-size: 1.18rem; color: #f8fafc; }
     .close-x { background: none; border: none; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
-    .modal-body p { color: #cbd5e1; font-size: 0.92rem; line-height: 1.58; margin-bottom: 14px; }
+    .modal-body p { color: #cbd5e1; font-size: 0.92rem; line-height: 1.58; margin-bottom: 14px; word-break: break-word; }
+
+    .status-note {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
 
     .gm-tabs {
       display: flex;
@@ -483,8 +508,10 @@
       font-size: 0.9rem;
       line-height: 1.45;
       transition: border-color 0.15s, background 0.15s;
+      word-break: break-word;
     }
     .choice-btn:hover, .choice-btn.selected { border-color: var(--primary); background: #172554; }
+    .choice-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .choice-tag {
       display: inline-block;
       font-size: 0.74rem;
@@ -494,6 +521,10 @@
       margin-bottom: 4px;
       background: rgba(59, 130, 246, 0.2);
       color: #93c5fd;
+    }
+    .choice-tag.red {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
     }
 
     label.field-label { display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; }
@@ -539,9 +570,12 @@
       flex-direction: column;
       gap: 7px;
       font-size: 0.83rem;
+      word-break: break-word;
     }
     .opinion-item { padding-bottom: 6px; border-bottom: 1px solid rgba(51, 65, 85, 0.6); line-height: 1.4; }
     .opinion-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .opinion-author-a { color: #93c5fd; }
+    .opinion-author-b { color: #fca5a5; }
 
     #loadingOverlay {
       position: fixed;
@@ -566,7 +600,7 @@
 
     #toastBox {
       position: fixed;
-      top: 82px;
+      top: 86px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(16, 185, 129, 0.96);
@@ -576,9 +610,13 @@
       padding: 10px 18px;
       border-radius: 99px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      max-width: calc(100vw - 24px);
+      text-align: center;
       z-index: 60;
       display: none;
     }
+    #toastBox.warn { background: rgba(245, 158, 11, 0.96); color: #451a03; }
+    #toastBox.error { background: rgba(239, 68, 68, 0.96); color: #fef2f2; }
   </style>
 </head>
 <body>
@@ -602,7 +640,7 @@
   <div id="toastBox"></div>
 
   <!-- 상단 HUD -->
-  <div class="hud-top">
+  <div class="hud-top" id="hudTop">
     <div class="hud-card player-info">
       <div class="player-header">
         <span id="hudNickname">탐험가</span>
@@ -699,7 +737,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="modalTitle">제목</h3>
-        <button type="button" id="modalCloseBtn" class="close-x">✕</button>
+        <button type="button" id="modalCloseBtn" class="close-x" aria-label="닫기">✕</button>
       </div>
       <div id="modalBody" class="modal-body"></div>
     </div>
@@ -723,8 +761,10 @@
       getFirestore,
       doc,
       getDoc,
+      setDoc,
       updateDoc,
       increment,
+      arrayUnion,
       collection,
       addDoc,
       query,
@@ -752,43 +792,69 @@
     // 🎨 [커스텀 3D 대륙 & 캐릭터 에셋 통합 관리표]
     // =========================================================================
     const ASSET_MANIFEST = {
-      // 1. Meshy AI로 제작한 대륙 3D 지형 파일 (.glb)
       worldMap: "./models/world_map.glb",
-
-      // 대륙 전체 가로폭 자동 보정 크기(m)
       worldMapTargetWidth: 260,
-
-      // 해수면 높이 (로드 시 해안선 실제 높이에 자동 정렬, 게임 중 [ / ] 키로 실시간 조정 가능)
       oceanSeaLevel: -0.65,
-
-      // 대륙 회전 미세 조정(라디안)
       worldMapRotX: 0,
       worldMapRotY: 0,
-
-      // 2. 평탄화된 부지 위에 올릴 개별 건물·신전·시계탑·다리 목록
       buildings: [],
-
-      // 3. 3~4등신 SD~LD 캐릭터 목표 신장(m)
       playerHeight: 1.20,
       npcHeight: 1.26,
-
-      // 4. 플레이어 학생 캐릭터 & 선생님(GM) 캐릭터 (.glb)
       playerCharacter: "./models/player.glb",
       gmCharacter: "./models/gm.glb",
-
-      // 5. 4대 윤리 사상가 NPC 개별 3D 모델 (.glb)
       npcs: {
         kant: "./models/npc_kant.glb",
         bentham: "./models/npc_bentham.glb",
         aristotle: "./models/npc_aristotle.glb",
         rawls: "./models/npc_rawls.glb"
       },
-
-      // 6. 상호작용 오브젝트 & 패러세일 날개 (.glb)
       stele: "./models/stele.glb",
       chest: "./models/chest.glb",
       glider: "./models/glider.glb"
     };
+
+    // =========================================================================
+    // 🔒 안전 DOM/데이터 유틸리티
+    // =========================================================================
+    function createEl(tag, className = "", text = "") {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== "") node.textContent = text;
+      return node;
+    }
+
+    function sanitizeText(val, maxLen = 200) {
+      if (typeof val !== "string") return "";
+      return val.slice(0, maxLen);
+    }
+
+    function finiteOr(val, fallback) {
+      return typeof val === "number" && Number.isFinite(val) ? val : fallback;
+    }
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function lerpAngle(current, target, alpha) {
+      let diff = ((target - current + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      return current + diff * alpha;
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(x, y, w, h, r);
+        return;
+      }
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
 
     const app = initializeApp(CONFIG.FIREBASE_CONFIG);
     const auth = getAuth(app);
@@ -796,6 +862,11 @@
 
     let currentUser = null;
     let isTeacherGM = false;
+    let isShuttingDown = false;
+    let reconnectTimer = null;
+    const firestoreUnsubs = [];
+    let unsubVotes = null;
+
     const myState = {
       uid: "",
       nickname: "탐험가",
@@ -817,11 +888,25 @@
       exhausted: false
     };
 
+    const openedChestIds = new Set();
+    const completedNpcIds = new Set();
+    const savingChestIds = new Set();
+    const savingNpcIds = new Set();
+
     let activeNotice = null;
     let activeDebate = null;
+    let currentVotesDebateId = "";
     const debateVotesMap = new Map();
     let lastHandledSummonId = null;
     let lastHandledNoticeId = null;
+    let lastHandledDebateId = null;
+
+    let dismissedNoticeId = "";
+    try {
+      dismissedNoticeId = sessionStorage.getItem("ethos_dismissed_notice_id") || "";
+    } catch {
+      dismissedNoticeId = "";
+    }
 
     const DEBATE_PRESETS = [
       {
@@ -975,31 +1060,56 @@
       { name: "배려 윤리", desc: "관계 속의 공감과 구체적 책임을 중시하는 수호자", color: 0xdb2777 }
     ];
 
-    function showToast(msg) {
+    // =========================================================================
+    // UI 레이아웃 동기화 & 토스트 (겹침 방지)
+    // =========================================================================
+    function syncTopBannerLayout() {
+      const hudTop = document.getElementById("hudTop");
+      const toastBox = document.getElementById("toastBox");
+      const liveContainer = document.getElementById("gmLiveContainer");
+      if (!hudTop || !liveContainer) return;
+      const baseTop = Math.ceil(hudTop.getBoundingClientRect().bottom + 10);
+      let extra = 0;
+      if (toastBox && toastBox.style.display === "block") {
+        toastBox.style.top = `${baseTop}px`;
+        extra = Math.ceil(toastBox.getBoundingClientRect().height + 10);
+      }
+      liveContainer.style.top = `${baseTop + extra}px`;
+    }
+
+    function showToast(msg, variant = "success") {
       const box = document.getElementById("toastBox");
-      box.textContent = msg;
+      box.textContent = sanitizeText(msg, 120);
+      box.className = variant === "error" ? "error" : (variant === "warn" ? "warn" : "");
       box.style.display = "block";
+      syncTopBannerLayout();
       clearTimeout(box._timer);
-      box._timer = setTimeout(() => { box.style.display = "none"; }, 3400);
+      box._timer = setTimeout(() => {
+        box.style.display = "none";
+        syncTopBannerLayout();
+      }, 3400);
     }
 
     function appendChat(sender, text, mode = "normal") {
       const log = document.getElementById("chatLog");
-      const div = document.createElement("div");
+      const div = createEl("div");
+      const safeSender = sanitizeText(sender, 40);
+      const safeText = sanitizeText(text, 200);
       if (mode === "sys") {
         div.className = "chat-msg sys";
-        div.textContent = `• ${text}`;
+        div.textContent = `• ${safeText}`;
       } else if (mode === "gm") {
         div.className = "chat-msg gm";
-        div.textContent = `📢 [${sender}] ${text}`;
+        div.textContent = `📢 [${safeSender}] ${safeText}`;
       } else {
         div.className = "chat-msg";
-        const strong = document.createElement("strong");
-        strong.textContent = `[${sender}] `;
-        div.appendChild(strong);
-        div.appendChild(document.createTextNode(text));
+        div.appendChild(createEl("strong", "", `[${safeSender}] `));
+        div.appendChild(document.createTextNode(safeText));
       }
       log.appendChild(div);
+      while (log.children.length > 120) {
+        log.removeChild(log.firstChild);
+      }
       log.scrollTop = log.scrollHeight;
     }
 
@@ -1007,41 +1117,70 @@
       document.getElementById("hudNickname").textContent = myState.nickname;
       document.getElementById("hudJob").textContent = myState.job;
       document.getElementById("hudLevel").textContent = `Lv.${myState.level}`;
-      document.getElementById("hudSteleCount").textContent = myState.steleCount;
+      document.getElementById("hudSteleCount").textContent = String(myState.steleCount);
       const openedCount = WISDOM_CHESTS.filter((c) => c.opened).length;
       document.getElementById("hudChestStat").textContent = `🎁 상자: ${openedCount}/${WISDOM_CHESTS.length}`;
-      const spec = Math.max(0, Math.min(100, Math.round(myState.spectrum)));
+      const spec = clamp(Math.round(myState.spectrum), 0, 100);
       document.getElementById("hudSpecVal").textContent = `윤리 스펙트럼 ${spec}`;
       document.getElementById("hudSpecThumb").style.left = `${spec}%`;
+      syncTopBannerLayout();
     }
 
-    async function saveProgressToFirestore() {
-      if (!currentUser || isTeacherGM) return;
+    async function saveProgressToFirestore(extraFields = {}) {
+      if (!currentUser || isTeacherGM) return true;
       try {
         await updateDoc(doc(db, "users", currentUser.uid), {
           job: myState.job,
           level: myState.level,
-          spectrum: Math.max(0, Math.min(100, Math.round(myState.spectrum))),
-          steleCount: myState.steleCount,
+          xp: myState.xp,
+          spectrum: clamp(Math.round(myState.spectrum), 0, 100),
+          ...extraFields,
           updatedAt: serverTimestamp()
         });
+        return true;
       } catch (err) {
-        console.warn("진행도 저장 지연:", err);
+        console.warn("진행도 저장 오류:", err);
+        showToast("진행도 저장에 실패했습니다. 네트워크 연결을 확인해 주세요.", "error");
+        return false;
       }
+    }
+
+    function renderDebateOpinionFeed(feedEl, debateId, emptyMsg) {
+      feedEl.replaceChildren();
+      const items = [];
+      debateVotesMap.forEach((v) => {
+        if (v.debateId === debateId) items.push(v);
+      });
+      if (items.length === 0) {
+        const empty = createEl("div", "", emptyMsg);
+        empty.style.color = "#94a3b8";
+        feedEl.appendChild(empty);
+        return;
+      }
+      items.forEach((it) => {
+        const rowDiv = createEl("div", "opinion-item");
+        const safeChoice = it.choice === "A" ? "A" : "B";
+        const safeNick = sanitizeText(it.nickname || "탐험가", 30);
+        const safeReason = sanitizeText(it.reason || "", 120);
+        const authorSpan = createEl("strong", safeChoice === "A" ? "opinion-author-a" : "opinion-author-b", `[${safeChoice} · ${safeNick}] `);
+        rowDiv.appendChild(authorSpan);
+        rowDiv.appendChild(document.createTextNode(safeReason || "(선택 완료)"));
+        feedEl.appendChild(rowDiv);
+      });
     }
 
     function renderLiveBanners() {
       const noticeBanner = document.getElementById("gmNoticeBanner");
       const debateBanner = document.getElementById("gmDebateBanner");
 
-      if (activeNotice && activeNotice.text) {
+      if (activeNotice && activeNotice.active && activeNotice.text && activeNotice.noticeId !== dismissedNoticeId) {
         document.getElementById("gmNoticeText").textContent = activeNotice.text;
         noticeBanner.classList.add("show");
       } else {
         noticeBanner.classList.remove("show");
       }
 
-      if (activeDebate && activeDebate.question) {
+      if (activeDebate && activeDebate.active && activeDebate.question) {
         document.getElementById("gmDebateQuestion").textContent = activeDebate.question;
         let countA = 0;
         let countB = 0;
@@ -1055,22 +1194,71 @@
         const pctA = total === 0 ? 50 : Math.round((countA / total) * 100);
         const pctB = total === 0 ? 50 : 100 - pctA;
 
-        document.getElementById("voteLabelA").textContent = `A. ${activeDebate.optionA.slice(0, 14)}… : ${pctA}% (${countA}명)`;
-        document.getElementById("voteLabelB").textContent = `B. ${activeDebate.optionB.slice(0, 14)}… : ${pctB}% (${countB}명)`;
+        const labelA = sanitizeText(activeDebate.optionA, 14);
+        const labelB = sanitizeText(activeDebate.optionB, 14);
+        document.getElementById("voteLabelA").textContent = `A. ${labelA}${activeDebate.optionA.length > 14 ? "…" : ""} : ${pctA}% (${countA}명)`;
+        document.getElementById("voteLabelB").textContent = `B. ${labelB}${activeDebate.optionB.length > 14 ? "…" : ""} : ${pctB}% (${countB}명)`;
         document.getElementById("voteFillA").style.width = `${pctA}%`;
         debateBanner.classList.add("show");
+
+        const openFeed = document.getElementById("activeDebateFeed");
+        if (openFeed && openFeed.dataset.debateId === activeDebate.debateId) {
+          renderDebateOpinionFeed(openFeed, activeDebate.debateId, openFeed.dataset.emptyMsg || "아직 제출된 학생 의견이 없습니다.");
+        }
       } else {
         debateBanner.classList.remove("show");
       }
+      syncTopBannerLayout();
     }
 
     document.getElementById("hideLocalNoticeBtn").addEventListener("click", () => {
+      if (activeNotice && activeNotice.noticeId) {
+        dismissedNoticeId = activeNotice.noticeId;
+        try {
+          sessionStorage.setItem("ethos_dismissed_notice_id", dismissedNoticeId);
+        } catch {
+          // sessionStorage 차단 환경 무시
+        }
+      }
       document.getElementById("gmNoticeBanner").classList.remove("show");
+      syncTopBannerLayout();
     });
 
     // =========================================================================
-    // Three.js 렌더링 & 서브컬처 화사한 라이팅 + PBR 환경 반사광 엔진
+    // Three.js 렌더링 & 리소스 정리 유틸리티
     // =========================================================================
+    function disposeSprite(sprite) {
+      if (!sprite) return;
+      if (sprite.material) {
+        if (sprite.material.map) sprite.material.map.dispose();
+        sprite.material.dispose();
+      }
+    }
+
+    function disposeObject3D(rootObj, includeMaterialsAndGeometries = true) {
+      if (!rootObj) return;
+      rootObj.traverse((node) => {
+        if (node.isSprite) {
+          disposeSprite(node);
+          return;
+        }
+        if (!includeMaterialsAndGeometries) return;
+        if (node.geometry) node.geometry.dispose();
+        if (node.material) {
+          const mats = Array.isArray(node.material) ? node.material : [node.material];
+          mats.forEach((m) => {
+            if (!m) return;
+            if (m.map) m.map.dispose();
+            if (m.normalMap) m.normalMap.dispose();
+            if (m.roughnessMap) m.roughnessMap.dispose();
+            if (m.metalnessMap) m.metalnessMap.dispose();
+            if (m.emissiveMap) m.emissiveMap.dispose();
+            m.dispose();
+          });
+        }
+      });
+    }
+
     const canvas = document.getElementById("gameCanvas");
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -1104,6 +1292,7 @@
     envScene.add(envSun);
     scene.environment = pmremGenerator.fromScene(envScene, 0.04).texture;
     pmremGenerator.dispose();
+    disposeObject3D(envScene, true);
 
     let composer = null;
     if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
@@ -1182,18 +1371,155 @@
     scene.add(oceanMesh);
 
     // =========================================================================
-    // GLTFLoader + DRACOLoader(압축 해제기) 및 대륙 자동 보정 로더
+    // 고속 2D 공간 삼각형 해시 그리드 (매 프레임 전체 GLB 레이캐스팅 제거 + 벽/절벽 충돌 차단)
     // =========================================================================
-    const gltfLoader = THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
-    if (gltfLoader && THREE.DRACOLoader) {
-      const dracoLoader = new THREE.DRACOLoader();
-      dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.4.1/");
-      gltfLoader.setDRACOLoader(dracoLoader);
+    const MAX_STEP_HEIGHT = 1.15;
+    const PLAYER_RADIUS = 0.38;
+    const CELL_SIZE = 4.0;
+    const GRID_BIAS = 2048;
+    const GRID_STRIDE = 4096;
+
+    const spatialCollider = {
+      built: false,
+      version: 0,
+      floorTris: [],
+      floorGrid: new Map(),
+      globalFloorTris: [],
+      wallTris: [],
+      wallGrid: new Map(),
+      globalWallTris: []
+    };
+
+    const lastGroundCache = { valid: false, version: -1, x: 0, z: 0, refY: 0, y: 0, blocked: false };
+
+    function getCellKey(cx, cz) {
+      return (cx + GRID_BIAS) * GRID_STRIDE + (cz + GRID_BIAS);
+    }
+
+    function insertBoundsIntoGrid(grid, globalList, idx, minX, maxX, minZ, maxZ) {
+      const cMinX = Math.floor(minX / CELL_SIZE);
+      const cMaxX = Math.floor(maxX / CELL_SIZE);
+      const cMinZ = Math.floor(minZ / CELL_SIZE);
+      const cMaxZ = Math.floor(maxZ / CELL_SIZE);
+      const span = (cMaxX - cMinX + 1) * (cMaxZ - cMinZ + 1);
+      if (span > 144) {
+        globalList.push(idx);
+        return;
+      }
+      for (let cx = cMinX; cx <= cMaxX; cx++) {
+        for (let cz = cMinZ; cz <= cMaxZ; cz++) {
+          const key = getCellKey(cx, cz);
+          let bucket = grid.get(key);
+          if (!bucket) {
+            bucket = [];
+            grid.set(key, bucket);
+          }
+          bucket.push(idx);
+        }
+      }
     }
 
     const walkableMeshes = [];
-    const fallbackWorldGroup = new THREE.Group();
-    scene.add(fallbackWorldGroup);
+    const autoPlacedBuildings = [];
+
+    function rebuildSpatialCollider() {
+      spatialCollider.floorTris = [];
+      spatialCollider.floorGrid.clear();
+      spatialCollider.globalFloorTris = [];
+      spatialCollider.wallTris = [];
+      spatialCollider.wallGrid.clear();
+      spatialCollider.globalWallTris = [];
+
+      if (walkableMeshes.length === 0) {
+        spatialCollider.built = false;
+        spatialCollider.version += 1;
+        lastGroundCache.valid = false;
+        return;
+      }
+
+      const vA = new THREE.Vector3();
+      const vB = new THREE.Vector3();
+      const vC = new THREE.Vector3();
+      const e1 = new THREE.Vector3();
+      const e2 = new THREE.Vector3();
+      const normal = new THREE.Vector3();
+
+      walkableMeshes.forEach((rootObj) => {
+        rootObj.updateMatrixWorld(true);
+        rootObj.traverse((child) => {
+          if (!child.isMesh || !child.visible || !child.geometry) return;
+          const pos = child.geometry.attributes.position;
+          if (!pos) return;
+          const index = child.geometry.index;
+          const triCount = index ? Math.floor(index.count / 3) : Math.floor(pos.count / 3);
+          const mw = child.matrixWorld;
+
+          for (let i = 0; i < triCount; i++) {
+            const i0 = index ? index.getX(i * 3) : i * 3;
+            const i1 = index ? index.getX(i * 3 + 1) : i * 3 + 1;
+            const i2 = index ? index.getX(i * 3 + 2) : i * 3 + 2;
+
+            vA.fromBufferAttribute(pos, i0).applyMatrix4(mw);
+            vB.fromBufferAttribute(pos, i1).applyMatrix4(mw);
+            vC.fromBufferAttribute(pos, i2).applyMatrix4(mw);
+
+            e1.subVectors(vB, vA);
+            e2.subVectors(vC, vA);
+            normal.crossVectors(e1, e2);
+            const nLen = normal.length();
+            if (nLen < 1e-6) continue;
+
+            const minX = Math.min(vA.x, vB.x, vC.x);
+            const maxX = Math.max(vA.x, vB.x, vC.x);
+            const minZ = Math.min(vA.z, vB.z, vC.z);
+            const maxZ = Math.max(vA.z, vB.z, vC.z);
+            const minY = Math.min(vA.y, vB.y, vC.y);
+            const maxY = Math.max(vA.y, vB.y, vC.y);
+
+            const absNyRatio = Math.abs(normal.y) / nLen;
+            if (absNyRatio >= 0.35) {
+              const det = e1.x * e2.z - e2.x * e1.z;
+              if (Math.abs(det) < 1e-6) continue;
+              const fIdx = spatialCollider.floorTris.length;
+              spatialCollider.floorTris.push([
+                vA.x, vA.y, vA.z,
+                e1.x, e1.y, e1.z,
+                e2.x, e2.y, e2.z,
+                1.0 / det,
+                minX, maxX, minZ, maxZ
+              ]);
+              insertBoundsIntoGrid(spatialCollider.floorGrid, spatialCollider.globalFloorTris, fIdx, minX, maxX, minZ, maxZ);
+            } else {
+              const wIdx = spatialCollider.wallTris.length;
+              spatialCollider.wallTris.push([
+                vA.x, vA.y, vA.z,
+                e1.x, e1.y, e1.z,
+                e2.x, e2.y, e2.z,
+                minY, maxY, minX, maxX, minZ, maxZ
+              ]);
+              insertBoundsIntoGrid(spatialCollider.wallGrid, spatialCollider.globalWallTris, wIdx, minX, maxX, minZ, maxZ);
+            }
+          }
+        });
+      });
+
+      spatialCollider.built = true;
+      spatialCollider.version += 1;
+      lastGroundCache.valid = false;
+    }
+
+    function testFloorTri(tri, x, z) {
+      if (x < tri[10] - 1e-3 || x > tri[11] + 1e-3 || z < tri[12] - 1e-3 || z > tri[13] + 1e-3) return null;
+      const dx = x - tri[0];
+      const dz = z - tri[2];
+      const invDet = tri[9];
+      const u = (dx * tri[8] - tri[6] * dz) * invDet;
+      const v = (tri[3] * dz - dx * tri[5]) * invDet;
+      if (u >= -1e-4 && v >= -1e-4 && u + v <= 1.0001) {
+        return tri[1] + u * tri[4] + v * tri[7];
+      }
+      return null;
+    }
 
     function getFallbackHeight(x, z) {
       const r = Math.hypot(x, z);
@@ -1214,27 +1540,137 @@
       return 0.25 + Math.max(-0.1, hill) * edgeBlend;
     }
 
-    const downRaycaster = new THREE.Raycaster();
-    const downDir = new THREE.Vector3(0, -1, 0);
+    // { found, y, blocked } 반환 — 모든 충돌면이 현재 발 높이 + MAX_STEP_HEIGHT보다 높으면 blocked: true
+    function sampleSurfaceAt(x, z, currentY = 180) {
+      if (!spatialCollider.built) {
+        return { found: true, y: getFallbackHeight(x, z), blocked: false };
+      }
+      const cx = Math.floor(x / CELL_SIZE);
+      const cz = Math.floor(z / CELL_SIZE);
+      const bucket = spatialCollider.floorGrid.get(getCellKey(cx, cz));
+
+      let hitCount = 0;
+      let highestHit = -Infinity;
+      let bestWalkable = -Infinity;
+      const maxAllowedY = currentY + MAX_STEP_HEIGHT;
+
+      const checkIdx = (idx) => {
+        const h = testFloorTri(spatialCollider.floorTris[idx], x, z);
+        if (h === null) return;
+        hitCount++;
+        if (h > highestHit) highestHit = h;
+        if (h <= maxAllowedY && h > bestWalkable) bestWalkable = h;
+      };
+
+      if (bucket) {
+        for (let i = 0; i < bucket.length; i++) checkIdx(bucket[i]);
+      }
+      const globals = spatialCollider.globalFloorTris;
+      for (let i = 0; i < globals.length; i++) checkIdx(globals[i]);
+
+      if (hitCount === 0) {
+        return { found: false, y: ASSET_MANIFEST.oceanSeaLevel - 15.0, blocked: false };
+      }
+      if (currentY > 100) {
+        return { found: true, y: highestHit, blocked: false };
+      }
+      if (bestWalkable !== -Infinity) {
+        return { found: true, y: bestWalkable, blocked: false };
+      }
+      return { found: true, y: currentY, blocked: true };
+    }
 
     function getSurfaceHeightAt(x, z, currentY = 180) {
-      if (walkableMeshes.length > 0) {
-        const rayOriginY = Math.max(currentY + 2.5, 180);
-        downRaycaster.set(new THREE.Vector3(x, rayOriginY, z), downDir);
-        const hits = downRaycaster.intersectObjects(walkableMeshes, true);
-        if (hits.length > 0) {
-          if (currentY > 100) return hits[0].point.y;
-          for (const hit of hits) {
-            if (hit.point.y <= currentY + 1.15) {
-              return hit.point.y;
-            }
-          }
-          return currentY;
-        }
-        return ASSET_MANIFEST.oceanSeaLevel - 15.0;
-      }
-      return getFallbackHeight(x, z);
+      return sampleSurfaceAt(x, z, currentY).y;
     }
+
+    function getCachedGroundY(x, z, refY) {
+      if (
+        lastGroundCache.valid &&
+        lastGroundCache.version === spatialCollider.version &&
+        Math.abs(x - lastGroundCache.x) < 0.02 &&
+        Math.abs(z - lastGroundCache.z) < 0.02 &&
+        Math.abs(refY - lastGroundCache.refY) < 0.5
+      ) {
+        return lastGroundCache.y;
+      }
+      const sample = sampleSurfaceAt(x, z, refY);
+      lastGroundCache.valid = true;
+      lastGroundCache.version = spatialCollider.version;
+      lastGroundCache.x = x;
+      lastGroundCache.z = z;
+      lastGroundCache.refY = refY;
+      lastGroundCache.y = sample.y;
+      lastGroundCache.blocked = sample.blocked;
+      return sample.y;
+    }
+
+    function isHorizontalBlocked(ox, oy, oz, dirX, dirZ, maxDist) {
+      if (!spatialCollider.built || maxDist <= 0) return false;
+      const endX = ox + dirX * maxDist;
+      const endZ = oz + dirZ * maxDist;
+      const cMinX = Math.floor(Math.min(ox, endX) / CELL_SIZE);
+      const cMaxX = Math.floor(Math.max(ox, endX) / CELL_SIZE);
+      const cMinZ = Math.floor(Math.min(oz, endZ) / CELL_SIZE);
+      const cMaxZ = Math.floor(Math.max(oz, endZ) / CELL_SIZE);
+
+      const tested = new Set();
+      const hitWallTri = (idx) => {
+        if (tested.has(idx)) return false;
+        tested.add(idx);
+        const tri = spatialCollider.wallTris[idx];
+        // 허리 높이 구간에 걸치는 벽/절벽만 검사 (낮은 턱·계단은 MAX_STEP_HEIGHT가 처리)
+        if (tri[10] < oy - 0.1 || tri[9] > oy + 0.45) return false;
+        const e1x = tri[3], e1y = tri[4], e1z = tri[5];
+        const e2x = tri[6], e2y = tri[7], e2z = tri[8];
+        const pvx = -dirZ * e2y;
+        const pvy = dirZ * e2x - dirX * e2z;
+        const pvz = dirX * e2y;
+        const det = e1x * pvx + e1y * pvy + e1z * pvz;
+        if (Math.abs(det) < 1e-7) return false;
+        const invDet = 1.0 / det;
+        const tvx = ox - tri[0];
+        const tvy = oy - tri[1];
+        const tvz = oz - tri[2];
+        const u = (tvx * pvx + tvy * pvy + tvz * pvz) * invDet;
+        if (u < -1e-4 || u > 1.0001) return false;
+        const qvx = tvy * e1z - tvz * e1y;
+        const qvy = tvz * e1x - tvx * e1z;
+        const qvz = tvx * e1y - tvy * e1x;
+        const v = (dirX * qvx + dirZ * qvz) * invDet;
+        if (v < -1e-4 || u + v > 1.0001) return false;
+        const t = (e2x * qvx + e2y * qvy + e2z * qvz) * invDet;
+        return t >= 0.0 && t <= maxDist;
+      };
+
+      for (let cx = cMinX; cx <= cMaxX; cx++) {
+        for (let cz = cMinZ; cz <= cMaxZ; cz++) {
+          const bucket = spatialCollider.wallGrid.get(getCellKey(cx, cz));
+          if (!bucket) continue;
+          for (let i = 0; i < bucket.length; i++) {
+            if (hitWallTri(bucket[i])) return true;
+          }
+        }
+      }
+      const gWalls = spatialCollider.globalWallTris;
+      for (let i = 0; i < gWalls.length; i++) {
+        if (hitWallTri(gWalls[i])) return true;
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // GLTFLoader + DRACOLoader 및 대륙 자동 보정 로더
+    // =========================================================================
+    const gltfLoader = THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
+    if (gltfLoader && THREE.DRACOLoader) {
+      const dracoLoader = new THREE.DRACOLoader();
+      dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.4.1/");
+      gltfLoader.setDRACOLoader(dracoLoader);
+    }
+
+    const fallbackWorldGroup = new THREE.Group();
+    scene.add(fallbackWorldGroup);
 
     function buildFallbackWorld() {
       const worldSize = 180;
@@ -1307,15 +1743,31 @@
           }
           mapObj.updateMatrixWorld(true);
 
-          // 대륙 윗면(해안선·강바닥)의 실제 최저 높이를 탐색해 수면 자동 정렬
+          mapObj.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+              if (child.material) {
+                const mats = Array.isArray(child.material) ? child.material : [child.material];
+                mats.forEach((m) => { if (m) m.side = THREE.DoubleSide; });
+              }
+            }
+          });
+
+          scene.remove(fallbackWorldGroup);
+          disposeObject3D(fallbackWorldGroup, true);
+          scene.add(mapObj);
+          walkableMeshes.unshift(mapObj);
+
+          // 공간 그리드 먼저 구축 후 해안선 최저 높이를 고속 탐색
+          rebuildSpatialCollider();
+
           let minShoreY = Infinity;
-          const scanRay = new THREE.Raycaster();
           for (let sx = -125; sx <= 125; sx += 12) {
             for (let sz = -125; sz <= 125; sz += 12) {
-              scanRay.set(new THREE.Vector3(sx, 500, sz), new THREE.Vector3(0, -1, 0));
-              const sHits = scanRay.intersectObject(mapObj, true);
-              if (sHits.length > 0 && sHits[0].point.y < minShoreY) {
-                minShoreY = sHits[0].point.y;
+              const sample = sampleSurfaceAt(sx, sz, 180);
+              if (sample.found && sample.y < minShoreY) {
+                minShoreY = sample.y;
               }
             }
           }
@@ -1324,21 +1776,17 @@
           ASSET_MANIFEST.oceanSeaLevel = Number((baseShoreY + 0.35).toFixed(2));
           oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
 
-          mapObj.traverse((child) => {
-            if (child.isMesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-              if (child.material) {
-                child.material.side = THREE.DoubleSide;
-              }
-            }
-          });
+          // 자동 배치 건물(고정 y 미지정)도 새 대륙 지형에 맞춰 재정렬
+          if (autoPlacedBuildings.length > 0) {
+            autoPlacedBuildings.forEach((entry) => {
+              const by = sampleSurfaceAt(entry.x, entry.z, 180).y;
+              entry.obj.position.y = by;
+            });
+            rebuildSpatialCollider();
+          }
 
-          scene.remove(fallbackWorldGroup);
-          scene.add(mapObj);
-          walkableMeshes.push(mapObj);
           realignAllEntitiesToSurface();
-          appendChat("시스템", "✨ 커스텀 3D 대륙 지형 및 강·바다 수영 시스템이 적용되었습니다! ([ / ] 키로 수면 조절)", "sys");
+          appendChat("시스템", "✨ 커스텀 3D 대륙 지형 및 고속 충돌·수영 시스템이 적용되었습니다! ([ / ] 키로 수면 조절)", "sys");
         },
         undefined,
         (err) => {
@@ -1353,8 +1801,11 @@
         gltfLoader.load(b.url, (gltf) => {
           const obj = gltf.scene;
           obj.scale.setScalar(b.scale || 1.0);
-          const by = typeof b.y === "number" ? b.y : getSurfaceHeightAt(b.x || 0, b.z || 0, 180);
-          obj.position.set(b.x || 0, by, b.z || 0);
+          const bx = b.x || 0;
+          const bz = b.z || 0;
+          const hasFixedY = typeof b.y === "number";
+          const by = hasFixedY ? b.y : getSurfaceHeightAt(bx, bz, 180);
+          obj.position.set(bx, by, bz);
           obj.rotation.y = b.rotY || 0;
           obj.traverse((c) => {
             if (c.isMesh) {
@@ -1364,12 +1815,15 @@
           });
           scene.add(obj);
           walkableMeshes.push(obj);
+          if (!hasFixedY) autoPlacedBuildings.push({ obj, x: bx, z: bz });
+          rebuildSpatialCollider();
           realignAllEntitiesToSurface();
         });
       });
     }
 
     function realignAllEntitiesToSurface() {
+      lastGroundCache.valid = false;
       PHILOSOPHERS.forEach((npc) => {
         npc.y = getSurfaceHeightAt(npc.x, npc.z, 180);
         if (npc.mesh) npc.mesh.position.y = npc.y;
@@ -1386,6 +1840,9 @@
       if (myAvatar) myAvatar.position.y = myState.y;
     }
 
+    // =========================================================================
+    // 스프라이트 & 캐릭터 엔티티 (텍스처/믹서 메모리 누수 방지)
+    // =========================================================================
     function createLabelSprite(mainText, subText = "", bgColor = "rgba(11, 18, 34, 0.84)", borderColor = "#60a5fa") {
       const c = document.createElement("canvas");
       c.width = 512;
@@ -1394,7 +1851,7 @@
 
       ctx.fillStyle = bgColor;
       ctx.beginPath();
-      ctx.roundRect(24, 18, 464, 104, 24);
+      drawRoundRect(ctx, 24, 18, 464, 104, 24);
       ctx.fill();
 
       ctx.lineWidth = 5;
@@ -1404,12 +1861,12 @@
       ctx.textAlign = "center";
       ctx.fillStyle = "#f8fafc";
       ctx.font = "bold 36px sans-serif";
-      ctx.fillText(mainText, 256, subText ? 66 : 82);
+      ctx.fillText(sanitizeText(mainText, 24), 256, subText ? 66 : 82);
 
       if (subText) {
         ctx.fillStyle = "#93c5fd";
         ctx.font = "600 24px sans-serif";
-        ctx.fillText(subText, 256, 104);
+        ctx.fillText(sanitizeText(subText, 30), 256, 104);
       }
 
       const tex = new THREE.CanvasTexture(c);
@@ -1419,7 +1876,44 @@
       return sprite;
     }
 
+    function createSpeechBubbleSprite(message) {
+      const shortMsg = message.length > 22 ? message.slice(0, 22) + "…" : message;
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 110;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "rgba(248, 250, 252, 0.96)";
+      ctx.beginPath();
+      drawRoundRect(ctx, 20, 14, 472, 82, 22);
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#3b82f6";
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 28px sans-serif";
+      ctx.fillText(shortMsg, 256, 65);
+
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(3.2, 0.70, 1);
+      return sprite;
+    }
+
     const animatedMixers = [];
+
+    function removeMixerForEntity(charRoot) {
+      const mixer = charRoot?.userData?.mixer;
+      if (!mixer) return;
+      mixer.stopAllAction();
+      if (charRoot.userData.bodyModel) {
+        mixer.uncacheRoot(charRoot.userData.bodyModel);
+      }
+      const idx = animatedMixers.indexOf(mixer);
+      if (idx !== -1) animatedMixers.splice(idx, 1);
+      charRoot.userData.mixer = null;
+    }
 
     function normalizeAndAttachModel(model, targetHeight, parentGroup, clips, defaultColorHex = null) {
       const box = new THREE.Box3().setFromObject(model);
@@ -1438,7 +1932,7 @@
         if (child.isMesh) {
           child.castShadow = true;
           child.receiveShadow = true;
-          if (defaultColorHex !== null && child.material && !child.material.map) {
+          if (defaultColorHex !== null && child.material && !Array.isArray(child.material) && !child.material.map) {
             child.material = child.material.clone();
             child.material.color.setHex(defaultColorHex);
           }
@@ -1463,6 +1957,7 @@
         parentGroup.userData.mixer = mixer;
         parentGroup.userData.actions = actions;
         parentGroup.userData.activeAnim = "idle";
+        parentGroup.userData.activeAction = idleAct || null;
         animatedMixers.push(mixer);
       }
     }
@@ -1484,7 +1979,7 @@
       return rig;
     }
 
-    function createCustomGlider(accentHex, charHeight = 1.20) {
+    function createCustomGlider(accentHex, charHeight = 1.20, parentRoot = null) {
       const holder = new THREE.Group();
       holder.position.set(0, charHeight + 0.32, 0);
       holder.visible = false;
@@ -1497,7 +1992,12 @@
 
       if (gltfLoader && ASSET_MANIFEST.glider) {
         gltfLoader.load(ASSET_MANIFEST.glider, (gltf) => {
+          if (parentRoot && parentRoot.userData.disposed) {
+            disposeObject3D(gltf.scene, true);
+            return;
+          }
           holder.remove(fallbackWing);
+          disposeObject3D(fallbackWing, true);
           normalizeAndAttachModel(gltf.scene, 0.55, holder, null);
         }, undefined, () => {});
       }
@@ -1507,8 +2007,9 @@
     function createCharacterEntity(nickname, subLabel, glbPath, fallbackColorHex, isNpc = false, targetHeight = ASSET_MANIFEST.playerHeight) {
       const root = new THREE.Group();
       root.userData.charHeight = targetHeight;
+      root.userData.disposed = false;
 
-      const glider = createCustomGlider(fallbackColorHex, targetHeight);
+      const glider = createCustomGlider(fallbackColorHex, targetHeight, root);
       root.add(glider);
       root.userData.glider = glider;
 
@@ -1549,7 +2050,12 @@
         gltfLoader.load(
           glbPath,
           (gltf) => {
+            if (root.userData.disposed) {
+              disposeObject3D(gltf.scene, true);
+              return;
+            }
             root.remove(placeholder);
+            disposeObject3D(placeholder, true);
             normalizeAndAttachModel(gltf.scene, targetHeight, root, gltf.animations);
           },
           undefined,
@@ -1563,12 +2069,14 @@
     function setCharacterAnimState(charRoot, stateName) {
       if (!charRoot || !charRoot.userData.actions) return;
       const desired = charRoot.userData.actions[stateName] ? stateName : "idle";
-      if (charRoot.userData.activeAnim !== desired) {
-        const prev = charRoot.userData.actions[charRoot.userData.activeAnim];
-        const next = charRoot.userData.actions[desired];
+      const next = charRoot.userData.actions[desired];
+      if (!next) return;
+      if (charRoot.userData.activeAction !== next) {
+        const prev = charRoot.userData.activeAction;
         if (prev) prev.fadeOut(0.18);
-        if (next) next.reset().fadeIn(0.18).play();
+        next.reset().fadeIn(0.18).play();
         charRoot.userData.activeAnim = desired;
+        charRoot.userData.activeAction = next;
       }
     }
 
@@ -1600,40 +2108,25 @@
     }
 
     function showAvatarSpeechBubble(avatarGroup, message) {
-      if (!avatarGroup) return;
+      if (!avatarGroup || !message) return;
       if (avatarGroup.userData.bubbleSprite) {
         avatarGroup.remove(avatarGroup.userData.bubbleSprite);
+        disposeSprite(avatarGroup.userData.bubbleSprite);
+        avatarGroup.userData.bubbleSprite = null;
       }
-      const shortMsg = message.length > 22 ? message.slice(0, 22) + "…" : message;
-      const bubble = createLabelSprite(shortMsg, "", "rgba(255, 255, 255, 0.96)", "#3b82f6");
-      const c = document.createElement("canvas");
-      c.width = 512;
-      c.height = 110;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "rgba(248, 250, 252, 0.96)";
-      ctx.beginPath();
-      ctx.roundRect(20, 14, 472, 82, 22);
-      ctx.fill();
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = "#3b82f6";
-      ctx.stroke();
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 28px sans-serif";
-      ctx.fillText(shortMsg, 256, 65);
-      bubble.material.map = new THREE.CanvasTexture(c);
-      bubble.material.needsUpdate = true;
-
+      const bubble = createSpeechBubbleSprite(sanitizeText(message, 80));
       const ch = avatarGroup.userData.charHeight || ASSET_MANIFEST.playerHeight;
       bubble.position.y = ch + 1.15;
-      bubble.scale.set(3.2, 0.70, 1);
 
       avatarGroup.add(bubble);
       avatarGroup.userData.bubbleSprite = bubble;
       clearTimeout(avatarGroup.userData.bubbleTimer);
       avatarGroup.userData.bubbleTimer = setTimeout(() => {
-        avatarGroup.remove(bubble);
-        avatarGroup.userData.bubbleSprite = null;
+        if (avatarGroup.userData.bubbleSprite === bubble) {
+          avatarGroup.remove(bubble);
+          disposeSprite(bubble);
+          avatarGroup.userData.bubbleSprite = null;
+        }
       }, 4500);
     }
 
@@ -1654,6 +2147,7 @@
       const cy = getSurfaceHeightAt(ch.x, ch.z, 180);
       ch.y = cy;
       const group = new THREE.Group();
+      group.userData.disposed = false;
 
       const fallbackChest = new THREE.Mesh(
         new THREE.BoxGeometry(0.95, 0.65, 0.7),
@@ -1673,6 +2167,7 @@
       if (gltfLoader && ASSET_MANIFEST.chest) {
         gltfLoader.load(ASSET_MANIFEST.chest, (gltf) => {
           group.remove(fallbackChest);
+          disposeObject3D(fallbackChest, true);
           normalizeAndAttachModel(gltf.scene, 0.78, group, gltf.animations);
         }, undefined, () => {});
       }
@@ -1685,7 +2180,7 @@
 
     const stelesList = [];
     function spawnSteleMesh(steleData) {
-      if (stelesList.some((s) => s.id === steleData.id)) return;
+      if (!steleData || !steleData.id || stelesList.some((s) => s.id === steleData.id)) return;
       const group = new THREE.Group();
 
       const fallbackStone = new THREE.Mesh(
@@ -1699,160 +2194,269 @@
       if (gltfLoader && ASSET_MANIFEST.stele) {
         gltfLoader.load(ASSET_MANIFEST.stele, (gltf) => {
           group.remove(fallbackStone);
+          disposeObject3D(fallbackStone, true);
           normalizeAndAttachModel(gltf.scene, 1.6, group, null);
         }, undefined, () => {});
       }
 
-      const label = createLabelSprite(`🪨 ${steleData.author}의 비석`, steleData.topic || "윤리 성찰", "rgba(11, 18, 34, 0.86)", "#38bdf8");
+      const safeAuthor = sanitizeText(steleData.author || "탐험가", 24);
+      const safeTopic = sanitizeText(steleData.topic || "윤리 성찰", 24);
+      const label = createLabelSprite(`🪨 ${safeAuthor}의 비석`, safeTopic, "rgba(11, 18, 34, 0.86)", "#38bdf8");
       label.position.y = 1.98;
       label.scale.set(2.6, 0.72, 1);
       group.add(label);
 
-      const sy = typeof steleData.y === "number" ? steleData.y : getSurfaceHeightAt(steleData.x, steleData.z, 180);
-      group.position.set(steleData.x, sy, steleData.z);
+      const sx = clamp(finiteOr(steleData.x, 0), -135, 135);
+      const sz = clamp(finiteOr(steleData.z, 0), -135, 135);
+      const sy = typeof steleData.y === "number" && Number.isFinite(steleData.y)
+        ? clamp(steleData.y, -50, 200)
+        : getSurfaceHeightAt(sx, sz, 180);
+      group.position.set(sx, sy, sz);
       group.lookAt(0, sy, 0);
       scene.add(group);
 
-      stelesList.push({ ...steleData, y: sy, mesh: group });
-    }
-
-    function startRealtimeAgoraListener() {
-      const q = query(collection(db, "steles"), orderBy("createdAt", "desc"), limit(50));
-      let isInitialSnapshot = true;
-
-      onSnapshot(q, (snap) => {
-        const docs = snap.docs.slice().reverse();
-
-        docs.forEach((d) => {
-          const data = { id: d.id, ...d.data() };
-
-          if (!data.kind || data.kind === "stele") {
-            spawnSteleMesh(data);
-            return;
-          }
-
-          if (data.kind === "gm_notice") {
-            if (data.active) {
-              activeNotice = { id: data.id, text: data.text };
-              if (!isInitialSnapshot && lastHandledNoticeId !== data.id) {
-                lastHandledNoticeId = data.id;
-                appendChat("윤리교사(GM)", data.text, "gm");
-                showToast("📢 선생님의 새 수업 공지가 도착했습니다!");
-              }
-            } else {
-              activeNotice = null;
-            }
-          } else if (data.kind === "gm_debate") {
-            if (data.active) {
-              const isNewDebate = !activeDebate || activeDebate.debateId !== data.debateId;
-              activeDebate = {
-                debateId: data.debateId,
-                question: data.question,
-                optionA: data.optionA,
-                optionB: data.optionB
-              };
-              if (!isInitialSnapshot && isNewDebate) {
-                appendChat("윤리교사(GM)", `실시간 토론 출제: ${data.question}`, "gm");
-                showToast("🔥 실시간 윤리 토론이 시작되었습니다! 상단 배너를 확인하세요.");
-              }
-            } else {
-              activeDebate = null;
-            }
-          } else if (data.kind === "gm_vote") {
-            debateVotesMap.set(`${data.debateId}_${data.uid}`, data);
-          } else if (data.kind === "gm_summon") {
-            if (!isInitialSnapshot && lastHandledSummonId !== data.id) {
-              lastHandledSummonId = data.id;
-              if (!isTeacherGM) {
-                const angle = Math.random() * Math.PI * 2;
-                myState.x = Number((Math.cos(angle) * 4.2).toFixed(2));
-                myState.z = Number((Math.sin(angle) * 4.2).toFixed(2));
-                myState.y = getSurfaceHeightAt(myState.x, myState.z, 180);
-                myState.velY = 0;
-                myState.isGliding = false;
-                myState.isSwimming = false;
-                myState.rotY = Math.atan2(-myState.x, -myState.z);
-                if (myAvatar) {
-                  myAvatar.position.set(myState.x, myState.y, myState.z);
-                  myAvatar.rotation.y = myState.rotY;
-                  if (myAvatar.userData.glider) myAvatar.userData.glider.visible = false;
-                }
-                sendWs({
-                  type: "player_moved",
-                  uid: myState.uid,
-                  nickname: myState.nickname,
-                  job: myState.job,
-                  level: myState.level,
-                  x: myState.x,
-                  y: myState.y,
-                  z: myState.z,
-                  rotY: myState.rotY,
-                  isGliding: false,
-                  isSwimming: false
-                });
-              }
-              appendChat("윤리교사(GM)", "선생님이 중앙 광장으로 학생들을 소집했습니다!", "gm");
-              showToast("🔔 선생님이 중앙 광장으로 소집했습니다!");
-            } else if (isInitialSnapshot) {
-              lastHandledSummonId = data.id;
-            }
-          }
-        });
-
-        isInitialSnapshot = false;
-        renderLiveBanners();
-      }, (err) => {
-        console.warn("실시간 아고라 동기화 경고:", err);
+      stelesList.push({
+        ...steleData,
+        author: safeAuthor,
+        topic: safeTopic,
+        content: sanitizeText(steleData.content || "", 300),
+        x: sx,
+        y: sy,
+        z: sz,
+        mesh: group
       });
     }
 
+    // =========================================================================
+    // Firestore 실시간 구독 (컬렉션 분리: steles / classroom_state / debates/{id}/votes)
+    // =========================================================================
+    function subscribeDebateVotes(debateId) {
+      if (unsubVotes) {
+        unsubVotes();
+        unsubVotes = null;
+      }
+      debateVotesMap.clear();
+      currentVotesDebateId = debateId || "";
+      if (!debateId) {
+        renderLiveBanners();
+        return;
+      }
+
+      const votesRef = collection(db, "debates", debateId, "votes");
+      unsubVotes = onSnapshot(votesRef, (snap) => {
+        debateVotesMap.clear();
+        snap.docs.forEach((d) => {
+          const data = d.data() || {};
+          if (data.choice !== "A" && data.choice !== "B") return;
+          debateVotesMap.set(`${debateId}_${d.id}`, {
+            debateId,
+            uid: d.id,
+            nickname: sanitizeText(data.nickname || "탐험가", 30),
+            choice: data.choice,
+            reason: sanitizeText(data.reason || "", 120)
+          });
+        });
+        renderLiveBanners();
+      }, (err) => {
+        console.warn("토론 투표 동기화 경고:", err);
+      });
+    }
+
+    function applyLocalSummon() {
+      const angle = Math.random() * Math.PI * 2;
+      myState.x = isTeacherGM ? 0 : Number((Math.cos(angle) * 4.2).toFixed(2));
+      myState.z = isTeacherGM ? 3.2 : Number((Math.sin(angle) * 4.2).toFixed(2));
+      myState.y = getSurfaceHeightAt(myState.x, myState.z, 180);
+      myState.velY = 0;
+      myState.onGround = true;
+      myState.isGliding = false;
+      myState.isSwimming = false;
+      myState.rotY = Math.atan2(-myState.x, -myState.z);
+      lastGroundCache.valid = false;
+      if (myAvatar) {
+        myAvatar.position.set(myState.x, myState.y, myState.z);
+        myAvatar.rotation.y = myState.rotY;
+        if (myAvatar.userData.glider) myAvatar.userData.glider.visible = false;
+      }
+      sendPlayerMoveNow();
+    }
+
+    function startRealtimeAgoraListener() {
+      // 1. 사유의 비석 전용 컬렉션 (limit 증가 및 기존 혼합 문서 필터링)
+      const steleQ = query(collection(db, "steles"), orderBy("createdAt", "desc"), limit(100));
+      firestoreUnsubs.push(onSnapshot(steleQ, (snap) => {
+        snap.docs.slice().reverse().forEach((d) => {
+          const data = { id: d.id, ...d.data() };
+          if (data.kind && data.kind !== "stele") return;
+          spawnSteleMesh(data);
+        });
+      }, (err) => {
+        console.warn("사유의 비석 동기화 경고:", err);
+      }));
+
+      // 2. 실시간 수업 공지 단일 문서
+      let isInitNotice = true;
+      firestoreUnsubs.push(onSnapshot(doc(db, "classroom_state", "notice"), (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() || {};
+          if (data.active && data.text) {
+            const noticeId = sanitizeText(data.noticeId || "", 80) || "legacy_notice";
+            activeNotice = {
+              active: true,
+              noticeId,
+              text: sanitizeText(data.text, 200)
+            };
+            if (!isInitNotice && lastHandledNoticeId !== noticeId) {
+              lastHandledNoticeId = noticeId;
+              appendChat("윤리교사(GM)", activeNotice.text, "gm");
+              showToast("📢 선생님의 새 수업 공지가 도착했습니다!");
+            } else if (isInitNotice) {
+              lastHandledNoticeId = noticeId;
+            }
+          } else {
+            activeNotice = null;
+          }
+        } else {
+          activeNotice = null;
+        }
+        isInitNotice = false;
+        renderLiveBanners();
+      }, (err) => {
+        console.warn("공지 동기화 경고:", err);
+      }));
+
+      // 3. 실시간 윤리 토론 단일 문서 + 투표 서브컬렉션 연동
+      let isInitDebate = true;
+      firestoreUnsubs.push(onSnapshot(doc(db, "classroom_state", "debate"), (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() || {};
+          if (data.active && data.debateId && data.question) {
+            const debateId = sanitizeText(data.debateId, 80);
+            const isNew = lastHandledDebateId !== debateId;
+            activeDebate = {
+              active: true,
+              debateId,
+              question: sanitizeText(data.question, 220),
+              optionA: sanitizeText(data.optionA || "찬성", 120),
+              optionB: sanitizeText(data.optionB || "반대", 120)
+            };
+            if (currentVotesDebateId !== debateId) {
+              subscribeDebateVotes(debateId);
+            }
+            if (!isInitDebate && isNew) {
+              lastHandledDebateId = debateId;
+              appendChat("윤리교사(GM)", `실시간 토론 출제: ${activeDebate.question}`, "gm");
+              showToast("🔥 실시간 윤리 토론이 시작되었습니다! 상단 배너를 확인하세요.");
+            } else if (isInitDebate) {
+              lastHandledDebateId = debateId;
+            }
+          } else {
+            activeDebate = null;
+            if (currentVotesDebateId) subscribeDebateVotes("");
+          }
+        } else {
+          activeDebate = null;
+          if (currentVotesDebateId) subscribeDebateVotes("");
+        }
+        isInitDebate = false;
+        renderLiveBanners();
+      }, (err) => {
+        console.warn("토론 동기화 경고:", err);
+      }));
+
+      // 4. 중앙 광장 소집 단일 문서
+      let isInitSummon = true;
+      firestoreUnsubs.push(onSnapshot(doc(db, "classroom_state", "summon"), (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() || {};
+          const summonId = sanitizeText(data.summonId || "", 80);
+          if (isInitSummon) {
+            lastHandledSummonId = summonId;
+          } else if (summonId && summonId !== lastHandledSummonId) {
+            lastHandledSummonId = summonId;
+            applyLocalSummon();
+            appendChat("윤리교사(GM)", "선생님이 중앙 광장으로 학생들을 소집했습니다!", "gm");
+            showToast("🔔 선생님이 중앙 광장으로 소집했습니다!");
+          }
+        }
+        isInitSummon = false;
+      }, (err) => {
+        console.warn("소집 동기화 경고:", err);
+      }));
+    }
+
+    // =========================================================================
+    // 멀티플레이 WebSocket & 원격 플레이어 메모리 정리
+    // =========================================================================
     const remotePlayers = new Map();
+
     function upsertRemotePlayer(p) {
-      if (!p || !p.uid || p.uid === myState.uid) return;
+      if (!p || typeof p.uid !== "string" || !p.uid || p.uid === myState.uid) return;
+      const safeX = clamp(finiteOr(p.x, 0), -140, 140);
+      const safeZ = clamp(finiteOr(p.z, 4), -140, 140);
+      const py = typeof p.y === "number" && Number.isFinite(p.y)
+        ? clamp(p.y, -50, 220)
+        : getSurfaceHeightAt(safeX, safeZ, 180);
+      const safeRotY = finiteOr(p.rotY, 0);
+      const safeNick = sanitizeText(p.nickname || "탐험가", 30);
+      const safeJob = sanitizeText(p.job || "의무론", 20);
+      const safeLevel = Math.max(1, Math.min(999, Math.round(finiteOr(p.level, 1))));
+      // 닉네임 문자열("GM") 사칭 방지: 서버가 전달하는 명시적 role / isGM 필드만 신뢰
+      const isRemoteGm = p.role === "teacher" || p.role === "gm" || p.isGM === true;
+
       let entry = remotePlayers.get(p.uid);
-      const py = typeof p.y === "number" ? p.y : getSurfaceHeightAt(p.x || 0, p.z || 4, 180);
       if (!entry) {
-        const isRemoteGm = (p.nickname || "").includes("GM");
         const mesh = createCharacterEntity(
-          p.nickname || "탐험가",
-          `${p.job || "의무론"} · Lv.${p.level || 1}`,
+          safeNick,
+          `${safeJob} · Lv.${safeLevel}`,
           isRemoteGm ? ASSET_MANIFEST.gmCharacter : ASSET_MANIFEST.playerCharacter,
           isRemoteGm ? 0xf59e0b : 0x10b981,
           false,
           ASSET_MANIFEST.playerHeight
         );
-        mesh.position.set(p.x || 0, py, p.z || 4);
+        mesh.position.set(safeX, py, safeZ);
         scene.add(mesh);
         entry = {
           uid: p.uid,
-          nickname: p.nickname || "탐험가",
+          nickname: safeNick,
+          job: safeJob,
+          level: safeLevel,
           mesh,
-          targetX: p.x || 0,
+          targetX: safeX,
           targetY: py,
-          targetZ: p.z || 4,
-          targetRotY: p.rotY || 0,
+          targetZ: safeZ,
+          targetRotY: safeRotY,
           isGliding: !!p.isGliding,
           isSwimming: !!p.isSwimming
         };
         remotePlayers.set(p.uid, entry);
       } else {
-        if (typeof p.x === "number") entry.targetX = p.x;
-        entry.targetY = py;
-        if (typeof p.z === "number") entry.targetZ = p.z;
-        if (typeof p.rotY === "number") entry.targetRotY = p.rotY;
-        entry.isGliding = !!p.isGliding;
-        entry.isSwimming = !!p.isSwimming;
+        if (typeof p.x === "number" && Number.isFinite(p.x)) entry.targetX = safeX;
+        if (typeof p.y === "number" && Number.isFinite(p.y)) entry.targetY = py;
+        if (typeof p.z === "number" && Number.isFinite(p.z)) entry.targetZ = safeZ;
+        if (typeof p.rotY === "number" && Number.isFinite(p.rotY)) entry.targetRotY = safeRotY;
+        if (typeof p.isGliding === "boolean") entry.isGliding = p.isGliding;
+        if (typeof p.isSwimming === "boolean") entry.isSwimming = p.isSwimming;
+        if (safeJob !== entry.job || safeLevel !== entry.level || safeNick !== entry.nickname) {
+          entry.nickname = safeNick;
+          entry.job = safeJob;
+          entry.level = safeLevel;
+          refreshAvatarNameplate(entry.mesh, safeNick, `${safeJob} · Lv.${safeLevel}`);
+        }
       }
       updateChannelCountDisplay();
     }
 
     function removeRemotePlayer(uid) {
       const entry = remotePlayers.get(uid);
-      if (entry) {
-        scene.remove(entry.mesh);
-        remotePlayers.delete(uid);
-        updateChannelCountDisplay();
-      }
+      if (!entry) return;
+      entry.mesh.userData.disposed = true;
+      clearTimeout(entry.mesh.userData.bubbleTimer);
+      removeMixerForEntity(entry.mesh);
+      scene.remove(entry.mesh);
+      disposeObject3D(entry.mesh, true);
+      remotePlayers.delete(uid);
+      updateChannelCountDisplay();
     }
 
     let currentChannelId = 1;
@@ -1863,18 +2467,27 @@
 
     let ws = null;
     async function connectWorldSocket() {
+      if (isShuttingDown) return;
+      clearTimeout(reconnectTimer);
       const dot = document.getElementById("netDot");
       try {
         ws = new WebSocket(CONFIG.WS_SERVER_URL);
       } catch {
         dot.className = "status-dot off";
+        reconnectTimer = setTimeout(connectWorldSocket, 3000);
         return;
       }
 
       ws.onopen = async () => {
+        if (isShuttingDown || !ws || ws.readyState !== WebSocket.OPEN) return;
         dot.className = "status-dot on";
-        const idToken = currentUser ? await currentUser.getIdToken() : "";
-        ws.send(JSON.stringify({
+        let idToken = "";
+        try {
+          idToken = currentUser ? await currentUser.getIdToken() : "";
+        } catch (err) {
+          console.warn("ID 토큰 획득 경고:", err);
+        }
+        sendWs({
           type: "join_world",
           idToken,
           uid: myState.uid,
@@ -1882,20 +2495,23 @@
           job: myState.job,
           level: myState.level,
           spectrum: myState.spectrum,
+          role: isTeacherGM ? "teacher" : "student",
           x: myState.x,
           y: myState.y,
           z: myState.z,
           rotY: myState.rotY
-        }));
+        });
         updateChannelCountDisplay();
       };
 
       ws.onmessage = (ev) => {
         let msg;
         try { msg = JSON.parse(ev.data); } catch { return; }
+        if (!msg || typeof msg !== "object") return;
 
         if (msg.type === "force_kicked") {
-          alert(msg.reason || "관리자에 의해 퇴장되었습니다.");
+          cleanupSession();
+          alert(sanitizeText(msg.reason || "관리자에 의해 퇴장되었습니다.", 140));
           window.location.href = CONFIG.LOBBY_URL;
           return;
         }
@@ -1903,7 +2519,17 @@
         if (msg.type === "world_init" || msg.type === "channel_joined") {
           if (msg.channelId) currentChannelId = msg.channelId;
           if (Array.isArray(msg.players)) {
-            msg.players.forEach(upsertRemotePlayer);
+            const activeIds = new Set();
+            msg.players.forEach((pl) => {
+              if (pl && typeof pl.uid === "string") {
+                activeIds.add(pl.uid);
+                upsertRemotePlayer(pl);
+              }
+            });
+            // 재연결 시 기존 유령 캐릭터 정리
+            Array.from(remotePlayers.keys()).forEach((uid) => {
+              if (!activeIds.has(uid)) removeRemotePlayer(uid);
+            });
           }
           updateChannelCountDisplay();
           appendChat("시스템", `아고라 오픈월드 채널 #${currentChannelId}에 입장했습니다.`, "sys");
@@ -1912,24 +2538,31 @@
         } else if (msg.type === "player_left") {
           removeRemotePlayer(msg.uid);
         } else if (msg.type === "chat") {
-          const sender = msg.nickname || "탐험가";
-          appendChat(sender, msg.text || "");
+          const sender = sanitizeText(msg.nickname || "탐험가", 30);
+          const text = sanitizeText(msg.text || "", 120);
+          appendChat(sender, text);
           if (msg.uid === myState.uid) {
-            showAvatarSpeechBubble(myAvatar, msg.text || "");
+            showAvatarSpeechBubble(myAvatar, text);
           } else {
             const rp = remotePlayers.get(msg.uid);
-            if (rp) showAvatarSpeechBubble(rp.mesh, msg.text || "");
+            if (rp) showAvatarSpeechBubble(rp.mesh, text);
           }
         } else if (msg.type === "stele_created" && msg.stele) {
           spawnSteleMesh(msg.stele);
-          appendChat("시스템", `${msg.stele.author}님이 월드에 새 '사유의 비석'을 세웠습니다!`, "sys");
+          appendChat("시스템", `${sanitizeText(msg.stele.author || "탐험가", 24)}님이 월드에 새 '사유의 비석'을 세웠습니다!`, "sys");
         }
+      };
+
+      ws.onerror = () => {
+        dot.className = "status-dot off";
       };
 
       ws.onclose = () => {
         dot.className = "status-dot off";
+        if (isShuttingDown) return;
         document.getElementById("channelLabel").textContent = "재연결 중...";
-        setTimeout(connectWorldSocket, 3000);
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(connectWorldSocket, 3000);
       };
     }
 
@@ -1939,13 +2572,58 @@
       }
     }
 
+    let lastSentMoveKey = "";
+    function sendPlayerMoveNow() {
+      const payload = {
+        type: "player_moved",
+        uid: myState.uid,
+        nickname: myState.nickname,
+        job: myState.job,
+        level: myState.level,
+        x: Number(myState.x.toFixed(2)),
+        y: Number(myState.y.toFixed(2)),
+        z: Number(myState.z.toFixed(2)),
+        rotY: Number(myState.rotY.toFixed(2)),
+        isGliding: myState.isGliding,
+        isSwimming: myState.isSwimming
+      };
+      const moveKey = `${payload.x}|${payload.y}|${payload.z}|${payload.rotY}|${payload.isGliding}|${payload.isSwimming}`;
+      if (moveKey === lastSentMoveKey) return;
+      lastSentMoveKey = moveKey;
+      sendWs(payload);
+    }
+
+    function cleanupSession() {
+      isShuttingDown = true;
+      clearTimeout(reconnectTimer);
+      if (ws) {
+        try { ws.close(); } catch {}
+        ws = null;
+      }
+      firestoreUnsubs.forEach((fn) => { try { fn(); } catch {} });
+      firestoreUnsubs.length = 0;
+      if (unsubVotes) {
+        try { unsubVotes(); } catch {}
+        unsubVotes = null;
+      }
+      clearTimeout(document.getElementById("toastBox")._timer);
+      if (myAvatar) clearTimeout(myAvatar.userData.bubbleTimer);
+      remotePlayers.forEach((entry) => {
+        clearTimeout(entry.mesh.userData.bubbleTimer);
+        removeMixerForEntity(entry.mesh);
+      });
+    }
+
+    // =========================================================================
+    // 모달 시스템 (전 항목 안전한 createElement / textContent 기반 렌더링)
+    // =========================================================================
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modalTitle = document.getElementById("modalTitle");
     const modalBody = document.getElementById("modalBody");
 
     function openModal(title, renderFn) {
       modalTitle.textContent = title;
-      modalBody.innerHTML = "";
+      modalBody.replaceChildren();
       renderFn(modalBody);
       modalBackdrop.classList.add("open");
     }
@@ -1960,35 +2638,33 @@
     });
 
     document.getElementById("openGmModalBtn").addEventListener("click", () => {
-      if (!isTeacherGM) return;
+      if (!isTeacherGM) {
+        showToast("교사(GM) 권한이 없는 계정입니다.", "error");
+        return;
+      }
       openGmControlModal("notice");
     });
 
     function openGmControlModal(activeTab = "notice") {
+      if (!isTeacherGM) return;
       openModal("👑 윤리교사(GM) 실시간 수업 제어판", (container) => {
-        const tabs = document.createElement("div");
-        tabs.className = "gm-tabs";
+        const tabs = createEl("div", "gm-tabs");
         [
           { id: "notice", label: "📢 실시간 공지" },
           { id: "debate", label: "🔥 윤리 토론 출제" },
           { id: "summon", label: "🔔 광장 소집" }
         ].forEach((t) => {
-          const btn = document.createElement("button");
+          const btn = createEl("button", `gm-tab-btn ${activeTab === t.id ? "active" : ""}`, t.label);
           btn.type = "button";
-          btn.className = `gm-tab-btn ${activeTab === t.id ? "active" : ""}`;
-          btn.textContent = t.label;
           btn.onclick = () => openGmControlModal(t.id);
           tabs.appendChild(btn);
         });
         container.appendChild(tabs);
 
         if (activeTab === "notice") {
-          const p = document.createElement("p");
-          p.textContent = "오픈월드에 접속한 모든 학생 화면 상단에 실시간 공지 배너를 띄웁니다.";
-          container.appendChild(p);
+          container.appendChild(createEl("p", "", "오픈월드에 접속한 모든 학생 화면 상단에 실시간 공지 배너를 띄웁니다."));
 
-          const quickSel = document.createElement("select");
-          quickSel.className = "modal-select";
+          const quickSel = createEl("select", "modal-select");
           quickSel.add(new Option("-- 빠른 수업 안내 문구 선택 --", ""));
           [
             "지금부터 5분간 사상가 2명과 대화하고 나만의 '사유의 비석'을 세워 주세요!",
@@ -1998,7 +2674,7 @@
           ].forEach((msg) => quickSel.add(new Option(msg, msg)));
           container.appendChild(quickSel);
 
-          const textarea = document.createElement("textarea");
+          const textarea = createEl("textarea");
           textarea.rows = 3;
           textarea.maxLength = 140;
           textarea.placeholder = "학생들에게 전달할 공지 내용을 입력하세요...";
@@ -2006,69 +2682,76 @@
           quickSel.onchange = () => { if (quickSel.value) textarea.value = quickSel.value; };
           container.appendChild(textarea);
 
-          const row = document.createElement("div");
-          row.className = "btn-row";
+          const row = createEl("div", "btn-row");
 
-          const sendBtn = document.createElement("button");
+          const sendBtn = createEl("button", "primary-action-btn purple", "📢 전체 화면에 공지 띄우기");
           sendBtn.type = "button";
-          sendBtn.className = "primary-action-btn purple";
-          sendBtn.textContent = "📢 전체 화면에 공지 띄우기";
           sendBtn.onclick = async () => {
             const text = textarea.value.trim();
-            if (!text) { alert("공지 내용을 입력해 주세요."); return; }
+            if (!text) { showToast("공지 내용을 입력해 주세요.", "warn"); return; }
             sendBtn.disabled = true;
-            await addDoc(collection(db, "steles"), {
-              kind: "gm_notice",
-              active: true,
-              text,
-              author: myState.nickname,
-              createdAt: serverTimestamp()
-            });
-            sendWs({ type: "chat", uid: myState.uid, nickname: "📢 공지", text });
-            showToast("📢 모든 학생 화면에 공지가 전송되었습니다!");
-            closeModal();
+            try {
+              const noticeId = `notice_${Date.now()}`;
+              await setDoc(doc(db, "classroom_state", "notice"), {
+                active: true,
+                noticeId,
+                text,
+                author: myState.nickname,
+                updatedAt: serverTimestamp()
+              });
+              sendWs({ type: "chat", uid: myState.uid, nickname: "📢 공지", text });
+              showToast("📢 모든 학생 화면에 공지가 전송되었습니다!");
+              closeModal();
+            } catch (err) {
+              console.error("공지 전송 실패:", err);
+              showToast("공지 전송 실패: 권한 또는 네트워크를 확인해 주세요.", "error");
+            } finally {
+              sendBtn.disabled = false;
+            }
           };
 
-          const clearBtn = document.createElement("button");
+          const clearBtn = createEl("button", "primary-action-btn danger", "공지 내리기");
           clearBtn.type = "button";
-          clearBtn.className = "primary-action-btn danger";
-          clearBtn.textContent = "공지 내리기";
           clearBtn.onclick = async () => {
             clearBtn.disabled = true;
-            await addDoc(collection(db, "steles"), {
-              kind: "gm_notice",
-              active: false,
-              text: "",
-              author: myState.nickname,
-              createdAt: serverTimestamp()
-            });
-            showToast("공지 배너를 내렸습니다.");
-            closeModal();
+            try {
+              await setDoc(doc(db, "classroom_state", "notice"), {
+                active: false,
+                noticeId: `clear_${Date.now()}`,
+                text: "",
+                author: myState.nickname,
+                updatedAt: serverTimestamp()
+              });
+              showToast("공지 배너를 내렸습니다.");
+              closeModal();
+            } catch (err) {
+              console.error("공지 내리기 실패:", err);
+              showToast("공지 내리기 실패: 권한 또는 네트워크를 확인해 주세요.", "error");
+            } finally {
+              clearBtn.disabled = false;
+            }
           };
 
           row.append(sendBtn, clearBtn);
           container.appendChild(row);
         } else if (activeTab === "debate") {
-          const p = document.createElement("p");
-          p.textContent = "윤리 토론 주제를 출제하면 학생들 화면에 투표창이 열리고 찬반 비율과 근거가 실시간으로 집계됩니다.";
-          container.appendChild(p);
+          container.appendChild(createEl("p", "", "윤리 토론 주제를 출제하면 학생들 화면에 투표창이 열리고 찬반 비율과 근거가 실시간으로 집계됩니다."));
 
-          const presetSel = document.createElement("select");
-          presetSel.className = "modal-select";
+          const presetSel = createEl("select", "modal-select");
           presetSel.add(new Option("-- 2022 개정 윤리 대표 토론 주제 불러오기 --", ""));
           DEBATE_PRESETS.forEach((pr, i) => presetSel.add(new Option(pr.label, String(i))));
           container.appendChild(presetSel);
 
-          const qInput = document.createElement("input");
-          qInput.className = "modal-input";
+          const qInput = createEl("input", "modal-input");
+          qInput.maxLength = 180;
           qInput.placeholder = "토론 질문 (예: AI 창작물에도 저작권을 인정해야 할까?)";
 
-          const aInput = document.createElement("input");
-          aInput.className = "modal-input";
+          const aInput = createEl("input", "modal-input");
+          aInput.maxLength = 100;
           aInput.placeholder = "선택지 A (예: 인정해야 한다)";
 
-          const bInput = document.createElement("input");
-          bInput.className = "modal-input";
+          const bInput = createEl("input", "modal-input");
+          bInput.maxLength = 100;
           bInput.placeholder = "선택지 B (예: 인정해선 안 된다)";
 
           if (activeDebate) {
@@ -2080,6 +2763,7 @@
           presetSel.onchange = () => {
             if (presetSel.value === "") return;
             const item = DEBATE_PRESETS[Number(presetSel.value)];
+            if (!item) return;
             qInput.value = item.question;
             aInput.value = item.optionA;
             bInput.value = item.optionB;
@@ -2087,95 +2771,98 @@
 
           container.append(qInput, aInput, bInput);
 
-          const row = document.createElement("div");
-          row.className = "btn-row";
+          const row = createEl("div", "btn-row");
 
-          const startBtn = document.createElement("button");
+          const startBtn = createEl("button", "primary-action-btn purple", "🔥 토론 출제 (전체 시작)");
           startBtn.type = "button";
-          startBtn.className = "primary-action-btn purple";
-          startBtn.textContent = "🔥 토론 출제 (전체 시작)";
           startBtn.onclick = async () => {
             const question = qInput.value.trim();
             const optionA = aInput.value.trim();
             const optionB = bInput.value.trim();
-            if (!question || !optionA || !optionB) { alert("질문과 선택지 A, B를 모두 입력해 주세요."); return; }
+            if (!question || !optionA || !optionB) {
+              showToast("질문과 선택지 A, B를 모두 입력해 주세요.", "warn");
+              return;
+            }
             startBtn.disabled = true;
-            await addDoc(collection(db, "steles"), {
-              kind: "gm_debate",
-              active: true,
-              debateId: `deb_${Date.now()}`,
-              question,
-              optionA,
-              optionB,
-              author: myState.nickname,
-              createdAt: serverTimestamp()
-            });
-            showToast("🔥 실시간 윤리 토론이 출제되었습니다!");
-            closeModal();
+            try {
+              await setDoc(doc(db, "classroom_state", "debate"), {
+                active: true,
+                debateId: `deb_${Date.now()}`,
+                question,
+                optionA,
+                optionB,
+                author: myState.nickname,
+                updatedAt: serverTimestamp()
+              });
+              showToast("🔥 실시간 윤리 토론이 출제되었습니다!");
+              closeModal();
+            } catch (err) {
+              console.error("토론 출제 실패:", err);
+              showToast("토론 출제 실패: 권한 또는 네트워크를 확인해 주세요.", "error");
+            } finally {
+              startBtn.disabled = false;
+            }
           };
 
-          const endBtn = document.createElement("button");
+          const endBtn = createEl("button", "primary-action-btn danger", "토론 종료");
           endBtn.type = "button";
-          endBtn.className = "primary-action-btn danger";
-          endBtn.textContent = "토론 종료";
           endBtn.onclick = async () => {
             endBtn.disabled = true;
-            await addDoc(collection(db, "steles"), {
-              kind: "gm_debate",
-              active: false,
-              debateId: "",
-              question: "",
-              optionA: "",
-              optionB: "",
-              author: myState.nickname,
-              createdAt: serverTimestamp()
-            });
-            showToast("진행 중인 토론을 종료했습니다.");
-            closeModal();
+            try {
+              await setDoc(doc(db, "classroom_state", "debate"), {
+                active: false,
+                debateId: "",
+                question: "",
+                optionA: "",
+                optionB: "",
+                author: myState.nickname,
+                updatedAt: serverTimestamp()
+              });
+              showToast("진행 중인 토론을 종료했습니다.");
+              closeModal();
+            } catch (err) {
+              console.error("토론 종료 실패:", err);
+              showToast("토론 종료 실패: 권한 또는 네트워크를 확인해 주세요.", "error");
+            } finally {
+              endBtn.disabled = false;
+            }
           };
 
           row.append(startBtn, endBtn);
           container.appendChild(row);
 
           if (activeDebate) {
-            const feed = document.createElement("div");
-            feed.className = "opinion-feed";
-            const items = [];
-            debateVotesMap.forEach((v) => { if (v.debateId === activeDebate.debateId) items.push(v); });
-            if (items.length === 0) {
-              feed.innerHTML = `<div style="color:#94a3b8;">아직 제출된 학생 의견이 없습니다.</div>`;
-            } else {
-              items.forEach((it) => {
-                const rowDiv = document.createElement("div");
-                rowDiv.className = "opinion-item";
-                rowDiv.innerHTML = `<strong style="color:${it.choice === "A" ? "#93c5fd" : "#fca5a5"};">[${it.choice} · ${it.nickname}]</strong> ${it.reason || "(근거 미입력)"}`;
-                feed.appendChild(rowDiv);
-              });
-            }
+            const feed = createEl("div", "opinion-feed");
+            feed.id = "activeDebateFeed";
+            feed.dataset.debateId = activeDebate.debateId;
+            feed.dataset.emptyMsg = "아직 제출된 학생 의견이 없습니다.";
+            renderDebateOpinionFeed(feed, activeDebate.debateId, feed.dataset.emptyMsg);
             container.appendChild(feed);
           }
         } else if (activeTab === "summon") {
-          const p = document.createElement("p");
-          p.textContent = "월드 곳곳에 흩어진 모든 학생의 아바타를 중앙 광장(0, 0)으로 즉시 소집합니다.";
-          container.appendChild(p);
+          container.appendChild(createEl("p", "", "월드 곳곳에 흩어진 모든 학생의 아바타를 중앙 광장(0, 0)으로 즉시 소집합니다."));
 
-          const summonBtn = document.createElement("button");
+          const summonBtn = createEl("button", "primary-action-btn purple", "🔔 지금 중앙 광장으로 전체 학생 소집하기");
           summonBtn.type = "button";
-          summonBtn.className = "primary-action-btn purple";
-          summonBtn.textContent = "🔔 지금 중앙 광장으로 전체 학생 소집하기";
           summonBtn.onclick = async () => {
             summonBtn.disabled = true;
-            myState.x = 0;
-            myState.z = 3.2;
-            myState.y = getSurfaceHeightAt(0, 3.2, 180);
-            if (myAvatar) myAvatar.position.set(0, myState.y, 3.2);
-            await addDoc(collection(db, "steles"), {
-              kind: "gm_summon",
-              author: myState.nickname,
-              createdAt: serverTimestamp()
-            });
-            showToast("🔔 모든 학생을 중앙 광장으로 소집했습니다!");
-            closeModal();
+            try {
+              const summonId = `sum_${Date.now()}`;
+              lastHandledSummonId = summonId;
+              await setDoc(doc(db, "classroom_state", "summon"), {
+                summonId,
+                author: myState.nickname,
+                createdAt: serverTimestamp()
+              });
+              applyLocalSummon();
+              showToast("🔔 모든 학생을 중앙 광장으로 소집했습니다!");
+              closeModal();
+            } catch (err) {
+              console.error("소집 실패:", err);
+              showToast("소집 전송 실패: 권한 또는 네트워크를 확인해 주세요.", "error");
+            } finally {
+              summonBtn.disabled = false;
+            }
           };
           container.appendChild(summonBtn);
         }
@@ -2185,118 +2872,147 @@
     document.getElementById("openDebateParticipateBtn").addEventListener("click", () => {
       if (!activeDebate) return;
       openModal("🔥 실시간 윤리 토론 참여 및 현황", (container) => {
-        const qP = document.createElement("p");
+        const qP = createEl("p", "", activeDebate.question);
         qP.style.fontWeight = "700";
         qP.style.color = "#fde68a";
-        qP.textContent = activeDebate.question;
         container.appendChild(qP);
 
         let selectedChoice = null;
         const myPrevVote = debateVotesMap.get(`${activeDebate.debateId}_${myState.uid}`);
         if (myPrevVote) selectedChoice = myPrevVote.choice;
 
-        const btnA = document.createElement("button");
+        const btnA = createEl("button", `choice-btn ${selectedChoice === "A" ? "selected" : ""}`);
         btnA.type = "button";
-        btnA.className = `choice-btn ${selectedChoice === "A" ? "selected" : ""}`;
-        btnA.innerHTML = `<span class="choice-tag">선택지 A</span><div>${activeDebate.optionA}</div>`;
+        btnA.appendChild(createEl("span", "choice-tag", "선택지 A"));
+        btnA.appendChild(createEl("div", "", activeDebate.optionA));
 
-        const btnB = document.createElement("button");
+        const btnB = createEl("button", `choice-btn ${selectedChoice === "B" ? "selected" : ""}`);
         btnB.type = "button";
-        btnB.className = `choice-btn ${selectedChoice === "B" ? "selected" : ""}`;
-        btnB.innerHTML = `<span class="choice-tag" style="background:rgba(239,68,68,0.2); color:#fca5a5;">선택지 B</span><div>${activeDebate.optionB}</div>`;
+        btnB.appendChild(createEl("span", "choice-tag red", "선택지 B"));
+        btnB.appendChild(createEl("div", "", activeDebate.optionB));
 
         btnA.onclick = () => { selectedChoice = "A"; btnA.classList.add("selected"); btnB.classList.remove("selected"); };
         btnB.onclick = () => { selectedChoice = "B"; btnB.classList.add("selected"); btnA.classList.remove("selected"); };
 
-        const list = document.createElement("div");
-        list.className = "choice-list";
+        const list = createEl("div", "choice-list");
         list.style.marginBottom = "12px";
         list.append(btnA, btnB);
         container.appendChild(list);
 
-        const reasonInput = document.createElement("input");
-        reasonInput.className = "modal-input";
+        const reasonInput = createEl("input", "modal-input");
         reasonInput.maxLength = 100;
         reasonInput.placeholder = "내 선택의 윤리적 근거를 한 줄로 적어 주세요...";
         if (myPrevVote && myPrevVote.reason) reasonInput.value = myPrevVote.reason;
         container.appendChild(reasonInput);
 
-        const submitBtn = document.createElement("button");
+        const submitBtn = createEl("button", "primary-action-btn purple", myPrevVote ? "의견 수정 제출하기" : "토론 의견 제출하기");
         submitBtn.type = "button";
-        submitBtn.className = "primary-action-btn purple";
-        submitBtn.textContent = myPrevVote ? "의견 수정 제출하기" : "토론 의견 제출하기";
         submitBtn.onclick = async () => {
-          if (!selectedChoice) { alert("먼저 선택지 A 또는 B를 선택해 주세요."); return; }
+          if (selectedChoice !== "A" && selectedChoice !== "B") {
+            showToast("먼저 선택지 A 또는 B를 선택해 주세요.", "warn");
+            return;
+          }
           submitBtn.disabled = true;
-          await addDoc(collection(db, "steles"), {
-            kind: "gm_vote",
-            debateId: activeDebate.debateId,
-            uid: myState.uid,
-            nickname: myState.nickname,
-            choice: selectedChoice,
-            reason: reasonInput.value.trim(),
-            createdAt: serverTimestamp()
-          });
-          showToast("✅ 토론 의견이 실시간 집계에 반영되었습니다!");
-          closeModal();
+          try {
+            // debates/{debateId}/votes/{uid} 문서 ID 고정으로 1인 1표 수정 구조 보장
+            await setDoc(doc(db, "debates", activeDebate.debateId, "votes", myState.uid), {
+              debateId: activeDebate.debateId,
+              uid: myState.uid,
+              nickname: myState.nickname,
+              choice: selectedChoice,
+              reason: reasonInput.value.trim().slice(0, 100),
+              updatedAt: serverTimestamp()
+            });
+            showToast("✅ 토론 의견이 실시간 집계에 반영되었습니다!");
+            closeModal();
+          } catch (err) {
+            console.error("투표 제출 실패:", err);
+            showToast("의견 제출에 실패했습니다. 다시 시도해 주세요.", "error");
+          } finally {
+            submitBtn.disabled = false;
+          }
         };
         container.appendChild(submitBtn);
 
-        const feed = document.createElement("div");
-        feed.className = "opinion-feed";
-        const items = [];
-        debateVotesMap.forEach((v) => { if (v.debateId === activeDebate.debateId) items.push(v); });
-        if (items.length === 0) {
-          feed.innerHTML = `<div style="color:#94a3b8;">첫 번째로 의견을 제출해 보세요!</div>`;
-        } else {
-          items.forEach((it) => {
-            const rowDiv = document.createElement("div");
-            rowDiv.className = "opinion-item";
-            rowDiv.innerHTML = `<strong style="color:${it.choice === "A" ? "#93c5fd" : "#fca5a5"};">[${it.choice} · ${it.nickname}]</strong> ${it.reason || "(선택 완료)"}`;
-            feed.appendChild(rowDiv);
-          });
-        }
+        const feed = createEl("div", "opinion-feed");
+        feed.id = "activeDebateFeed";
+        feed.dataset.debateId = activeDebate.debateId;
+        feed.dataset.emptyMsg = "첫 번째로 의견을 제출해 보세요!";
+        renderDebateOpinionFeed(feed, activeDebate.debateId, feed.dataset.emptyMsg);
         container.appendChild(feed);
       });
     });
 
     function openPhilosopherModal(npc) {
       openModal(`${npc.name} (${npc.title})`, (container) => {
-        const intro = document.createElement("p");
-        intro.textContent = npc.intro;
-        container.appendChild(intro);
+        const alreadyDone = completedNpcIds.has(npc.id);
+        if (alreadyDone) {
+          container.appendChild(createEl("div", "status-note", "✓ 이미 탐구를 완료한 사상가입니다. 다시 대화할 수 있지만 경험치와 스펙트럼은 중복 반영되지 않습니다."));
+        }
+        container.appendChild(createEl("p", "", npc.intro));
 
-        const qBox = document.createElement("p");
+        const qBox = createEl("p", "", npc.dilemma.question);
         qBox.style.fontWeight = "700";
         qBox.style.color = "#fde68a";
-        qBox.textContent = npc.dilemma.question;
         container.appendChild(qBox);
 
-        const list = document.createElement("div");
-        list.className = "choice-list";
-
+        const list = createEl("div", "choice-list");
         npc.dilemma.choices.forEach((ch) => {
-          const btn = document.createElement("button");
+          const btn = createEl("button", "choice-btn");
           btn.type = "button";
-          btn.className = "choice-btn";
-          btn.innerHTML = `<span class="choice-tag">${ch.tag}</span><div>${ch.text}</div>`;
+          btn.appendChild(createEl("span", "choice-tag", ch.tag));
+          btn.appendChild(createEl("div", "", ch.text));
           btn.onclick = async () => {
-            myState.spectrum = Math.max(0, Math.min(100, myState.spectrum + ch.spectrumDelta));
-            grantPlayerXp(ch.xp, `윤리 스펙트럼 ${ch.spectrumDelta > 0 ? "+" : ""}${ch.spectrumDelta}`);
-            await saveProgressToFirestore();
-            sendWs({ type: "player_update", uid: myState.uid, nickname: myState.nickname, job: myState.job, level: myState.level, spectrum: myState.spectrum });
+            if (savingNpcIds.has(npc.id)) return;
+            list.querySelectorAll("button").forEach((b) => { b.disabled = true; });
 
-            container.innerHTML = "";
-            const resP = document.createElement("p");
+            let rewardGranted = false;
+            if (!completedNpcIds.has(npc.id)) {
+              savingNpcIds.add(npc.id);
+              const prevSpec = myState.spectrum;
+              const prevXp = myState.xp;
+              const prevLevel = myState.level;
+
+              myState.spectrum = clamp(myState.spectrum + ch.spectrumDelta, 0, 100);
+              completedNpcIds.add(npc.id);
+              grantPlayerXp(ch.xp, `윤리 스펙트럼 ${ch.spectrumDelta > 0 ? "+" : ""}${ch.spectrumDelta}`);
+
+              const ok = await saveProgressToFirestore({ completedNpcs: arrayUnion(npc.id) });
+              if (!ok) {
+                myState.spectrum = prevSpec;
+                myState.xp = prevXp;
+                myState.level = prevLevel;
+                completedNpcIds.delete(npc.id);
+                updateHudUI();
+                refreshAvatarNameplate(myAvatar);
+                savingNpcIds.delete(npc.id);
+                list.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+                return;
+              }
+              savingNpcIds.delete(npc.id);
+              rewardGranted = true;
+              sendWs({
+                type: "player_update",
+                uid: myState.uid,
+                nickname: myState.nickname,
+                job: myState.job,
+                level: myState.level,
+                spectrum: myState.spectrum
+              });
+            }
+
+            container.replaceChildren();
+            const resP = createEl("p", "", ch.feedback);
             resP.style.color = "#6ee7b7";
             resP.style.fontWeight = "600";
-            resP.textContent = ch.feedback;
             container.appendChild(resP);
 
-            const okBtn = document.createElement("button");
+            if (!rewardGranted) {
+              container.appendChild(createEl("div", "status-note", "재탐구 모드로 답변을 확인했습니다 (보상 최초 1회 지급 완료)."));
+            }
+
+            const okBtn = createEl("button", "primary-action-btn", "모험 계속하기");
             okBtn.type = "button";
-            okBtn.className = "primary-action-btn";
-            okBtn.textContent = "모험 계속하기";
             okBtn.onclick = closeModal;
             container.appendChild(okBtn);
           };
@@ -2307,40 +3023,56 @@
       });
     }
 
-    function openChestModal(chest) {
-      if (!chest.opened) {
+    async function openChestModal(chest) {
+      if (!chest.opened && !openedChestIds.has(chest.id) && !savingChestIds.has(chest.id)) {
+        savingChestIds.add(chest.id);
+        const prevXp = myState.xp;
+        const prevLevel = myState.level;
+
         chest.opened = true;
+        openedChestIds.add(chest.id);
         if (chest.beacon) chest.beacon.visible = false;
-        grantPlayerXp(chest.xp, `보물상자 발견!`);
-        saveProgressToFirestore();
+        grantPlayerXp(chest.xp, "보물상자 발견!");
+
+        const ok = await saveProgressToFirestore({ openedChests: arrayUnion(chest.id) });
+        savingChestIds.delete(chest.id);
+        if (!ok) {
+          chest.opened = false;
+          openedChestIds.delete(chest.id);
+          if (chest.beacon) chest.beacon.visible = true;
+          myState.xp = prevXp;
+          myState.level = prevLevel;
+          updateHudUI();
+          refreshAvatarNameplate(myAvatar);
+        }
       }
+
       openModal(`🎁 ${chest.title}`, (container) => {
-        const q = document.createElement("p");
+        const q = createEl("p", "", chest.quote);
         q.style.background = "#0f172a";
         q.style.padding = "16px";
         q.style.borderRadius = "12px";
         q.style.border = "1px solid #f59e0b";
         q.style.color = "#fde68a";
         q.style.fontWeight = "700";
-        q.textContent = chest.quote;
         container.appendChild(q);
 
-        const okBtn = document.createElement("button");
+        const okBtn = createEl("button", "primary-action-btn", "확인");
         okBtn.type = "button";
-        okBtn.className = "primary-action-btn";
-        okBtn.textContent = "확인";
         okBtn.onclick = closeModal;
         container.appendChild(okBtn);
       });
     }
 
-    function refreshAvatarNameplate(avatarGroup) {
+    function refreshAvatarNameplate(avatarGroup, nick = myState.nickname, sub = `${myState.job} · Lv.${myState.level}`) {
       if (!avatarGroup) return;
       if (avatarGroup.userData.labelSprite) {
         avatarGroup.remove(avatarGroup.userData.labelSprite);
+        disposeSprite(avatarGroup.userData.labelSprite);
+        avatarGroup.userData.labelSprite = null;
       }
       const ch = avatarGroup.userData.charHeight || ASSET_MANIFEST.playerHeight;
-      const newLabel = createLabelSprite(myState.nickname, `${myState.job} · Lv.${myState.level}`, "rgba(11, 18, 34, 0.84)", "#34d399");
+      const newLabel = createLabelSprite(nick, sub, "rgba(11, 18, 34, 0.84)", "#34d399");
       newLabel.position.y = ch + 0.42;
       avatarGroup.add(newLabel);
       avatarGroup.userData.labelSprite = newLabel;
@@ -2348,9 +3080,13 @@
 
     function grantPlayerXp(amount, prefixText) {
       myState.xp += amount;
-      if (myState.xp >= 100) {
+      let leveledUp = false;
+      while (myState.xp >= 100) {
         myState.level += 1;
         myState.xp -= 100;
+        leveledUp = true;
+      }
+      if (leveledUp) {
         showToast(`🎉 레벨 업! Lv.${myState.level} 달성!`);
       } else {
         showToast(`${prefixText} · 경험치 +${amount}`);
@@ -2361,24 +3097,20 @@
 
     function openSteleReadModal(stele) {
       openModal(`🪨 ${stele.author}님의 사유의 비석`, (container) => {
-        const topic = document.createElement("p");
+        const topic = createEl("p", "", `주제: ${stele.topic || "윤리적 성찰"}`);
         topic.style.color = "#93c5fd";
         topic.style.fontWeight = "700";
-        topic.textContent = `주제: ${stele.topic || "윤리적 성찰"}`;
         container.appendChild(topic);
 
-        const content = document.createElement("p");
+        const content = createEl("p", "", stele.content);
         content.style.background = "#0f172a";
         content.style.padding = "14px";
         content.style.borderRadius = "10px";
         content.style.border = "1px solid #334155";
-        content.textContent = stele.content;
         container.appendChild(content);
 
-        const closeBtn = document.createElement("button");
+        const closeBtn = createEl("button", "primary-action-btn", "닫기");
         closeBtn.type = "button";
-        closeBtn.className = "primary-action-btn";
-        closeBtn.textContent = "닫기";
         closeBtn.onclick = closeModal;
         container.appendChild(closeBtn);
       });
@@ -2386,34 +3118,29 @@
 
     document.getElementById("openSteleWriteBtn").addEventListener("click", () => {
       openModal("🪨 현재 위치에 '사유의 비석' 세우기", (container) => {
-        const desc = document.createElement("p");
-        desc.textContent = "윤리 딜레마와 탐구를 통해 얻은 나만의 도덕적 원칙을 현재 서 있는 땅 위에 비석으로 남깁니다.";
-        container.appendChild(desc);
+        container.appendChild(createEl("p", "", "윤리 딜레마와 탐구를 통해 얻은 나만의 도덕적 원칙을 현재 서 있는 땅 위에 비석으로 남깁니다."));
 
-        const topicSel = document.createElement("select");
-        topicSel.className = "modal-select";
+        const topicSel = createEl("select", "modal-select");
         ["의무론과 정언명령", "공리주의와 최대 행복", "덕 윤리와 중용", "정의론과 무지의 베일", "AI·과학기술 윤리"].forEach((t) => {
           topicSel.add(new Option(t, t));
         });
         container.appendChild(topicSel);
 
-        const textarea = document.createElement("textarea");
+        const textarea = createEl("textarea");
         textarea.rows = 4;
         textarea.maxLength = 200;
         textarea.placeholder = "성찰 내용을 입력하세요 (최대 200자)...";
         container.appendChild(textarea);
 
-        const submitBtn = document.createElement("button");
+        const submitBtn = createEl("button", "primary-action-btn", "비석 세우기 완료");
         submitBtn.type = "button";
-        submitBtn.className = "primary-action-btn";
-        submitBtn.textContent = "비석 세우기 완료";
         submitBtn.onclick = async () => {
           const text = textarea.value.trim();
-          if (text.length < 5) { alert("성찰 내용을 5자 이상 적어 주세요."); return; }
+          if (text.length < 5) { showToast("성찰 내용을 5자 이상 적어 주세요.", "warn"); return; }
           submitBtn.disabled = true;
 
-          const sx = Number((myState.x + Math.sin(myState.rotY) * 1.4).toFixed(2));
-          const sz = Number((myState.z + Math.cos(myState.rotY) * 1.4).toFixed(2));
+          const sx = Number(clamp(myState.x + Math.sin(myState.rotY) * 1.4, -130, 130).toFixed(2));
+          const sz = Number(clamp(myState.z + Math.cos(myState.rotY) * 1.4, -130, 130).toFixed(2));
           const sy = Number(getSurfaceHeightAt(sx, sz, myState.y + 1.5).toFixed(2));
 
           const steleData = {
@@ -2433,10 +3160,14 @@
             myState.steleCount += 1;
             updateHudUI();
             if (currentUser && !isTeacherGM) {
-              await updateDoc(doc(db, "users", currentUser.uid), {
-                steleCount: increment(1),
-                updatedAt: serverTimestamp()
-              });
+              try {
+                await updateDoc(doc(db, "users", currentUser.uid), {
+                  steleCount: increment(1),
+                  updatedAt: serverTimestamp()
+                });
+              } catch (cntErr) {
+                console.warn("비석 카운트 동기화 지연:", cntErr);
+              }
             }
             const localStele = { ...steleData, id: docRef.id };
             spawnSteleMesh(localStele);
@@ -2444,7 +3175,9 @@
             showToast("🪨 월드에 사유의 비석이 세워졌습니다!");
             closeModal();
           } catch (err) {
-            alert("비석 저장 오류: " + err.message);
+            console.error("비석 저장 오류:", err);
+            showToast("비석 저장 오류: 권한 또는 네트워크를 확인해 주세요.", "error");
+          } finally {
             submitBtn.disabled = false;
           }
         };
@@ -2454,18 +3187,26 @@
 
     document.getElementById("openClassModalBtn").addEventListener("click", () => {
       openModal("🧭 윤리 사상 클래스 선택", (container) => {
-        const list = document.createElement("div");
-        list.className = "choice-list";
+        const list = createEl("div", "choice-list");
         PHILOSOPHY_CLASSES.forEach((cls) => {
-          const btn = document.createElement("button");
+          const btn = createEl("button", "choice-btn");
           btn.type = "button";
-          btn.className = "choice-btn";
-          btn.innerHTML = `<span class="choice-tag">${cls.name}</span><div>${cls.desc}</div>`;
+          btn.appendChild(createEl("span", "choice-tag", cls.name));
+          btn.appendChild(createEl("div", "", cls.desc));
           btn.onclick = async () => {
+            list.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+            const prevJob = myState.job;
             myState.job = cls.name;
             updateHudUI();
             refreshAvatarNameplate(myAvatar);
-            await saveProgressToFirestore();
+            const ok = await saveProgressToFirestore();
+            if (!ok) {
+              myState.job = prevJob;
+              updateHudUI();
+              refreshAvatarNameplate(myAvatar);
+              list.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+              return;
+            }
             sendWs({ type: "player_update", uid: myState.uid, nickname: myState.nickname, job: myState.job, level: myState.level, spectrum: myState.spectrum });
             showToast(`🧭 사상 클래스가 '${cls.name}'(으)로 변경되었습니다.`);
             closeModal();
@@ -2479,7 +3220,7 @@
     document.getElementById("chatForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const input = document.getElementById("chatInput");
-      const text = input.value.trim();
+      const text = input.value.trim().slice(0, 80);
       if (!text) return;
       input.value = "";
       appendChat(myState.nickname, text);
@@ -2488,9 +3229,14 @@
     });
 
     document.getElementById("backLobbyBtn").addEventListener("click", () => {
+      cleanupSession();
       window.location.href = CONFIG.LOBBY_URL;
     });
+    window.addEventListener("beforeunload", cleanupSession);
 
+    // =========================================================================
+    // 입력 제어 (blur / visibilitychange / touchcancel / 모바일 시점 회전 버그 수정)
+    // =========================================================================
     const keys = {};
     let camYaw = 0;
     let camPitch = 0.34;
@@ -2498,7 +3244,41 @@
     let isDraggingCam = false;
     let lastMouseX = 0;
     let lastMouseY = 0;
+    let camTouchId = null;
+    let camTouchLastX = 0;
+    let camTouchLastY = 0;
     let nearestTarget = null;
+
+    let joyVecX = 0;
+    let joyVecZ = 0;
+    const joyZone = document.getElementById("joystickZone");
+    const joyKnob = document.getElementById("joystickKnob");
+    let joyTouchId = null;
+
+    function resetJoystick() {
+      joyTouchId = null;
+      joyVecX = 0;
+      joyVecZ = 0;
+      joyKnob.style.transform = "translate(0px, 0px)";
+    }
+
+    function clearAllInputs() {
+      for (const k of Object.keys(keys)) delete keys[k];
+      isDraggingCam = false;
+      camTouchId = null;
+      resetJoystick();
+    }
+
+    window.addEventListener("blur", clearAllInputs);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) clearAllInputs();
+    });
+
+    function isTypingElement(el) {
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+    }
 
     function handleJumpOrGlide() {
       if (modalBackdrop.classList.contains("open")) return;
@@ -2520,7 +3300,11 @@
     }
 
     window.addEventListener("keydown", (e) => {
-      if (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA") return;
+      if (e.code === "Escape" && modalBackdrop.classList.contains("open")) {
+        closeModal();
+        return;
+      }
+      if (isTypingElement(document.activeElement)) return;
       keys[e.code] = true;
       if (e.code === "Space") {
         e.preventDefault();
@@ -2549,47 +3333,45 @@
     window.addEventListener("mousemove", (e) => {
       if (!isDraggingCam) return;
       camYaw -= (e.clientX - lastMouseX) * 0.0065;
-      camPitch = Math.max(0.10, Math.min(1.10, camPitch + (e.clientY - lastMouseY) * 0.005));
+      camPitch = clamp(camPitch + (e.clientY - lastMouseY) * 0.005, 0.10, 1.10);
       lastMouseX = e.clientX;
       lastMouseY = e.clientY;
     });
     window.addEventListener("mouseup", () => { isDraggingCam = false; });
     canvas.addEventListener("wheel", (e) => {
-      camDist = Math.max(3.2, Math.min(24, camDist + e.deltaY * 0.008));
+      camDist = clamp(camDist + e.deltaY * 0.008, 3.2, 24);
     }, { passive: true });
 
-    let camTouchId = null;
     canvas.addEventListener("touchstart", (e) => {
       if (e.changedTouches.length > 0 && camTouchId === null) {
         const t = e.changedTouches[0];
         camTouchId = t.identifier;
-        lastMouseX = t.clientX;
-        lastMouseY = t.clientY;
+        camTouchLastX = t.clientX;
+        camTouchLastY = t.clientY;
       }
     }, { passive: true });
     canvas.addEventListener("touchmove", (e) => {
       for (const t of e.changedTouches) {
         if (t.identifier === camTouchId) {
-          camYaw -= (t.clientX - lastMouseX) * 0.0075;
-          camPitch = Math.max(0.12, Math.min(1.10, camPitch + (t.clientY - lastMouseY) * 0.006));
-          lastMouseX = t.clientX;
-          lastMouseY = t.clientY;
+          camYaw -= (t.clientX - camTouchLastX) * 0.0075;
+          camPitch = clamp(camPitch + (t.clientY - camTouchLastY) * 0.006, 0.12, 1.10);
+          camTouchLastX = t.clientX;
+          camTouchLastY = t.clientY;
         }
       }
     }, { passive: true });
-    canvas.addEventListener("touchend", (e) => {
-      for (const t of e.changedTouches) { if (t.identifier === camTouchId) camTouchId = null; }
-    });
-
-    let joyVecX = 0;
-    let joyVecZ = 0;
-    const joyZone = document.getElementById("joystickZone");
-    const joyKnob = document.getElementById("joystickKnob");
-    let joyTouchId = null;
+    const endCamTouch = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === camTouchId) camTouchId = null;
+      }
+    };
+    canvas.addEventListener("touchend", endCamTouch);
+    canvas.addEventListener("touchcancel", endCamTouch);
 
     joyZone.addEventListener("touchstart", (e) => {
       e.stopPropagation();
       const t = e.changedTouches[0];
+      if (!t) return;
       joyTouchId = t.identifier;
       updateJoystick(t.clientX, t.clientY);
     }, { passive: true });
@@ -2597,16 +3379,13 @@
       e.stopPropagation();
       for (const t of e.changedTouches) { if (t.identifier === joyTouchId) updateJoystick(t.clientX, t.clientY); }
     }, { passive: true });
-    joyZone.addEventListener("touchend", (e) => {
+    const endJoyTouch = (e) => {
       for (const t of e.changedTouches) {
-        if (t.identifier === joyTouchId) {
-          joyTouchId = null;
-          joyVecX = 0;
-          joyVecZ = 0;
-          joyKnob.style.transform = "translate(0px, 0px)";
-        }
+        if (t.identifier === joyTouchId) resetJoystick();
       }
-    });
+    };
+    joyZone.addEventListener("touchend", endJoyTouch);
+    joyZone.addEventListener("touchcancel", endJoyTouch);
 
     function updateJoystick(clientX, clientY) {
       const rect = joyZone.getBoundingClientRect();
@@ -2643,6 +3422,24 @@
       const scale = 0.48;
       mmCtx.clearRect(0, 0, w, w);
 
+      mmCtx.save();
+      mmCtx.beginPath();
+      mmCtx.arc(half, half, half - 2, 0, Math.PI * 2);
+      mmCtx.clip();
+
+      mmCtx.strokeStyle = "rgba(148, 163, 184, 0.2)";
+      mmCtx.lineWidth = 1;
+      mmCtx.beginPath();
+      mmCtx.arc(half, half, 32, 0, Math.PI * 2);
+      mmCtx.moveTo(half, 0); mmCtx.lineTo(half, w);
+      mmCtx.moveTo(0, half); mmCtx.lineTo(w, half);
+      mmCtx.stroke();
+
+      stelesList.forEach((st) => {
+        mmCtx.fillStyle = "rgba(192, 132, 252, 0.78)";
+        mmCtx.fillRect(half + st.x * scale - 1.8, half + st.z * scale - 1.8, 3.6, 3.6);
+      });
+
       PHILOSOPHERS.forEach((npc) => {
         mmCtx.fillStyle = "#fbbf24";
         mmCtx.beginPath();
@@ -2663,21 +3460,34 @@
         mmCtx.fill();
       });
 
+      const px = half + myState.x * scale;
+      const pz = half + myState.z * scale;
+      mmCtx.translate(px, pz);
+      mmCtx.rotate(-myState.rotY + Math.PI);
       mmCtx.fillStyle = "#ffffff";
       mmCtx.beginPath();
-      mmCtx.arc(half + myState.x * scale, half + myState.z * scale, 4, 0, Math.PI * 2);
+      mmCtx.moveTo(0, -5.5);
+      mmCtx.lineTo(4, 4.5);
+      mmCtx.lineTo(0, 2.2);
+      mmCtx.lineTo(-4, 4.5);
+      mmCtx.closePath();
       mmCtx.fill();
+      mmCtx.restore();
     }
 
     let lastTime = performance.now();
     let lastNetSync = 0;
+    let wasActiveMove = false;
+    let lastHudCoordsText = "";
 
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      animatedMixers.forEach((m) => m.update(dt));
+      for (let i = 0; i < animatedMixers.length; i++) {
+        animatedMixers[i].update(dt);
+      }
       oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel + Math.sin(now * 0.0018) * 0.05;
 
       if (myAvatar) {
@@ -2694,7 +3504,7 @@
         }
 
         const moving = Math.hypot(forward, right) > 0.05 && !modalBackdrop.classList.contains("open");
-        const groundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
+        const groundY = getCachedGroundY(myState.x, myState.z, myState.y);
         const seaY = ASSET_MANIFEST.oceanSeaLevel;
         const charH = ASSET_MANIFEST.playerHeight;
         const deepWaterY = seaY - 0.18;
@@ -2749,19 +3559,28 @@
 
           const sinY = Math.sin(camYaw);
           const cosY = Math.cos(camYaw);
-          const moveX = (-sinY * forward + cosY * right);
-          const moveZ = (-cosY * forward - sinY * right);
+          const moveX = -sinY * forward + cosY * right;
+          const moveZ = -cosY * forward - sinY * right;
 
           const speed = myState.isSwimming
             ? (myState.exhausted ? 2.4 : (wantsSprint ? 6.8 : 4.2))
             : (myState.isGliding ? 9.5 : (wantsSprint ? 9.8 : 6.0));
-          const nextX = myState.x + moveX * speed * dt;
-          const nextZ = myState.z + moveZ * speed * dt;
-          const nextStepY = getSurfaceHeightAt(nextX, nextZ, myState.y);
+          const stepDist = speed * dt;
+          const nextX = myState.x + moveX * stepDist;
+          const nextZ = myState.z + moveZ * stepDist;
+          const probeX = myState.x + moveX * (stepDist + PLAYER_RADIUS);
+          const probeZ = myState.z + moveZ * (stepDist + PLAYER_RADIUS);
 
-          if (nextStepY <= myState.y + 1.15) {
-            myState.x = nextX;
-            myState.z = nextZ;
+          const wallCheckY = (myState.isSwimming ? Math.max(myState.y, seaY - 0.1) : myState.y) + 0.55;
+          const hitWall = isHorizontalBlocked(myState.x, wallCheckY, myState.z, moveX, moveZ, stepDist + PLAYER_RADIUS);
+
+          if (!hitWall) {
+            const nextStep = sampleSurfaceAt(nextX, nextZ, myState.y);
+            const probeStep = sampleSurfaceAt(probeX, probeZ, myState.y);
+            if (!nextStep.blocked && !probeStep.blocked && nextStep.y <= myState.y + MAX_STEP_HEIGHT) {
+              myState.x = nextX;
+              myState.z = nextZ;
+            }
           }
 
           const distFromCenter = Math.hypot(myState.x, myState.z);
@@ -2774,8 +3593,9 @@
           myAvatar.rotation.y = myState.rotY;
         }
 
+        const currGroundY = getCachedGroundY(myState.x, myState.z, myState.y);
         if (myState.isSwimming) {
-          const swimFloatY = Math.max(groundY + 0.05, seaY - charH * 0.28);
+          const swimFloatY = Math.max(currGroundY + 0.05, seaY - charH * 0.28);
           myState.y = swimFloatY + Math.sin(now * 0.0045) * 0.04;
           myState.velY = 0;
         } else {
@@ -2786,13 +3606,24 @@
           }
           myState.y += myState.velY * dt;
 
-          if (myState.y <= groundY) {
-            myState.y = groundY;
+          if (myState.y <= currGroundY) {
+            myState.y = currGroundY;
             myState.velY = 0;
             myState.onGround = true;
             myState.isGliding = false;
           } else {
             myState.onGround = false;
+          }
+
+          // 지형 외곽 추락 시 중앙 광장 안전 복귀
+          if (myState.y < seaY - 22) {
+            myState.x = 0;
+            myState.z = 4;
+            myState.y = getSurfaceHeightAt(0, 4, 180);
+            myState.velY = 0;
+            myState.isGliding = false;
+            myState.onGround = true;
+            showToast("지형 밖으로 이탈해 중앙 광장으로 복귀했습니다.", "warn");
           }
         }
 
@@ -2807,25 +3638,22 @@
         setCharacterAnimState(myAvatar, animName);
         applyCharacterSwimPose(myAvatar, myState.isSwimming, moving, now);
 
-        document.getElementById("hudCoords").textContent =
-          `좌표: ${Math.round(myState.x)}, ${Math.round(myState.y)}, ${Math.round(myState.z)}`;
-
-        if ((moving || !myState.onGround) && now - lastNetSync > 90) {
-          lastNetSync = now;
-          sendWs({
-            type: "player_moved",
-            uid: myState.uid,
-            nickname: myState.nickname,
-            job: myState.job,
-            level: myState.level,
-            x: Number(myState.x.toFixed(2)),
-            y: Number(myState.y.toFixed(2)),
-            z: Number(myState.z.toFixed(2)),
-            rotY: Number(myState.rotY.toFixed(2)),
-            isGliding: myState.isGliding,
-            isSwimming: myState.isSwimming
-          });
+        const coordsText = `좌표: ${Math.round(myState.x)}, ${Math.round(myState.y)}, ${Math.round(myState.z)}`;
+        if (coordsText !== lastHudCoordsText) {
+          lastHudCoordsText = coordsText;
+          document.getElementById("hudCoords").textContent = coordsText;
         }
+
+        // 이동·공중·수영 중 90ms 간격 전송 + 멈춤/착지 직후 최종 상태 즉시 전송
+        const isActiveMove = moving || !myState.onGround || myState.isSwimming || myState.isGliding;
+        if (isActiveMove && now - lastNetSync > 90) {
+          lastNetSync = now;
+          sendPlayerMoveNow();
+        } else if (wasActiveMove && !isActiveMove) {
+          lastNetSync = now;
+          sendPlayerMoveNow();
+        }
+        wasActiveMove = isActiveMove;
 
         const lookAtY = myState.y + ASSET_MANIFEST.playerHeight * 0.72;
         const targetCamX = myState.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
@@ -2877,10 +3705,10 @@
         rp.mesh.position.x += dx * 0.18;
         rp.mesh.position.y += (rp.targetY - rp.mesh.position.y) * 0.22;
         rp.mesh.position.z += dz * 0.18;
-        rp.mesh.rotation.y = rp.targetRotY;
+        rp.mesh.rotation.y = lerpAngle(rp.mesh.rotation.y, rp.targetRotY, 0.22);
         if (rp.mesh.userData.glider) rp.mesh.userData.glider.visible = rp.isGliding;
-        setCharacterAnimState(rp.mesh, speedSq > 0.002 ? "run" : "idle");
-        applyCharacterSwimPose(rp.mesh, rp.isSwimming, speedSq > 0.002, now);
+        setCharacterAnimState(rp.mesh, speedSq > 0.0009 ? "run" : "idle");
+        applyCharacterSwimPose(rp.mesh, rp.isSwimming, speedSq > 0.0009, now);
       });
 
       drawMinimap();
@@ -2893,8 +3721,12 @@
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
       if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+      syncTopBannerLayout();
     });
 
+    // =========================================================================
+    // 인증 & 역할 검증 (문서 없음 시 자동 GM 부여 제거 → 명시적 Claims / role 필드만 허용)
+    // =========================================================================
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         alert("로그인이 필요합니다. 통합 포털에서 먼저 로그인해 주세요.");
@@ -2905,28 +3737,74 @@
       currentUser = user;
       myState.uid = user.uid;
 
+      let hasTeacherClaim = false;
+      try {
+        const tokenRes = await user.getIdTokenResult();
+        const claims = tokenRes.claims || {};
+        hasTeacherClaim =
+          claims.role === "teacher" ||
+          claims.role === "gm" ||
+          claims.teacher === true ||
+          claims.gm === true ||
+          claims.admin === true;
+      } catch (err) {
+        console.warn("토큰 클레임 확인 경고:", err);
+      }
+
+      isTeacherGM = false;
       try {
         const snap = await getDoc(doc(db, "users", user.uid));
         if (snap.exists()) {
-          const d = snap.data();
-          myState.nickname = d.nickname || "탐험가";
-          myState.job = d.job || "의무론";
-          myState.level = d.level || 1;
-          myState.spectrum = d.spectrum ?? 50;
-          myState.steleCount = d.steleCount || 0;
+          const d = snap.data() || {};
+          const role = typeof d.role === "string" ? d.role.toLowerCase() : "";
+          isTeacherGM = hasTeacherClaim || role === "teacher" || role === "gm" || d.isGM === true;
+
+          myState.nickname = sanitizeText(d.nickname || (isTeacherGM ? "윤리교사(GM)" : "탐험가"), 30);
+          myState.job = sanitizeText(d.job || (isTeacherGM ? "아고라 수호자" : "의무론"), 20);
+          myState.level = Math.max(1, Math.round(finiteOr(d.level, isTeacherGM ? 99 : 1)));
+          myState.xp = clamp(Math.round(finiteOr(d.xp, 0)), 0, 99);
+          myState.spectrum = clamp(finiteOr(d.spectrum, 50), 0, 100);
+          myState.steleCount = Math.max(0, Math.round(finiteOr(d.steleCount, 0)));
+
+          if (Array.isArray(d.openedChests)) {
+            d.openedChests.forEach((cid) => {
+              if (typeof cid === "string") openedChestIds.add(cid);
+            });
+          }
+          if (Array.isArray(d.completedNpcs)) {
+            d.completedNpcs.forEach((nid) => {
+              if (typeof nid === "string") completedNpcIds.add(nid);
+            });
+          }
         } else {
-          isTeacherGM = true;
-          myState.nickname = "윤리교사(GM)";
-          myState.job = "아고라 수호자";
-          myState.level = 99;
+          // 보안 수정: 프로필 문서가 없다는 이유만으로 GM 권한을 자동 부여하지 않음
+          isTeacherGM = hasTeacherClaim;
+          if (isTeacherGM) {
+            myState.nickname = "윤리교사(GM)";
+            myState.job = "아고라 수호자";
+            myState.level = 99;
+          } else {
+            myState.nickname = "탐험가";
+            myState.job = "의무론";
+            myState.level = 1;
+            showToast("등록된 학생 프로필이 없어 기본 탐험가 모드로 입장했습니다.", "warn");
+          }
         }
       } catch (err) {
         console.warn("프로필 로드 경고:", err);
+        isTeacherGM = hasTeacherClaim;
+        showToast("프로필 정보를 불러오지 못했습니다. 기본 설정으로 입장합니다.", "warn");
       }
 
-      if (isTeacherGM) {
-        document.getElementById("openGmModalBtn").style.display = "inline-block";
-      }
+      // 이미 발견한 상자 상태 복원 (새로고침 중복 보상 방지)
+      WISDOM_CHESTS.forEach((ch) => {
+        if (openedChestIds.has(ch.id)) {
+          ch.opened = true;
+          if (ch.beacon) ch.beacon.visible = false;
+        }
+      });
+
+      document.getElementById("openGmModalBtn").style.display = isTeacherGM ? "inline-block" : "none";
 
       updateHudUI();
       const clsObj = PHILOSOPHY_CLASSES.find((c) => c.name === myState.job);
@@ -2949,6 +3827,7 @@
       await connectWorldSocket();
 
       document.getElementById("loadingOverlay").style.display = "none";
+      syncTopBannerLayout();
       appendChat("시스템", "새 대륙 위에서 [C] 키로 부지 좌표 복사, [ / ] 키로 수면 높이를 미세 조정할 수 있습니다.", "sys");
       requestAnimationFrame(animate);
     });
