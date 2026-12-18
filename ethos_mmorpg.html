@@ -1477,7 +1477,7 @@
       uWorldHalf:    { value: ASSET_MANIFEST.worldMapTargetWidth * 0.5 },
       uHeightMin:    { value: -12.0 },
       uHeightRange:  { value: 48.0 },
-      uWaterTex:     { value: null },
+      uWaterTex:     { value: null }, uReadyWater: { value: 0.0 },
       uReadyWater:   { value: 0.0 },
       uShallowColor: { value: new THREE.Color(0x32d6dc) },
       uMidColor:     { value: new THREE.Color(0x1582b5) },
@@ -1605,13 +1605,15 @@
       ASSET_MANIFEST.textures.water,
       () => {
         oceanShaderUniforms.uReadyWater.value = 1.0;
-      },
-      undefined,
-      () => console.warn("수면 타일 미발견 (프로시저럴 바다로 실행):", ASSET_MANIFEST.textures.water)
-    );
-    oceanWaterTex.wrapS = oceanWaterTex.wrapT = THREE.RepeatWrapping;
-    oceanWaterTex.anisotropy = MAX_ANISOTROPY;
-    oceanShaderUniforms.uWaterTex.value = oceanWaterTex;
+    terrainShaderUniforms.uReadyWater.value = 1.0;
+  },
+  undefined,
+  () => console.warn("수면 타일 미발견 (프로시저럴 바다로 실행):", ASSET_MANIFEST.textures.water)
+);
+oceanWaterTex.wrapS = oceanWaterTex.wrapT = THREE.RepeatWrapping;
+oceanWaterTex.anisotropy = MAX_ANISOTROPY;
+oceanShaderUniforms.uWaterTex.value = oceanWaterTex;
+terrainShaderUniforms.uWaterTex.value = oceanWaterTex;
     // 텍스처 선명화 및 진단 헬퍼
     function configureTextureQuality(tex, isColorMap) {
       if (!tex) return;
@@ -1661,6 +1663,8 @@
       uScaleSand:   { value: TERRAIN_BLEND_CONFIG.tileScale.sand },
       uScaleLava:   { value: TERRAIN_BLEND_CONFIG.tileScale.lava },
       uScaleMarble: { value: TERRAIN_BLEND_CONFIG.tileScale.marble },
+      uWaterTex:   { value: null }, uReadyWater: { value: 0.0 },
+      uScaleWater: { value: TERRAIN_BLEND_CONFIG.tileScale.water },
       uPlazaCenter:   { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.plazaCenter[0], TERRAIN_BLEND_CONFIG.plazaCenter[1]) },
       uPlazaRadius:   { value: TERRAIN_BLEND_CONFIG.plazaRadius },
       uPurpleCenter:  { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.purpleCenter[0], TERRAIN_BLEND_CONFIG.purpleCenter[1]) },
@@ -3079,7 +3083,6 @@
               }
               if (!walkableMeshes.includes(entry.obj)) walkableMeshes.push(entry.obj);
             });
-            rebuildSpatialCollider();
           }
           
           realignAllEntitiesToSurface();
