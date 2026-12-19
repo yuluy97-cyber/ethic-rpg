@@ -1009,7 +1009,7 @@
       goldRadius:         66 * WORLD_SCALE_MULT,
 
       origTintMix:    0.10,  // 원형 GLB 음영·색감 미세 보존
-      inkStrength:    0.58,  // 컨셉아트 수채화 절벽 윤곽선
+      inkStrength:    0.42,  // 컨셉아트 수채화 절벽 윤곽선
       shoreBandStart: -1.60,
       shoreBandEnd:    3.80,
       mistHeight:     Math.round(52.0 * SCALE_VS_V7),  // 1.5배 확장 산맥 하단·협곡 대기 안개 높이 연동
@@ -2165,7 +2165,7 @@
       });
       mat.extensions = { derivatives: true };
       if (mat.map) configureTextureQuality(mat.map, true);
-      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v16" : "ethos-wc-terrain-v16");
+      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v17" : "ethos-wc-terrain-v17");
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, terrainShaderUniforms);
@@ -2294,10 +2294,11 @@
                float lum = (ready > 0.5)
                  ? clamp(dot(texSrgb, vec3(0.299, 0.587, 0.114)), 0.0, 1.0)
                  : fallbackVal;
+               chromaKeep = clamp(chromaKeep * 0.35 + 0.65, 0.0, 1.0); // v7.6: 실제 PNG 색 비중 상향 (0.72→0.90, 0.86→0.95)
                float cLum = clamp((lum - 0.5) * 1.24 + 0.5, 0.0, 1.0);
                vec3 pal = mix(darkCol, lightCol, smoothstep(0.04, 0.96, cLum));
                if (ready <= 0.5) return pal;
-               vec3 tintedTex = texLin * mix(vec3(1.0), clamp(lightCol / max(vec3(0.28), lightCol * 0.5 + vec3(0.32)), 0.65, 1.35), 0.24);
+               vec3 tintedTex = texLin * mix(vec3(1.0), clamp(lightCol / max(vec3(0.28), lightCol * 0.5 + vec3(0.32)), 0.65, 1.35), 0.08);
                return mix(pal, tintedTex, clamp(chromaKeep, 0.0, 1.0));
              }`
           )
@@ -2364,7 +2365,11 @@
                                  * smoothstep(0.18, 0.36, tb_sat)
                                  * smoothstep(0.24, 0.70, tb_wPurpleZone);
              // 원본 붉은 색조가 화산 산맥 전체로 번지는 현상 차단 (검은 현무암 + 용암 수로 분리)
-             float tb_origLavaHot = 0.0;
+             // v7.6: GLB 베이크 색의 주황 용암 픽셀은 화산 구역 안에서만 용암으로 인정
+             float tb_origLavaHot = (1.0 - smoothstep(14.0, 30.0, tb_hueDist(tb_hDeg, 22.0)))
+                                  * smoothstep(0.55, 0.80, tb_sat)
+                                  * smoothstep(0.55, 0.85, tb_hsv.z)
+                                  * smoothstep(0.30, 0.65, tb_wVolcanoZone);
 
              // ── 3. 중앙 대륙 황토 흙 분지 + 해변/강변 모래 + 절벽 + 초원 ───────
              float tb_wRock = (1.0 - smoothstep(0.46, 0.79, tb_flat)) * (1.0 - tb_wWater);
@@ -2407,15 +2412,15 @@
              // 기존 자연 오솔길 + 거점 연결 도로망 통합
              float tb_dirtTrail = max(
                tb_roadEdge * 0.96,
-               (1.0 - smoothstep(0.0, 0.064, abs(tb_fbm(vTriPos.xz * 0.017) - 0.50))) * 0.62
+               (1.0 - smoothstep(0.0, 0.064, abs(tb_fbm(vTriPos.xz * 0.017) - 0.50))) * 0.22
              );
-             float tb_dirtClear = smoothstep(0.62, 0.86, tb_patchVar) * 0.34;
-             float tb_origWarmDirt = (1.0 - smoothstep(16.0, 32.0, tb_hueDist(tb_hDeg, 36.0)))
-                                   * smoothstep(0.16, 0.34, tb_sat)
-                                   * (1.0 - tb_origGreen * 0.65) * 0.56;
-             float tb_dirtBase = max(max(tb_ochreHeart * 0.80, tb_dirtTrail), max(tb_dirtClear, tb_origWarmDirt));
+             float tb_dirtClear = smoothstep(0.62, 0.86, tb_patchVar) * 0.12;
+             float tb_origWarmDirt = (1.0 - smoothstep(18.0, 38.0, tb_hueDist(tb_hDeg, 36.0)))
+                                   * smoothstep(0.14, 0.30, tb_sat)
+                                   * (1.0 - tb_origGreen * 0.65) * 1.0;
+             float tb_dirtBase = max(max(tb_ochreHeart * 0.40, tb_dirtTrail), max(tb_dirtClear, tb_origWarmDirt));
              float tb_bankLush = (1.0 - smoothstep(0.4, 7.5, tb_relWater)) * step(0.0, tb_relWater) * 0.48 * (1.0 - tb_roadCore * 0.75);
-             float tb_dirtRatio = clamp(max(tb_dirtBase * (1.0 - tb_bankLush) * (1.0 - tb_origGreen * 0.34), tb_roadCore * 0.94), 0.0, 0.95);
+             float tb_dirtRatio = clamp(max(tb_dirtBase * (1.0 - tb_bankLush) * (1.0 - tb_origGreen * 0.55), tb_roadCore * 0.94), 0.0, 0.95);
 
              float tb_wDirt  = tb_flatRem * tb_dirtRatio;
              float tb_wGrass = tb_flatRem * (1.0 - tb_dirtRatio);
@@ -2569,7 +2574,7 @@
              float tb_crustCrack = smoothstep(0.20, 0.74, tb_fbm(vTriPos.xz * 0.085 + vec2(uTime * 0.08, -uTime * 0.06)));
              float tb_canyonLavaPool = tb_canyonFloor * mix(0.62, 1.0, tb_crustCrack);
 
-             float tb_lavaChannel = clamp(max(max(tb_radStream * tb_slopeFlow * 1.35, tb_craterRing), tb_canyonLavaPool), 0.0, 1.0) * tb_volMask;
+             float tb_lavaChannel = clamp(max(max(max(tb_radStream * tb_slopeFlow * 1.35, tb_craterRing), tb_canyonLavaPool), tb_origLavaHot), 0.0, 1.0) * tb_volMask;
              float tb_lavaCoreMask = smoothstep(0.20, 0.66, tb_lavaChannel);
              float tb_lavaCrustMask = smoothstep(0.08, 0.34, tb_lavaChannel) * (1.0 - tb_lavaCoreMask);
              tb_baseCol = mix(tb_baseCol, vec3(0.032, 0.020, 0.020), tb_lavaCrustMask * 0.88);
@@ -2602,8 +2607,8 @@
 
              // ── 6. 온·냉 명암 대비 + 수채화 잉크 윤곽선 + 원경 대기 운해 ────────
              float tb_sunFacing = clamp(dot(tb_n, normalize(vec3(78.0, 56.0, -64.0))), 0.0, 1.0);
-             tb_baseCol *= mix(vec3(0.56, 0.65, 0.82), vec3(1.06, 0.99, 0.88), smoothstep(0.06, 0.92, tb_sunFacing));
-             tb_baseCol *= mix(0.80, 1.05, smoothstep(2.0, 56.0, tb_h));
+             tb_baseCol *= mix(vec3(0.78, 0.82, 0.92), vec3(1.08, 1.02, 0.94), smoothstep(0.06, 0.92, tb_sunFacing));
+             tb_baseCol *= mix(0.92, 1.06, smoothstep(2.0, 56.0, tb_h));
 
              float tb_slopeEdge = smoothstep(0.38, 0.52, tb_flat) * (1.0 - smoothstep(0.52, 0.68, tb_flat));
              float tb_strataCrease = smoothstep(0.86, 0.985, abs(tb_strataWave1)) * 0.66
@@ -2611,12 +2616,12 @@
              float tb_geoCrease = smoothstep(0.055, 0.24, length(dFdx(tb_n)) + length(dFdy(tb_n)))
                                 * (1.0 - smoothstep(22.0, 260.0, tb_camDist));
              float tb_inkLine = clamp(
-               (tb_slopeEdge * 0.68 + tb_strataCrease * 0.48 * tb_wRock + tb_geoCrease * 0.62 + tb_rockCrack * 0.28 * tb_wRock)
+               (tb_slopeEdge * 0.68 + tb_strataCrease * 0.48 * tb_wRock + tb_geoCrease * 0.30 + tb_rockCrack * 0.28 * tb_wRock)
                * (1.0 - tb_wWater),
                0.0, 1.0
              );
              tb_baseCol = mix(tb_baseCol, tb_baseCol * vec3(0.28, 0.25, 0.28), tb_inkLine * uInkStrength);
-             tb_baseCol = tb_boostSat(tb_baseCol, 1.02);
+             tb_baseCol = tb_boostSat(tb_baseCol, 1.12);
 
              vec3 tb_mistCol = vec3(0.42, 0.54, 0.62);
              tb_mistCol = mix(tb_mistCol, vec3(0.28, 0.31, 0.48), tb_wPurpleZone * tb_elevMtn * 0.55);
