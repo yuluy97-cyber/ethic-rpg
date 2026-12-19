@@ -75,6 +75,23 @@
       background: linear-gradient(90deg, #2563eb, #38bdf8, #34d399);
       transition: width 0.25s ease;
     }
+    /* 낙하/피격 붉은 화면 플래시 */
+    #damageFlashOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+      background: radial-gradient(circle, rgba(239, 68, 68, 0) 45%, rgba(220, 38, 38, 0.58) 100%);
+      opacity: 0;
+      transition: opacity 0.16s ease-out;
+    }
+    #damageFlashOverlay.show { opacity: 1; }
+    .water-status-pill {
+      font-size: 0.72rem;
+      color: #7dd3fc;
+      font-weight: 600;
+      margin-top: 2px;
+    }
 
     /* 전체 월드맵 오버레이 ([M] 단축키) */
     #worldMapOverlay {
@@ -707,6 +724,7 @@
   <canvas id="gameCanvas"></canvas>
 
   <div id="toastBox"></div>
+  <div id="damageFlashOverlay"></div>
 
   <!-- 상단 HUD -->
   <div class="hud-top" id="hudTop">
@@ -747,6 +765,7 @@
         <span id="hudKillStat">⚔ 처치: 0</span>
         <span id="hudCoords">좌표: 0, 0, 4</span>
       </div>
+      <div id="hudWaterState" class="water-status-pill">🚶 지상 이동</div>
     </div>
 
     <div class="top-right-group">
@@ -946,43 +965,46 @@
     const SKY_PROBE_Y = 600;                                         // 확대된 산봉우리 상공 탐색 높이
 
     // =========================================================================
-    // 🎨 [컨셉아트 정밀 매핑] 13종 기존 PNG 풀 활용 + 잉크·수채화 트리플래너 설정 (순수 지형 집중)
+    // 🎨 [컨셉아트 정밀 매핑 v7.0] 중앙 황토 흙 대지 + 11종 지형 타일 적극 활용
     // =========================================================================
     const TERRAIN_BLEND_CONFIG = {
       tileScale: {
-        grass:        0.245, // grass_tile.png (근·중경 풀잎·건초 입자감 선명화)
-        ground:       0.225, // Ground_tile.png (황금 오커·마른 밀짚 초원 패치 밀도 상향)
-        dirtPath:     0.265, // Dirt_Path_tile.png (선명한 황토·자갈 오솔길 결)
-        rock:         0.148, // rock_tile.png (절벽 퇴적층·바위 균열 디테일 강화)
-        mossyStone:   0.178, // Mossy_Stone_tile.png (북동 비취·이끼 암반 밀도 상향)
-        desolateRock: 0.168, // Desolate_Rock_tile.png (북서 슬레이트·자수정 암반 결 강화)
-        sand:         0.215, // sand_tile.png (남부 따뜻한 황금 모래 해변)
-        magmaCrag:    0.158, // Magma_Crag_tile.png (화산 현무암 암반 질감 선명화)
-        lava:         0.168, // lava_tile.png (협곡 내부 용암 흐름)
-        marble:       0.210, // marble_tile.png (추후 광장·신전 배치 시 재활성화)
-        water:        0.138, // water_tile.png (연안 에메랄드 틸·심해 블루 수면 결)
-        waterfall:    0.162  // Waterfall_tile.png (북동 절벽 수직 폭포)
+        grass:        0.235, // grass_tile.png (서부·남부·계곡 주변 초원)
+        ground:       0.205, // Ground_tile.png (중앙 대륙 황토빛 대지 주력 텍스처)
+        dirtPath:     0.255, // Dirt_Path_tile.png (중앙 황토길·건조 토양·자갈 흙길)
+        rock:         0.145, // rock_tile.png (중앙 절벽·동부 황금 사암 암반)
+        mossyStone:   0.175, // Mossy_Stone_tile.png (북동 비취 절벽·계곡·강변 이끼 바위)
+        desolateRock: 0.165, // Desolate_Rock_tile.png (북서 자수정 산맥·고산 황무지 암반)
+        sand:         0.215, // sand_tile.png (해안 백사장·강 모래톱·호숫가)
+        magmaCrag:    0.155, // Magma_Crag_tile.png (북북서 화산 현무암·균열 암반)
+        lava:         0.165, // lava_tile.png (화산 협곡 용암류)
+        marble:       0.210, // marble_tile.png (추후 광장·신전 배치 시 활용)
+        water:        0.135, // water_tile.png (바다·강·계곡·호수 수면 및 수중 바닥)
+        waterfall:    0.160  // Waterfall_tile.png (북동 절벽 수직 폭포)
       },
-      // 중앙 평원 건물 예정 부지 (Dirt_Path_tile 중심 배치)
+      // 중앙 대륙 광장 및 넓은 황토빛 흙 대지 (컨셉아트 중앙부 황토 지대 대응)
       plazaCenter: [0, 0],
       plazaRadius: 0.0,
+      ochreHeartCenter:  [  4 * WORLD_SCALE_MULT, -4 * WORLD_SCALE_MULT],
+      ochreHeartRadiusX:  76 * WORLD_SCALE_MULT, // 동서 폭 (~190m)
+      ochreHeartRadiusZ:  56 * WORLD_SCALE_MULT, // 남북 폭 (~140m)
 
-      // 컨셉아트 4방위 산맥 바이옴 (보라색 NW 산맥 엄격 제한 · 평원 모래 침범 차단)
-      purpleCenter:  [-114 * WORLD_SCALE_MULT, -98 * WORLD_SCALE_MULT], // 북서(NW): 자수정·인디고 산맥 전용
-      purpleRadius:   50 * WORLD_SCALE_MULT,
-      volcanoCenter: [-38 * WORLD_SCALE_MULT, -98 * WORLD_SCALE_MULT],  // 북-북서(NNW): 다크 현무암 화산 & 협곡 용암
-      volcanoRadius:  42 * WORLD_SCALE_MULT,
-      tealCenter:    [ 38 * WORLD_SCALE_MULT, -92 * WORLD_SCALE_MULT],  // 북동(NNE): 비취·이끼 폭포 산맥
-      tealRadius:     64 * WORLD_SCALE_MULT,
-      goldCenter:    [100 * WORLD_SCALE_MULT, -74 * WORLD_SCALE_MULT],  // 동/북동(NE): 황금 사암 봉우리
-      goldRadius:     62 * WORLD_SCALE_MULT,
+      // 컨셉아트 4방위 산맥 바이옴
+      purpleCenter:  [-110 * WORLD_SCALE_MULT, -94 * WORLD_SCALE_MULT], // 북서(NW): 자수정·인디고 산맥
+      purpleRadius:   56 * WORLD_SCALE_MULT,
+      volcanoCenter: [ -36 * WORLD_SCALE_MULT, -96 * WORLD_SCALE_MULT], // 북-북서(NNW): 현무암 화산 & 용암
+      volcanoRadius:  46 * WORLD_SCALE_MULT,
+      tealCenter:    [  38 * WORLD_SCALE_MULT, -90 * WORLD_SCALE_MULT], // 북동(NNE): 비취·이끼 폭포 산맥
+      tealRadius:     68 * WORLD_SCALE_MULT,
+      goldCenter:    [  98 * WORLD_SCALE_MULT, -66 * WORLD_SCALE_MULT], // 동/북동(NE): 황금 사암 봉우리
+      goldRadius:     66 * WORLD_SCALE_MULT,
 
-      origTintMix:    0.04, // 단조로운 GLB 원본 연두 번짐 차단 유지 + 원형 음영 미세 반영
-      inkStrength:    0.58, // 컨셉아트 수채화·펜선 능선 윤곽 균형화
-      shoreBandStart: -1.40, // 수면 아래부터 해변 모래 자연스럽게 시작
-      shoreBandEnd:    3.20, // 해안가 모래 경사 띠 확장
-      mistHeight:     38.0, // 고지대 산허리 운해
-      mistStrength:   0.11, // 원경 산맥 대기원근감 보강
+      origTintMix:    0.08,
+      inkStrength:    0.50,
+      shoreBandStart: -1.40,
+      shoreBandEnd:    3.40,
+      mistHeight:     40.0,
+      mistStrength:   0.10,
       debugZones:     false
     };
 
@@ -995,13 +1017,96 @@
       enableCameraCollision: true
     };
 
-    // 걷기 · 달리기(Shift) · 수영 · 빠른 수영(Shift) 복원
+    // 걷기 · 달리기(Shift) · 도강 · 수영 · 빠른 수영(Shift)
     const MOVE_CONFIG = {
       walkSpeed: 8.4,
       runSpeed: 14.2,
       swimSpeed: 5.6,
       fastSwimSpeed: 9.6
     };
+
+    // 수심 기반 보행/수영 전환 & 드랍(낙하) 데미지 물리 설정
+    const WATER_PHYSICS_CONFIG = {
+      wadeStartDepth: 0.06,        // 0.06m 이상: 얕은 물(걸어서 이동 + 발목 물보라)
+      swimEnterDepth: 0.72,        // 0.72m 이상: 수영 자동 전환 (캐릭터 키 1.20m의 60%)
+      swimExitDepth: 0.56,         // 0.56m 미만: 수영 해제 후 걷기 전환 (경계 깜빡임 방지)
+      wadeMinSpeedFactor: 0.68,    // 깊은 도강 시 최소 이동속도 비율
+      safeFallHeight: 6.5,         // 마른 땅 기준 드랍 데미지 미적용 최대 낙하 높이(m)
+      safeLandingWaterDepth: 1.50, // 이 수심(1.5m) 이상 차 있어야 드랍 데미지 완전 미적용
+      shallowCushionDepth: 0.40,   // 0.4m~1.5m: 일부 완충되나 드랍 데미지 적용
+      fallDamagePerMeter: 5.2,     // 안전 높이 초과 m당 낙하 데미지
+      waterfallDragVelY: -7.5      // 폭포 수류 내부 낙하 시 유체 저항 종단속도
+    };
+
+    // 컨셉아트 지대별 내륙 수계(고원 호수 · 폭포 용소 · 계곡 강 · 서부 계곡 호수)
+    // 실제 GLB 지형 높이를 스캔한 뒤 각 구역 바닥(bedY) + targetDepth로 수면 높이를 자동 보정
+    const INLAND_WATER_PRESETS = [
+      {
+        id: "highland_source_lake",
+        name: "비취 고원 상류 호수",
+        kind: "lake",
+        x: 34 * WORLD_SCALE_MULT,
+        z: -80 * WORLD_SCALE_MULT,
+        rx: 20 * WORLD_SCALE_MULT,
+        rz: 14 * WORLD_SCALE_MULT,
+        rotY: -0.20,
+        targetDepth: 2.35, // 깊은 수영 · 낙하 안전
+        flowX: 0.15,
+        flowZ: 0.45
+      },
+      {
+        id: "valley_upper_pool",
+        name: "북동 계곡 상류 소(沼)",
+        kind: "river",
+        x: 36 * WORLD_SCALE_MULT,
+        z: -36 * WORLD_SCALE_MULT,
+        rx: 15 * WORLD_SCALE_MULT,
+        rz: 20 * WORLD_SCALE_MULT,
+        rotY: 0.25,
+        targetDepth: 1.75, // 수영 · 낙하 안전
+        flowX: -0.25,
+        flowZ: 0.95
+      },
+      {
+        id: "central_valley_ford",
+        name: "중앙 계곡 여울 강",
+        kind: "stream",
+        x: 22 * WORLD_SCALE_MULT,
+        z: -4 * WORLD_SCALE_MULT,
+        rx: 11 * WORLD_SCALE_MULT,
+        rz: 24 * WORLD_SCALE_MULT,
+        rotY: 0.38,
+        targetDepth: 0.54, // 얕은 여울: 걸어서 도강 가능 (수영 X, 낙하 시 충격 발생)
+        flowX: -0.35,
+        flowZ: 1.15
+      },
+      {
+        id: "south_river_basin",
+        name: "남동 하류 강어귀",
+        kind: "river",
+        x: 16 * WORLD_SCALE_MULT,
+        z: 30 * WORLD_SCALE_MULT,
+        rx: 14 * WORLD_SCALE_MULT,
+        rz: 22 * WORLD_SCALE_MULT,
+        rotY: 0.12,
+        targetDepth: 1.65, // 깊은 강: 수영 · 낙하 안전
+        flowX: -0.10,
+        flowZ: 0.90
+      },
+      {
+        id: "west_oasis_lake",
+        name: "서부 계곡 호수",
+        kind: "lake",
+        x: -36 * WORLD_SCALE_MULT,
+        z: 10 * WORLD_SCALE_MULT,
+        rx: 18 * WORLD_SCALE_MULT,
+        rz: 14 * WORLD_SCALE_MULT,
+        rotY: -0.30,
+        targetDepth: 2.10, // 가장자리 얕은 도강 -> 중앙 깊은 수영 & 낙하 안전
+        flowX: 0.0,
+        flowZ: 0.0
+      }
+    ];
 
     // =========================================================================
     // 🔒 안전 DOM/데이터 유틸리티
@@ -1079,8 +1184,14 @@
       velY: 0,
       rotY: Math.PI,
       onGround: true,
+      isWading: false,
       isSwimming: false,
-      isSprinting: false
+      isSprinting: false,
+      waterDepth: 0,
+      waterSurfaceY: ASSET_MANIFEST.oceanSeaLevel,
+      inWaterfall: false,
+      maxAirY: 0.25,
+      wasAirborne: false
     };
 
     const openedChestIds = new Set();
@@ -1848,6 +1959,9 @@
       uScaleWaterfall: { value: TERRAIN_BLEND_CONFIG.tileScale.waterfall },
       uPlazaCenter:    { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.plazaCenter[0], TERRAIN_BLEND_CONFIG.plazaCenter[1]) },
       uPlazaRadius:    { value: TERRAIN_BLEND_CONFIG.plazaRadius },
+      uOchreCenter:    { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.ochreHeartCenter[0], TERRAIN_BLEND_CONFIG.ochreHeartCenter[1]) },
+      uOchreRadiusX:   { value: TERRAIN_BLEND_CONFIG.ochreHeartRadiusX },
+      uOchreRadiusZ:   { value: TERRAIN_BLEND_CONFIG.ochreHeartRadiusZ },
       uPurpleCenter:   { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.purpleCenter[0], TERRAIN_BLEND_CONFIG.purpleCenter[1]) },
       uPurpleRadius:   { value: TERRAIN_BLEND_CONFIG.purpleRadius },
       uVolcanoCenter:  { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.volcanoCenter[0], TERRAIN_BLEND_CONFIG.volcanoCenter[1]) },
@@ -1966,25 +2080,35 @@
     // registerTile(ASSET_MANIFEST.textures.marble,       null,            null,              "marble");
     registerTile(ASSET_MANIFEST.textures.waterfall,    "uWaterfallTex", "uReadyWaterfall", "waterfall");
 
+    function ensureTerrainWaterAttribute(geo, defaultWaterY = ASSET_MANIFEST.oceanSeaLevel) {
+      if (!geo || !geo.attributes || !geo.attributes.position) return;
+      if (!geo.attributes.aLocalWaterY) {
+        const count = geo.attributes.position.count;
+        const arr = new Float32Array(count);
+        arr.fill(defaultWaterY);
+        geo.setAttribute("aLocalWaterY", new THREE.BufferAttribute(arr, 1));
+      }
+    }
+
     function applyTriplanarBiomeShader(mesh) {
       const srcMat = mesh.material;
       if (mesh.geometry && !mesh.geometry.attributes.normal) {
         mesh.geometry.computeVertexNormals();
       }
-      // WebGL 16유닛 안전 한도 준수 (11종 타일 + map + shadow + env = 14유닛, marble 유닛 해제)
-      // 미세 요철은 dFdx/dFdy 실시간 프로시저럴 범프로 대체해 전 지형 입체감 대폭 향상
+      ensureTerrainWaterAttribute(mesh.geometry, ASSET_MANIFEST.oceanSeaLevel);
+
       const mat = new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: (srcMat && srcMat.map) ? srcMat.map : null,
         normalMap: null,
         vertexColors: Boolean(mesh.geometry && mesh.geometry.attributes && mesh.geometry.attributes.color),
-        roughness: 0.94,
+        roughness: 0.92,
         metalness: 0.01,
         side: ASSET_MANIFEST.terrainSideDouble ? THREE.DoubleSide : THREE.FrontSide
       });
       mat.extensions = { derivatives: true };
       if (mat.map) configureTextureQuality(mat.map, true);
-      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v14" : "ethos-wc-terrain-v14");
+      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v15" : "ethos-wc-terrain-v15");
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, terrainShaderUniforms);
@@ -1993,13 +2117,16 @@
           .replace(
             "#include <common>",
             `#include <common>
+             attribute float aLocalWaterY;
              varying vec3 vTriPos;
-             varying vec3 vTriNorm;`
+             varying vec3 vTriNorm;
+             varying float vLocalWaterY;`
           )
           .replace(
             "#include <worldpos_vertex>",
             `#include <worldpos_vertex>
              vTriPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+             vLocalWaterY = aLocalWaterY;
              vec3 tb_colLenSq = vec3(
                max(dot(modelMatrix[0].xyz, modelMatrix[0].xyz), 0.00001),
                max(dot(modelMatrix[1].xyz, modelMatrix[1].xyz), 0.00001),
@@ -2014,6 +2141,7 @@
             `#include <common>
              varying vec3 vTriPos;
              varying vec3 vTriNorm;
+             varying float vLocalWaterY;
              uniform sampler2D uGrassTex;     uniform float uReadyGrass;
              uniform sampler2D uGroundTex;    uniform float uReadyGround;
              uniform sampler2D uDirtTex;      uniform float uReadyDirt;
@@ -2028,8 +2156,8 @@
              uniform float uTime, uSeaLevel;
              uniform float uScaleGrass, uScaleGround, uScaleDirt, uScaleRock, uScaleMossy, uScaleDesolate;
              uniform float uScaleSand, uScaleMagma, uScaleLava, uScaleWater, uScaleWaterfall;
-             uniform vec2 uPlazaCenter, uPurpleCenter, uVolcanoCenter, uTealCenter, uGoldCenter;
-             uniform float uPlazaRadius, uPurpleRadius, uVolcanoRadius, uTealRadius, uGoldRadius;
+             uniform vec2 uPlazaCenter, uOchreCenter, uPurpleCenter, uVolcanoCenter, uTealCenter, uGoldCenter;
+             uniform float uPlazaRadius, uOchreRadiusX, uOchreRadiusZ, uPurpleRadius, uVolcanoRadius, uTealRadius, uGoldRadius;
              uniform float uOrigTintMix, uInkStrength, uShoreStart, uShoreEnd, uMistHeight, uMistStrength, uDebugZones, uWorldScale;
 
              float tb_hash(vec2 p) {
@@ -2077,21 +2205,18 @@
                return pow(max(c, vec3(0.0001)), vec3(2.2));
              }
              vec3 tb_sampleTri(sampler2D tex, vec3 p, vec3 w, float sc, float distFade) {
-               // 근·중거리(68m 이내) 고밀도 디테일을 선명하게 유지하면서,
-               // 원경에서도 입자감이 뭉개지지 않도록 0.60 배율 회전 타일과 블렌딩
                vec3 nearC = tb_sampleRaw(tex, p, w, sc);
                vec3 pRot = vec3(
                  0.7986 * p.x - 0.6018 * p.z,
                  p.y + 13.7,
                  0.6018 * p.x + 0.7986 * p.z
                );
-               vec3 farC = tb_sampleRaw(tex, pRot, w, sc * 0.60);
-               float m = clamp(distFade * 0.58 + distFade * tb_noise(p.xz * 0.032) * 0.22, 0.0, 0.72);
+               vec3 farC = tb_sampleRaw(tex, pRot, w, sc * 0.58);
+               float m = clamp(distFade * 0.55 + distFade * tb_noise(p.xz * 0.032) * 0.22, 0.0, 0.70);
                vec3 blended = mix(nearC, farC, m);
-               // 근거리 타일의 미세 명암 대비를 원경에도 보존해 점토/에어브러시 평면화 방지
                float nearLum = dot(nearC, vec3(0.299, 0.587, 0.114));
                float farLum  = max(dot(farC,  vec3(0.299, 0.587, 0.114)), 0.001);
-               float crispBoost = mix(1.0, clamp(nearLum / farLum, 0.78, 1.24), m * 0.35);
+               float crispBoost = mix(1.0, clamp(nearLum / farLum, 0.76, 1.26), m * 0.38);
                return blended * crispBoost;
              }
              float tb_luma(vec3 c) {
@@ -2106,9 +2231,9 @@
                float lum = (ready > 0.5)
                  ? clamp(dot(texSrgb, vec3(0.299, 0.587, 0.114)), 0.0, 1.0)
                  : fallbackVal;
-               // 텍스처 결의 명암 대비를 확장해 수채화 붓터치·풀잎·바위 질감을 뚜렷하게 복원
-               float cLum = clamp((lum - 0.5) * 1.32 + 0.5, 0.0, 1.0);
-               vec3 pal = mix(darkCol, lightCol, smoothstep(0.06, 0.94, cLum));
+               float cLum = clamp((lum - 0.5) * 1.38 + 0.5, 0.0, 1.0);
+               vec3 pal = mix(darkCol, lightCol, smoothstep(0.05, 0.95, cLum));
+               // 원본 타일 텍스처의 색감과 입자를 적극 보존해 다채로운 재질감 구현
                return (ready > 0.5) ? mix(pal, texLin, clamp(chromaKeep, 0.0, 1.0)) : pal;
              }`
           )
@@ -2120,98 +2245,100 @@
              vec3 tb_hsv = tb_rgb2hsv(tb_orig);
              float tb_hDeg = tb_hsv.x * 360.0;
              float tb_sat  = tb_hsv.y;
-             float tb_val  = tb_hsv.z;
-             float tb_lum  = dot(tb_orig, vec3(0.299, 0.587, 0.114));
 
              vec3 tb_n = vTriNorm / max(length(vTriNorm), 0.0001);
              vec3 tb_tw = tb_triWeights(tb_n);
              float tb_flat = abs(tb_n.y);
+             float tb_localWaterY = max(uSeaLevel, vLocalWaterY);
              float tb_h = vTriPos.y - uSeaLevel;
+             float tb_relWater = vTriPos.y - tb_localWaterY;
              float tb_camDist = length(cameraPosition - vTriPos);
-             float tb_distFade = smoothstep(68.0, 230.0, tb_camDist);
+             float tb_distFade = smoothstep(70.0, 240.0, tb_camDist);
 
              float tb_macro      = tb_fbm(vTriPos.xz * 0.015);
-             float tb_patchVar   = tb_fbm(vTriPos.xz * 0.026 + vec2(-7.3, 11.4));
+             float tb_patchVar   = tb_fbm(vTriPos.xz * 0.028 + vec2(-7.3, 11.4));
              float tb_detailN    = tb_fbm(vTriPos.xz * 0.115 + vec2(vTriPos.y * 0.065));
              float tb_microN     = tb_noise(vTriPos.xz * 0.58 + vec2(vTriPos.y * 0.35));
              float tb_tuftGrain  = tb_noise(vTriPos.xz * 1.45 + vec2(vTriPos.y * 0.62));
-             float tb_microGrain = mix(0.84, 1.16, tb_detailN * 0.42 + tb_microN * 0.36 + tb_tuftGrain * 0.22);
+             float tb_microGrain = mix(0.84, 1.16, tb_detailN * 0.40 + tb_microN * 0.38 + tb_tuftGrain * 0.22);
 
-             // ── 1. 4방위 산맥 바이옴 구역 (보라색은 북서(NW) 산맥 내부에만 엄격 고정) ──
-             float tb_zoneWarp = (tb_macro - 0.5) * 14.0;
-             float tb_purpleGeoGate = smoothstep(-90.0 * uWorldScale, -145.0 * uWorldScale, vTriPos.x)
-                                    * smoothstep(-70.0 * uWorldScale, -122.0 * uWorldScale, vTriPos.z);
+             // ── 1. 4방위 산맥 바이옴 구역 ────────────────────────────────────
+             float tb_zoneWarp = (tb_macro - 0.5) * 16.0;
+             float tb_purpleGeoGate = smoothstep(-78.0 * uWorldScale, -135.0 * uWorldScale, vTriPos.x)
+                                    * smoothstep(-60.0 * uWorldScale, -115.0 * uWorldScale, vTriPos.z);
              float tb_wPurpleZone = (uPurpleRadius > 0.1)
-               ? (1.0 - smoothstep(uPurpleRadius * 0.50, uPurpleRadius, length(vTriPos.xz - uPurpleCenter) + tb_zoneWarp * 0.50)) * tb_purpleGeoGate
+               ? (1.0 - smoothstep(uPurpleRadius * 0.46, uPurpleRadius, length(vTriPos.xz - uPurpleCenter) + tb_zoneWarp * 0.52)) * tb_purpleGeoGate
                : 0.0;
              float tb_wVolcanoZone = (uVolcanoRadius > 0.1)
-               ? (1.0 - smoothstep(uVolcanoRadius * 0.44, uVolcanoRadius, length(vTriPos.xz - uVolcanoCenter) + tb_zoneWarp * 0.60))
+               ? (1.0 - smoothstep(uVolcanoRadius * 0.42, uVolcanoRadius, length(vTriPos.xz - uVolcanoCenter) + tb_zoneWarp * 0.58))
                : 0.0;
              float tb_wTealZone = (uTealRadius > 0.1)
-               ? (1.0 - smoothstep(uTealRadius * 0.46, uTealRadius, length(vTriPos.xz - uTealCenter) + tb_zoneWarp * 0.72))
+               ? (1.0 - smoothstep(uTealRadius * 0.44, uTealRadius, length(vTriPos.xz - uTealCenter) + tb_zoneWarp * 0.70))
                : 0.0;
              float tb_wGoldZone = (uGoldRadius > 0.1)
-               ? (1.0 - smoothstep(uGoldRadius * 0.46, uGoldRadius, length(vTriPos.xz - uGoldCenter) + tb_zoneWarp * 0.72))
+               ? (1.0 - smoothstep(uGoldRadius * 0.44, uGoldRadius, length(vTriPos.xz - uGoldCenter) + tb_zoneWarp * 0.70))
                : 0.0;
 
-             // ── 2. GLB 원본 HSV + 지형 기반 시맨틱 판별 ────────────────────
-             float tb_blueHue = 1.0 - smoothstep(26.0, 50.0, tb_hueDist(tb_hDeg, 202.0));
+             // ── 2. GLB 원본 HSV + 지대별 수계(강·계곡·호수·폭포) 판별 ────────
+             float tb_blueHue = 1.0 - smoothstep(26.0, 52.0, tb_hueDist(tb_hDeg, 202.0));
              float tb_waterFlat = tb_blueHue * smoothstep(0.11, 0.25, tb_sat) * smoothstep(0.32, 0.64, tb_flat);
+             float tb_inlandSubmerged = smoothstep(0.08, -0.35, tb_relWater) * smoothstep(0.20, 0.55, tb_flat);
 
-             // 폭포: GLB 파랑/청록 수직 절벽 + 북동 비취 산맥의 가파른 물줄기 채널
              float tb_origWaterfall = tb_blueHue * smoothstep(0.14, 0.30, tb_sat) * (1.0 - smoothstep(0.42, 0.76, tb_flat));
-             float tb_tealFallRibbon = (1.0 - smoothstep(0.0, 0.062, abs(tb_fbm(vec2((vTriPos.x + vTriPos.z) * 0.032, 2.3)) - 0.50)))
+             float tb_tealFallRibbon = (1.0 - smoothstep(0.0, 0.068, abs(tb_fbm(vec2((vTriPos.x + vTriPos.z) * 0.032, 2.3)) - 0.50)))
                                      * tb_wTealZone
-                                     * (1.0 - smoothstep(0.32, 0.64, tb_flat))
+                                     * (1.0 - smoothstep(0.30, 0.64, tb_flat))
                                      * smoothstep(uShoreEnd + 2.0, uShoreEnd + 10.0, tb_h);
-             float tb_waterfall = clamp(max(tb_origWaterfall, tb_tealFallRibbon * 0.85), 0.0, 1.0);
-             float tb_wWater = clamp(max(tb_waterFlat, tb_waterfall), 0.0, 1.0);
+             float tb_waterfall = clamp(max(tb_origWaterfall, tb_tealFallRibbon * 0.88), 0.0, 1.0);
+             float tb_wWater = clamp(max(max(tb_waterFlat, tb_waterfall), tb_inlandSubmerged * 0.92), 0.0, 1.0);
 
-             // 중앙 인공 대리석·지붕 덮개 비활성화 (추후 신전 배치 전까지 순수 자연 지형 유지)
-             float tb_origMarble = 0.0;
-             float tb_origRoof   = 0.0;
-
-             // 올리브·에메랄드 초원/숲 (H 52°~158°)
              float tb_origGreen = (1.0 - smoothstep(42.0, 62.0, tb_hueDist(tb_hDeg, 102.0)))
                                 * smoothstep(0.12, 0.28, tb_sat);
-
-             // 원본 보라색은 북서(NW) 산맥 구역 내부에서만 유효 (대륙 전역 보라 얼룩 완전 차단)
              float tb_origPurple = (1.0 - smoothstep(18.0, 34.0, tb_hueDist(tb_hDeg, 275.0)))
                                  * smoothstep(0.18, 0.36, tb_sat)
-                                 * smoothstep(0.28, 0.72, tb_wPurpleZone);
-             float tb_origLavaHot = smoothstep(0.20, 0.38, tb_orig.r - tb_orig.g)
-                                  * smoothstep(0.38, 0.62, tb_orig.r)
-                                  * smoothstep(0.18, 0.52, tb_wVolcanoZone);
+                                 * smoothstep(0.24, 0.70, tb_wPurpleZone);
+             float tb_origLavaHot = smoothstep(0.18, 0.36, tb_orig.r - tb_orig.g)
+                                  * smoothstep(0.36, 0.60, tb_orig.r)
+                                  * smoothstep(0.16, 0.50, tb_wVolcanoZone);
 
-             // ── 3. 절벽 / 해변 / 초원 / 자연 흙길 ─────────────────────────
-             float tb_plazaDist = length(vTriPos.xz - uPlazaCenter) + (tb_detailN - 0.5) * 10.0;
-             float tb_plazaMask = (uPlazaRadius > 0.1)
-                                ? (1.0 - smoothstep(uPlazaRadius * 0.56, uPlazaRadius, tb_plazaDist)) * smoothstep(0.76, 0.92, tb_flat)
-                                : 0.0;
-             float tb_wMarble = clamp(max(tb_plazaMask, tb_origMarble * 0.92), 0.0, 1.0) * (1.0 - tb_wWater);
+             // ── 3. 중앙 대륙 황토 흙 분지 + 해변/강변 모래 + 절벽 + 초원 ───────
+             float tb_wRock = (1.0 - smoothstep(0.46, 0.79, tb_flat)) * (1.0 - tb_wWater);
 
-             // 급경사 암벽 분리 + 해변 모래는 수면 바로 위 완사면 좁은 띠에만 제한 (중앙 평원 백사장화 방지)
-             float tb_wRock = (1.0 - smoothstep(0.46, 0.78, tb_flat)) * (1.0 - tb_wWater) * (1.0 - tb_wMarble * 0.65);
-             float tb_shoreBand = (1.0 - smoothstep(uShoreStart, uShoreEnd, tb_h))
-                                * (1.0 - smoothstep(2.40, 4.20, tb_h))
-                                * smoothstep(0.48, 0.86, tb_flat);
-             float tb_wSand = clamp(tb_shoreBand, 0.0, 1.0) * (1.0 - tb_wWater) * (1.0 - tb_wMarble);
+             // 해안 모래 + 내륙 강·호숫가 모래톱(수면 바로 위 완사면)
+             float tb_oceanShore = (1.0 - smoothstep(uShoreStart, uShoreEnd, tb_h))
+                                 * (1.0 - smoothstep(2.60, 4.40, tb_h))
+                                 * smoothstep(0.46, 0.84, tb_flat);
+             float tb_inlandBank = (1.0 - smoothstep(-0.20, 1.75, tb_relWater))
+                                 * smoothstep(-1.10, -0.05, tb_relWater)
+                                 * step(uSeaLevel + 0.35, tb_localWaterY)
+                                 * smoothstep(0.42, 0.80, tb_flat);
+             float tb_wSand = clamp(max(tb_oceanShore, tb_inlandBank * 0.85), 0.0, 1.0) * (1.0 - tb_wWater);
 
-             float tb_flatRem = max(0.0, 1.0 - tb_wWater - tb_wMarble - tb_wRock - tb_wSand);
-             // 중앙 평원 건물 배치용 Dirt_Path_tile 부지(반경 ~24m) + 자연 오솔길
-             float tb_centerPlotDist = length(vTriPos.xz - uPlazaCenter) + (tb_detailN - 0.5) * 4.5;
-             float tb_centerPlot = (1.0 - smoothstep(16.0, 25.0, tb_centerPlotDist)) * smoothstep(0.74, 0.92, tb_flat);
-             float tb_dirtTrail = (1.0 - smoothstep(0.0, 0.072, abs(tb_fbm(vTriPos.xz * 0.018) - 0.50))) * 0.86;
-             float tb_dirtClear = smoothstep(0.58, 0.82, tb_patchVar) * 0.52;
-             float tb_origWarmDirt = (1.0 - smoothstep(16.0, 30.0, tb_hueDist(tb_hDeg, 36.0)))
-                                   * smoothstep(0.14, 0.34, tb_sat)
-                                   * (1.0 - tb_origGreen * 0.65) * 0.68;
-             float tb_dirtBase = max(max(tb_dirtTrail, tb_dirtClear), tb_origWarmDirt) * (1.0 - tb_origGreen * 0.42);
-             float tb_dirtRatio = clamp(max(tb_dirtBase, tb_centerPlot * 0.96), 0.0, 0.96);
+             float tb_flatRem = max(0.0, 1.0 - tb_wWater - tb_wRock - tb_wSand);
+
+             // 컨셉아트 중앙 대륙의 넓은 황토빛 흙 분지 (Ground_tile + Dirt_Path_tile 주력 배치)
+             vec2 tb_ochreRel = (vTriPos.xz - uOchreCenter) / max(vec2(uOchreRadiusX, uOchreRadiusZ), vec2(1.0));
+             float tb_ochreWarp = (tb_macro - 0.5) * 0.36 + (tb_patchVar - 0.5) * 0.18;
+             float tb_ochreDist = length(tb_ochreRel) + tb_ochreWarp;
+             float tb_ochreHeart = (1.0 - smoothstep(0.38, 1.02, tb_ochreDist))
+                                 * smoothstep(0.56, 0.86, tb_flat)
+                                 * (1.0 - smoothstep(28.0, 44.0, tb_h));
+
+             // 방사형 오솔길 · 건조 황토 고원 · 원본 황토색 영역
+             float tb_dirtTrail = (1.0 - smoothstep(0.0, 0.080, abs(tb_fbm(vTriPos.xz * 0.017) - 0.50))) * 0.88;
+             float tb_dirtClear = smoothstep(0.52, 0.78, tb_patchVar) * 0.62;
+             float tb_origWarmDirt = (1.0 - smoothstep(18.0, 34.0, tb_hueDist(tb_hDeg, 36.0)))
+                                   * smoothstep(0.14, 0.32, tb_sat)
+                                   * (1.0 - tb_origGreen * 0.55) * 0.82;
+             float tb_dirtBase = max(max(tb_ochreHeart * 0.96, tb_dirtTrail), max(tb_dirtClear, tb_origWarmDirt));
+             // 수변 가까이는 풀/이끼가 자라도록 살짝 열어 자연스러운 강변 식생 표현
+             float tb_bankLush = (1.0 - smoothstep(0.4, 5.5, tb_relWater)) * step(0.0, tb_relWater) * 0.32;
+             float tb_dirtRatio = clamp(tb_dirtBase * (1.0 - tb_bankLush) * (1.0 - tb_origGreen * 0.25), 0.0, 0.96);
+
              float tb_wDirt  = tb_flatRem * tb_dirtRatio;
              float tb_wGrass = tb_flatRem * (1.0 - tb_dirtRatio);
 
-             // ── 4. 11종 수채화 타일 2단 샘플링 (marble 미사용 해제) ────────
+             // ── 4. 11종 텍스처 샘플링 & 질감 강화 블렌딩 ─────────────────────
              vec3 tb_rawGrass    = tb_sampleTri(uGrassTex,    vTriPos, tb_tw, uScaleGrass,    tb_distFade);
              vec3 tb_rawGround   = tb_sampleTri(uGroundTex,   vTriPos, tb_tw, uScaleGround,   tb_distFade);
              vec3 tb_rawDirt     = tb_sampleTri(uDirtTex,     vTriPos, tb_tw, uScaleDirt,     tb_distFade);
@@ -2223,185 +2350,172 @@
              vec3 tb_rawLava     = tb_sampleTri(uLavaTex,     vTriPos + vec3(uTime * 0.42, 0.0, uTime * 0.28), tb_tw, uScaleLava, tb_distFade);
              vec3 tb_rawWater    = tb_sampleTri(uWaterTex,    vTriPos + vec3(uTime * 1.35, 0.0, uTime * 0.85), tb_tw, uScaleWater, tb_distFade);
 
-             // (1) 컨셉아트 실측 기반 황금 오커·마른 밀짚 평원 + 차분한 세이지·올리브 이끼 패치
-             //     (#a98d60 / #a69964 / #9c8b5b 황금 대지 + #7f8559 / #838f69 세이지-올리브 초원)
-             float tb_sagePatch   = smoothstep(0.32, 0.74, tb_macro);
-             float tb_wheatPatch  = smoothstep(0.28, 0.76, tb_fbm(vTriPos.xz * 0.012 + vec2(4.2, -3.1)));
-             float tb_meadowShade = smoothstep(0.56, 0.86, tb_fbm(vTriPos.xz * 0.038 + vec2(-3.4, 8.7)));
-             // chromaKeep을 낮춰 원본 grass_tile.png의 형광 연두를 컨셉아트 황금-세이지 팔레트로 완전 리매핑
-             vec3 tb_goldenMeadow = tb_paintTile(tb_rawGrass * 0.64, uReadyGrass, tb_detailN, vec3(0.20, 0.16, 0.06), vec3(0.45, 0.34, 0.13), 0.16);
-             vec3 tb_sageMeadow   = tb_paintTile(tb_rawGrass * 0.56, uReadyGrass, tb_detailN, vec3(0.11, 0.13, 0.05), vec3(0.27, 0.28, 0.12), 0.20);
-             vec3 tb_deepMoss     = tb_paintTile(tb_rawGrass * 0.40, uReadyGrass, tb_microN,  vec3(0.06, 0.08, 0.04), vec3(0.15, 0.17, 0.07), 0.16);
-             vec3 tb_grassBase = mix(tb_goldenMeadow, tb_sageMeadow, clamp(tb_sagePatch * 0.58 + (1.0 - tb_flat) * 0.22, 0.0, 0.72));
-             tb_grassBase = mix(tb_grassBase, tb_deepMoss, clamp(tb_meadowShade * 0.42 + (1.0 - tb_flat) * 0.24, 0.0, 0.58));
-             // 햇빛 받는 마른 밀짚·황금 사바나 하이라이트 패치
-             tb_grassBase = mix(tb_grassBase, vec3(0.46, 0.36, 0.15) * tb_microGrain, tb_wheatPatch * tb_flat * 0.36);
-             vec3 tb_cGround = tb_paintTile(tb_rawGround * 0.68, uReadyGround, tb_detailN, vec3(0.22, 0.16, 0.07), vec3(0.47, 0.34, 0.15), 0.24);
-             vec3 tb_cGrass  = mix(tb_grassBase, tb_cGround, smoothstep(0.08, 0.52, tb_dirtRatio)) * tb_microGrain;
+             // (1) 초원: 서부·남부 생생한 올리브-에메랄드 풀밭 + 황금 사바나 패치 (grass_tile 질감 적극 보존)
+             float tb_sagePatch   = smoothstep(0.30, 0.74, tb_macro);
+             float tb_meadowShade = smoothstep(0.54, 0.85, tb_fbm(vTriPos.xz * 0.036 + vec2(-3.4, 8.7)));
+             vec3 tb_lushGrass  = tb_paintTile(tb_rawGrass * 0.74, uReadyGrass, tb_detailN, vec3(0.09, 0.16, 0.05), vec3(0.28, 0.36, 0.12), 0.48);
+             vec3 tb_warmGrass  = tb_paintTile(tb_rawGrass * 0.72, uReadyGrass, tb_detailN, vec3(0.18, 0.17, 0.06), vec3(0.42, 0.34, 0.13), 0.42);
+             vec3 tb_deepMoss   = tb_paintTile(tb_rawGrass * 0.52, uReadyGrass, tb_microN,  vec3(0.05, 0.10, 0.04), vec3(0.16, 0.22, 0.08), 0.44);
+             vec3 tb_cGrass = mix(tb_warmGrass, tb_lushGrass, clamp(tb_sagePatch * 0.72 + tb_bankLush * 0.85, 0.0, 0.90));
+             tb_cGrass = mix(tb_cGrass, tb_deepMoss, clamp(tb_meadowShade * 0.38 + (1.0 - tb_flat) * 0.24, 0.0, 0.55)) * tb_microGrain;
 
-             // (2) 따뜻한 황토·샌드 베이지 오솔길 (컨셉아트 #a98d60 / #8f826d 계열)
-             vec3 tb_dirtCore = tb_paintTile(tb_rawDirt * 0.70, uReadyDirt, tb_detailN, vec3(0.23, 0.16, 0.08), vec3(0.49, 0.36, 0.18), 0.26);
-             vec3 tb_cDirt    = mix(tb_cGround, tb_dirtCore, smoothstep(0.28, 0.66, tb_dirtRatio)) * mix(0.88, 1.12, tb_tuftGrain);
+             // (2) 중앙 황토빛 흙 대지 & 오솔길: Ground_tile.png(주력 황토 대지) + Dirt_Path_tile.png(다져진 흙길·자갈)
+             vec3 tb_cGround = tb_paintTile(tb_rawGround * 0.84, uReadyGround, tb_detailN, vec3(0.24, 0.16, 0.07), vec3(0.56, 0.40, 0.17), 0.58);
+             vec3 tb_cDirtRoad = tb_paintTile(tb_rawDirt * 0.86, uReadyDirt, tb_microN, vec3(0.22, 0.14, 0.06), vec3(0.52, 0.35, 0.15), 0.62);
+             float tb_pathMix = clamp(max(tb_dirtTrail * 0.95, smoothstep(0.50, 0.82, tb_detailN) * 0.68), 0.0, 1.0);
+             vec3 tb_cDirt = mix(tb_cGround, tb_cDirtRoad, tb_pathMix) * mix(0.88, 1.12, tb_tuftGrain);
 
-             // (3) 컨셉아트 따뜻한 황금-베이지 해변 (해안 모래 경사 선명화)
-             vec3 tb_cSand = tb_paintTile(min(tb_rawSand * 0.58, vec3(0.56)), uReadySand, tb_detailN, vec3(0.28, 0.22, 0.11), vec3(0.54, 0.44, 0.24), 0.26)
+             // (3) 해변 & 강변 모래톱: sand_tile.png 질감 선명화
+             vec3 tb_cSand = tb_paintTile(min(tb_rawSand * 0.78, vec3(0.70)), uReadySand, tb_detailN, vec3(0.32, 0.25, 0.13), vec3(0.62, 0.51, 0.29), 0.54)
                            * mix(0.92, 1.08, tb_tuftGrain);
 
-             // (4) 기본 절벽 암석 (다중 수평 퇴적층(층리) + 짙은 균열 음영 + 토프·황토-슬레이트 암반)
+             // (4) 다종 암반 시스템: 기본 절벽(rock) + 계곡/습지 이끼바위(Mossy_Stone) + 고지대 풍화암(Desolate_Rock)
              float tb_strataWave1 = sin(vTriPos.y * 0.68 + tb_noise(vTriPos.xz * 0.055) * 5.2);
              float tb_strataWave2 = sin(vTriPos.y * 1.65 + tb_noise(vTriPos.xz * 0.13) * 3.8);
              float tb_strataVal   = tb_strataWave1 * 0.68 + tb_strataWave2 * 0.32;
-             float tb_strata      = 0.76 + 0.24 * tb_strataVal;
+             float tb_strata      = 0.78 + 0.22 * tb_strataVal;
              float tb_rockCrack   = 1.0 - smoothstep(0.0, 0.09, abs(tb_fbm(vTriPos.xz * 0.12 + vec2(vTriPos.y * 0.08)) - 0.5));
-             float tb_cragAO      = mix(0.60, 1.10, smoothstep(0.10, 0.90, tb_detailN * 0.65 + tb_microN * 0.35))
-                                  * (1.0 - tb_rockCrack * 0.34);
-             vec3 tb_cRock = tb_paintTile(tb_rawRock * 0.72, uReadyRock, tb_detailN, vec3(0.09, 0.09, 0.08), vec3(0.36, 0.29, 0.18), 0.34)
-                           * tb_strata * tb_cragAO;
+             float tb_cragAO      = mix(0.64, 1.10, smoothstep(0.10, 0.90, tb_detailN * 0.65 + tb_microN * 0.35))
+                                  * (1.0 - tb_rockCrack * 0.30);
 
-             // (6) 청록 강물 + 수직 폭포
+             vec3 tb_baseRock   = tb_paintTile(tb_rawRock * 0.84, uReadyRock, tb_detailN, vec3(0.11, 0.10, 0.09), vec3(0.42, 0.34, 0.22), 0.54);
+             vec3 tb_wetMossRk  = tb_paintTile(tb_rawMossy * 0.88, uReadyMossy, tb_detailN, vec3(0.07, 0.15, 0.12), vec3(0.25, 0.35, 0.26), 0.58);
+             vec3 tb_barrenRk   = tb_paintTile(tb_rawDesolate * 0.88, uReadyDesolate, tb_detailN, vec3(0.10, 0.10, 0.13), vec3(0.30, 0.28, 0.32), 0.52);
+
+             // 계곡·수변 절벽에는 이끼 바위, 고지대 능선에는 황무지 암반 적극 혼합
+             float tb_humidRockW  = clamp((1.0 - smoothstep(0.5, 9.5, tb_relWater)) * step(-1.0, tb_relWater) * 0.85 + tb_patchVar * 0.28, 0.0, 0.90);
+             float tb_highScreeW  = smoothstep(26.0, 52.0, tb_h) * (1.0 - tb_humidRockW * 0.65) * 0.65;
+             vec3 tb_cRock = mix(tb_baseRock, tb_wetMossRk, tb_humidRockW * 0.75);
+             tb_cRock = mix(tb_cRock, tb_barrenRk, tb_highScreeW) * tb_strata * tb_cragAO;
+
+             // (5) 강물·호수 바닥 + 수직 폭포
              float tb_wfStreak = smoothstep(0.34, 0.80, tb_fbm(vec2((vTriPos.x + vTriPos.z) * 0.16, vTriPos.y * 0.07 + uTime * 0.98)));
-             vec3 tb_riverCol = tb_paintTile(min(tb_rawWater * 0.68, vec3(0.62)), uReadyWater, tb_detailN, vec3(0.03, 0.24, 0.38), vec3(0.16, 0.50, 0.64), 0.82);
-             vec2 tb_wfUv = vec2((vTriPos.x + vTriPos.z) * uScaleWaterfall, vTriPos.y * uScaleWaterfall + uTime * 0.58);
+             vec3 tb_riverCol = tb_paintTile(min(tb_rawWater * 0.74, vec3(0.66)), uReadyWater, tb_detailN, vec3(0.04, 0.26, 0.40), vec3(0.18, 0.54, 0.68), 0.84);
+             vec2 tb_wfUv = vec2((vTriPos.x + vTriPos.z) * uScaleWaterfall, vTriPos.y * uScaleWaterfall + uTime * 0.60);
              vec3 tb_wfLin = pow(max(texture2D(uWaterfallTex, tb_wfUv).rgb, vec3(0.0001)), vec3(2.2));
              vec3 tb_fallCol = (uReadyWaterfall > 0.5)
-               ? min(tb_wfLin * 0.84, vec3(0.82))
-               : mix(vec3(0.16, 0.50, 0.64), vec3(0.78, 0.90, 0.94), tb_wfStreak);
+               ? min(tb_wfLin * 0.88, vec3(0.86))
+               : mix(vec3(0.18, 0.54, 0.68), vec3(0.82, 0.94, 0.98), tb_wfStreak);
              vec3 tb_cWater = mix(tb_riverCol, tb_fallCol, clamp(tb_waterfall * 1.25, 0.0, 1.0));
 
-             // 높이 기반 샤프닝 블렌딩 (초원·흙길·암벽 경계 또렷하게 분리)
-             float tb_hGrass  = tb_wGrass  + (tb_luma(tb_cGrass)  - 0.24) * 0.26 * step(0.01, tb_wGrass);
-             float tb_hDirt   = tb_wDirt   + (tb_luma(tb_cDirt)   - 0.24) * 0.28 * step(0.01, tb_wDirt);
-             float tb_hRock   = tb_wRock   + (tb_luma(tb_cRock)   - 0.24) * 0.32 * step(0.01, tb_wRock);
-             float tb_hSand   = tb_wSand   + (tb_luma(tb_cSand)   - 0.24) * 0.22 * step(0.01, tb_wSand);
-             float tb_hWater  = tb_wWater  + 0.18 * step(0.04, tb_wWater);
+             // 높이 기반 샤프닝 블렌딩
+             float tb_hGrass = tb_wGrass + (tb_luma(tb_cGrass) - 0.24) * 0.26 * step(0.01, tb_wGrass);
+             float tb_hDirt  = tb_wDirt  + (tb_luma(tb_cDirt)  - 0.24) * 0.28 * step(0.01, tb_wDirt);
+             float tb_hRock  = tb_wRock  + (tb_luma(tb_cRock)  - 0.24) * 0.32 * step(0.01, tb_wRock);
+             float tb_hSand  = tb_wSand  + (tb_luma(tb_cSand)  - 0.24) * 0.22 * step(0.01, tb_wSand);
+             float tb_hWater = tb_wWater + 0.18 * step(0.04, tb_wWater);
              float tb_maxH = max(max(max(tb_hGrass, tb_hDirt), max(tb_hRock, tb_hSand)), tb_hWater);
-             float tb_sharp = 0.15;
-             float tb_sGrass  = max(tb_hGrass  - (tb_maxH - tb_sharp), 0.0);
-             float tb_sDirt   = max(tb_hDirt   - (tb_maxH - tb_sharp), 0.0);
-             float tb_sRock   = max(tb_hRock   - (tb_maxH - tb_sharp), 0.0);
-             float tb_sSand   = max(tb_hSand   - (tb_maxH - tb_sharp), 0.0);
-             float tb_sWater  = max(tb_hWater  - (tb_maxH - tb_sharp), 0.0);
+             float tb_sharp = 0.16;
+             float tb_sGrass = max(tb_hGrass - (tb_maxH - tb_sharp), 0.0);
+             float tb_sDirt  = max(tb_hDirt  - (tb_maxH - tb_sharp), 0.0);
+             float tb_sRock  = max(tb_hRock  - (tb_maxH - tb_sharp), 0.0);
+             float tb_sSand  = max(tb_hSand  - (tb_maxH - tb_sharp), 0.0);
+             float tb_sWater = max(tb_hWater - (tb_maxH - tb_sharp), 0.0);
              float tb_sSum = max(tb_sGrass + tb_sDirt + tb_sRock + tb_sSand + tb_sWater, 0.0001);
-             vec3 tb_baseCol = (tb_cGrass  * tb_sGrass
-                              + tb_cDirt   * tb_sDirt
-                              + tb_cRock   * tb_sRock
-                              + tb_cSand   * tb_sSand
-                              + tb_cWater  * tb_sWater) / tb_sSum;
+             vec3 tb_baseCol = (tb_cGrass * tb_sGrass
+                              + tb_cDirt  * tb_sDirt
+                              + tb_cRock  * tb_sRock
+                              + tb_cSand  * tb_sSand
+                              + tb_cWater * tb_sWater) / tb_sSum;
 
-             // GLB 원본 색 배치 극미세 융합 (연두색 오염 차단)
-             vec3 tb_vividOrig = tb_boostSat(tb_origLin, 1.08);
-             float tb_origBlend = uOrigTintMix * 0.22 * (1.0 - tb_wWater);
+             vec3 tb_vividOrig = tb_boostSat(tb_origLin, 1.06);
+             float tb_origBlend = uOrigTintMix * 0.24 * (1.0 - tb_wWater);
              tb_baseCol = mix(tb_baseCol, tb_baseCol * 0.65 + tb_vividOrig * 0.35, tb_origBlend);
 
-             // ── 5. 4방위 산맥 바이옴 (컨셉아트 실측 색조 매칭 · 고지대 암반 집중) ──
-             float tb_elevMtn = smoothstep(uShoreEnd + 7.5, uShoreEnd + 23.0, tb_h);
-             float tb_mtnMask = clamp(max(tb_wRock * smoothstep(uShoreEnd + 3.5, uShoreEnd + 13.0, tb_h), tb_elevMtn), 0.0, 1.0);
+             // ── 5. 4방위 산맥 바이옴 (자수정 / 화산 / 비취 폭포 / 황금 사암) ──
+             float tb_elevMtn = smoothstep(uShoreEnd + 6.5, uShoreEnd + 21.0, tb_h);
+             float tb_mtnMask = clamp(max(tb_wRock * smoothstep(uShoreEnd + 3.0, uShoreEnd + 12.0, tb_h), tb_elevMtn), 0.0, 1.0);
 
-             // (a) 북서(NW): 쿨톤 인디고·자수정 산맥 (지정 NW 산악 범위 밖 절대 출현 금지)
-             float tb_purStrict = smoothstep(0.20, 0.72, tb_wPurpleZone);
-             float tb_purMask = clamp(max(tb_purStrict * tb_mtnMask, tb_origPurple * tb_mtnMask * 0.72), 0.0, 1.0)
+             // (a) 북서(NW): 자수정·인디고 산맥 (Desolate_Rock_tile)
+             float tb_purStrict = smoothstep(0.18, 0.70, tb_wPurpleZone);
+             float tb_purMask = clamp(max(tb_purStrict * tb_mtnMask, tb_origPurple * tb_mtnMask * 0.75), 0.0, 1.0)
                               * (1.0 - tb_wWater) * (1.0 - tb_wSand);
-             vec3 tb_purRock = (uReadyDesolate > 0.5)
-               ? tb_paintTile(tb_rawDesolate * 0.92, uReadyDesolate, tb_detailN, vec3(0.05, 0.05, 0.13), vec3(0.18, 0.15, 0.27), 0.26) * tb_strata * tb_cragAO
-               : tb_paintTile(tb_rawRock * 0.80, uReadyRock, tb_detailN, vec3(0.05, 0.05, 0.13), vec3(0.18, 0.15, 0.27), 0.20) * tb_strata * tb_cragAO;
+             vec3 tb_purRock = tb_paintTile(tb_rawDesolate * 0.94, uReadyDesolate, tb_detailN, vec3(0.06, 0.05, 0.16), vec3(0.22, 0.18, 0.34), 0.42) * tb_strata * tb_cragAO;
              float tb_purCrack = 1.0 - smoothstep(0.0, 0.068, abs(tb_fbm(vTriPos.xz * 0.052 + vec2(vTriPos.y * 0.036)) - 0.5));
-             float tb_purpleGlow = tb_purMask * tb_purStrict * tb_purCrack * 0.62;
+             float tb_purpleGlow = tb_purMask * tb_purStrict * tb_purCrack * 0.66;
              tb_baseCol = mix(tb_baseCol, tb_purRock, tb_purMask * 0.92);
 
-             // (b) 북-북서(NNW): 쿨톤 다크 현무암 화산 + 협곡/분화구 집중 용암 (분홍·적색 번짐 제거)
-             float tb_volMask = clamp(max(tb_wVolcanoZone * tb_mtnMask, tb_origLavaHot * 0.90), 0.0, 1.0) * (1.0 - tb_wWater);
+             // (b) 북북서(NNW): 화산 현무암 & 용암 (Magma_Crag_tile + lava_tile)
+             float tb_volMask = clamp(max(tb_wVolcanoZone * tb_mtnMask, tb_origLavaHot * 0.92), 0.0, 1.0) * (1.0 - tb_wWater);
              float tb_volCore = (uVolcanoRadius > 0.1)
-               ? (1.0 - smoothstep(uVolcanoRadius * 0.18, uVolcanoRadius * 0.62, length(vTriPos.xz - uVolcanoCenter) + tb_zoneWarp * 0.45))
+               ? (1.0 - smoothstep(uVolcanoRadius * 0.18, uVolcanoRadius * 0.64, length(vTriPos.xz - uVolcanoCenter) + tb_zoneWarp * 0.45))
                : 0.0;
-             float tb_magmaHot   = (uReadyMagma > 0.5) ? smoothstep(0.28, 0.62, tb_rawMagma.r - tb_rawMagma.b) * tb_volCore : 0.0;
-             float tb_lavaTexHot = (uReadyLava > 0.5)  ? smoothstep(0.22, 0.58, tb_rawLava.r - tb_rawLava.b)   : 0.65;
-             vec3 tb_basalt = (uReadyMagma > 0.5)
-               ? tb_paintTile(tb_rawMagma * 0.85, uReadyMagma, tb_detailN, vec3(0.04, 0.045, 0.075), vec3(0.15, 0.13, 0.16), 0.24) * tb_strata * tb_cragAO
-               : tb_paintTile(tb_rawRock * 0.76, uReadyRock, tb_detailN, vec3(0.04, 0.045, 0.075), vec3(0.15, 0.13, 0.16), 0.20) * tb_strata * tb_cragAO;
-             float tb_ridgeVein = (1.0 - smoothstep(0.0, 0.072, abs(tb_fbm(vTriPos.xz * 0.042 + vec2(0.0, vTriPos.y * 0.025)) - 0.5))) * tb_volCore;
+             float tb_magmaHot   = (uReadyMagma > 0.5) ? smoothstep(0.26, 0.60, tb_rawMagma.r - tb_rawMagma.b) * tb_volCore : 0.0;
+             float tb_lavaTexHot = (uReadyLava > 0.5)  ? smoothstep(0.20, 0.56, tb_rawLava.r - tb_rawLava.b)   : 0.65;
+             vec3 tb_basalt = tb_paintTile(tb_rawMagma * 0.90, uReadyMagma, tb_detailN, vec3(0.04, 0.045, 0.075), vec3(0.18, 0.14, 0.16), 0.46) * tb_strata * tb_cragAO;
+             float tb_ridgeVein = (1.0 - smoothstep(0.0, 0.078, abs(tb_fbm(vTriPos.xz * 0.042 + vec2(0.0, vTriPos.y * 0.025)) - 0.5))) * tb_volCore;
              float tb_lavaVein  = clamp(max(tb_ridgeVein, tb_origLavaHot * 0.94), 0.0, 1.0) * tb_volMask;
              tb_baseCol = mix(tb_baseCol, tb_basalt, tb_volMask * 0.95);
              vec3 tb_lavaSurface = (uReadyLava > 0.5)
-               ? min(tb_rawLava * 0.96, vec3(0.98))
-               : mix(vec3(0.88, 0.18, 0.02), vec3(0.98, 0.68, 0.14), smoothstep(0.38, 0.88, tb_lavaVein));
+               ? min(tb_rawLava * 1.02, vec3(1.0))
+               : mix(vec3(0.90, 0.20, 0.02), vec3(1.00, 0.72, 0.16), smoothstep(0.36, 0.88, tb_lavaVein));
              tb_baseCol = mix(tb_baseCol, tb_lavaSurface, tb_lavaVein * 0.94);
              float tb_lavaMask = (uReadyLava > 0.5) ? tb_lavaTexHot : 1.0;
-             float tb_lavaGlow = max(tb_lavaVein * tb_lavaMask, tb_magmaHot * tb_volMask * 0.85);
+             float tb_lavaGlow = max(tb_lavaVein * tb_lavaMask, tb_magmaHot * tb_volMask * 0.88);
 
-             // (c) 북동(NNE): 비취·이끼 폭포 절벽 (컨셉아트 #676861 ~ #728173 ~ #7599a5)
+             // (c) 북동(NNE): 비취·이끼 폭포 산맥 (Mossy_Stone_tile)
              float tb_wTeal = tb_wTealZone * tb_mtnMask * (1.0 - tb_wWater) * (1.0 - tb_volMask);
-             vec3 tb_tealRock = (uReadyMossy > 0.5)
-               ? tb_paintTile(tb_rawMossy * 0.86, uReadyMossy, tb_detailN, vec3(0.07, 0.13, 0.12), vec3(0.22, 0.29, 0.25), 0.34) * tb_strata * tb_cragAO
-               : tb_paintTile(tb_rawRock * 0.78, uReadyRock, tb_detailN, vec3(0.07, 0.13, 0.12), vec3(0.22, 0.29, 0.25), 0.24) * tb_strata * tb_cragAO;
+             vec3 tb_tealRock = tb_paintTile(tb_rawMossy * 0.92, uReadyMossy, tb_detailN, vec3(0.07, 0.16, 0.14), vec3(0.24, 0.36, 0.30), 0.54) * tb_strata * tb_cragAO;
              tb_baseCol = mix(tb_baseCol, tb_tealRock, tb_wTeal * 0.92);
 
-             // (d) 동/북동(NE): 햇빛 받은 황금 사암 봉우리 (컨셉아트 #a7a183 / #a28c64 / #858264)
+             // (d) 동/북동(NE): 황금 사암 봉우리 (rock_tile + Ground_tile)
              float tb_wGold = tb_wGoldZone * tb_mtnMask * (1.0 - tb_wWater) * (1.0 - tb_volMask);
-             vec3 tb_goldRock = tb_paintTile(tb_rawRock * 0.84, uReadyRock, tb_detailN, vec3(0.18, 0.14, 0.07), vec3(0.49, 0.38, 0.18), 0.30) * tb_strata * tb_cragAO;
+             vec3 tb_goldRock = tb_paintTile(tb_rawRock * 0.90, uReadyRock, tb_detailN, vec3(0.22, 0.16, 0.07), vec3(0.56, 0.43, 0.20), 0.48) * tb_strata * tb_cragAO;
              tb_baseCol = mix(tb_baseCol, tb_goldRock, tb_wGold * 0.92);
 
-             // 운해 적용 전, 순수 지형·퇴적층·미세 입자 기준의 고대비 범프 하이트맵 추출
              float tb_bumpDetail = tb_luma(tb_baseCol) * 0.72
                                  + tb_strataVal * 0.18 * tb_wRock
                                  + (tb_microN * 0.55 + tb_tuftGrain * 0.45) * 0.22
                                  - tb_rockCrack * 0.16 * tb_wRock;
 
-             // ── 6. 컨셉아트 핵심: 온·냉 명암 대비 + 협곡 AO + 펜선 잉크 능선 + 억제된 운해 ──
+             // ── 6. 온·냉 명암 대비 + 잉크 윤곽선 + 원경 운해 ──────────────────
              float tb_sunFacing = clamp(dot(tb_n, normalize(vec3(78.0, 56.0, -64.0))), 0.0, 1.0);
-             // 그늘진 산맥 면은 차가운 인디고-슬레이트(#40466d 방향), 양지 면은 따뜻한 황금빛 햇살
-             tb_baseCol *= mix(vec3(0.54, 0.62, 0.82), vec3(1.16, 1.03, 0.82), smoothstep(0.05, 0.92, tb_sunFacing));
+             tb_baseCol *= mix(vec3(0.56, 0.64, 0.82), vec3(1.15, 1.03, 0.84), smoothstep(0.05, 0.92, tb_sunFacing));
+             tb_baseCol *= mix(0.78, 1.08, smoothstep(2.0, 56.0, tb_h));
 
-             // 저지대·협곡 자체 음영(Cavity AO) + 급경사 절벽 눌림으로 실루엣 분리
-             float tb_cavityAO = mix(0.76, 1.08, smoothstep(2.0, 58.0, tb_h));
-             tb_baseCol *= tb_cavityAO;
-
-             // 수채화·펜선 일러스트 잉크 윤곽선 (경사 경계 + 다중 지층 균열 + 3D 능선 곡률 에지)
              float tb_slopeEdge = smoothstep(0.38, 0.52, tb_flat) * (1.0 - smoothstep(0.52, 0.68, tb_flat));
-             float tb_strataCrease = smoothstep(0.86, 0.985, abs(tb_strataWave1)) * 0.70
-                                   + smoothstep(0.90, 0.99, abs(tb_strataWave2)) * 0.38;
+             float tb_strataCrease = smoothstep(0.86, 0.985, abs(tb_strataWave1)) * 0.66
+                                   + smoothstep(0.90, 0.99, abs(tb_strataWave2)) * 0.34;
              float tb_geoCrease = smoothstep(0.055, 0.24, length(dFdx(tb_n)) + length(dFdy(tb_n)))
                                 * (1.0 - smoothstep(22.0, 260.0, tb_camDist));
              float tb_inkLine = clamp(
-               (tb_slopeEdge * 0.72 + tb_strataCrease * 0.52 * tb_wRock + tb_geoCrease * 0.68 + tb_rockCrack * 0.32 * tb_wRock)
+               (tb_slopeEdge * 0.68 + tb_strataCrease * 0.48 * tb_wRock + tb_geoCrease * 0.62 + tb_rockCrack * 0.28 * tb_wRock)
                * (1.0 - tb_wWater),
                0.0, 1.0
              );
-             tb_baseCol = mix(tb_baseCol, tb_baseCol * vec3(0.28, 0.24, 0.25), tb_inkLine * uInkStrength);
+             tb_baseCol = mix(tb_baseCol, tb_baseCol * vec3(0.30, 0.25, 0.26), tb_inkLine * uInkStrength);
+             tb_baseCol = tb_boostSat(tb_baseCol, 1.06);
 
-             tb_baseCol = tb_boostSat(tb_baseCol, 1.05);
-
-             // 원경 산허리 운해 (분홍 번짐 제거 · 지형 백화 억제)
              vec3 tb_mistCol = vec3(0.46, 0.58, 0.66);
              tb_mistCol = mix(tb_mistCol, vec3(0.32, 0.35, 0.52), tb_wPurpleZone * tb_elevMtn * 0.50);
              tb_mistCol = mix(tb_mistCol, vec3(0.36, 0.34, 0.42), tb_wVolcanoZone * 0.40);
              tb_mistCol = mix(tb_mistCol, vec3(0.66, 0.60, 0.46), tb_wGoldZone * 0.36);
              float tb_valleyMist = clamp(
                (1.0 - smoothstep(uShoreStart, uMistHeight, tb_h))
-               * smoothstep(105.0, 290.0, tb_camDist)
+               * smoothstep(110.0, 290.0, tb_camDist)
                * uMistStrength,
-               0.0, 0.22
+               0.0, 0.20
              );
              tb_baseCol = mix(tb_baseCol, tb_mistCol, tb_valleyMist);
 
-             // ── 7. 해변가 수면 밀착 (젖은 모래 · 파도 거품선 · 청록 수중 해저) ─
-             float tb_shoreWave = (tb_noise(vTriPos.xz * 0.22 + vec2(uTime * 0.35, -uTime * 0.25)) - 0.5) * 0.22;
-             float tb_relSea = tb_h + tb_shoreWave;
+             // ── 7. 바다 및 내륙 강·계곡·호수 통합 수변 밀착 (젖은 땅·포말·수중 바닥) ─
+             float tb_shoreWave = (tb_noise(vTriPos.xz * 0.22 + vec2(uTime * 0.35, -uTime * 0.25)) - 0.5) * 0.18;
+             float tb_relLocal = tb_relWater + tb_shoreWave;
 
-             float tb_wetBand = (1.0 - smoothstep(0.0, 1.05, tb_relSea)) * smoothstep(-0.35, 0.05, tb_relSea) * smoothstep(0.35, 0.72, tb_flat);
-             tb_baseCol = mix(tb_baseCol, tb_baseCol * vec3(0.54, 0.52, 0.48), tb_wetBand * 0.76);
+             float tb_wetBand = (1.0 - smoothstep(0.0, 0.95, tb_relLocal)) * smoothstep(-0.30, 0.05, tb_relLocal) * smoothstep(0.32, 0.72, tb_flat);
+             tb_baseCol = mix(tb_baseCol, tb_baseCol * vec3(0.54, 0.52, 0.48), tb_wetBand * 0.74);
 
-             float tb_surfLine = (1.0 - smoothstep(0.0, 0.24, abs(tb_relSea - 0.06))) * (0.45 + 0.55 * tb_detailN);
-             tb_baseCol = mix(tb_baseCol, vec3(0.86, 0.94, 0.96), tb_surfLine * 0.62);
+             float tb_surfLine = (1.0 - smoothstep(0.0, 0.22, abs(tb_relLocal - 0.05))) * (0.45 + 0.55 * tb_detailN);
+             tb_baseCol = mix(tb_baseCol, vec3(0.86, 0.95, 0.97), tb_surfLine * 0.58);
 
-             float tb_submerged = smoothstep(0.05, -2.6, tb_h);
-             tb_baseCol = mix(tb_baseCol, vec3(0.03, 0.24, 0.34), tb_submerged * 0.84);
+             float tb_submerged = smoothstep(0.04, -2.2, tb_relWater);
+             tb_baseCol = mix(tb_baseCol, vec3(0.04, 0.27, 0.38), tb_submerged * 0.80);
 
              // ── 8. [V] 디버그 영역 색상 모드 ─────────────────────────────────
              vec3 tb_debugCol = vec3(0.18, 0.82, 0.28) * tb_wGrass
-                              + vec3(0.82, 0.65, 0.35) * tb_wDirt
+                              + vec3(0.86, 0.62, 0.24) * tb_wDirt
                               + vec3(0.52, 0.46, 0.40) * tb_wRock
                               + vec3(0.95, 0.88, 0.35) * tb_wSand
-                              + vec3(0.96, 0.84, 0.94) * tb_wMarble
                               + vec3(0.08, 0.72, 0.95) * tb_wWater;
              tb_debugCol = mix(tb_debugCol, vec3(0.65, 0.20, 0.95), tb_purMask * 0.82);
              tb_debugCol = mix(tb_debugCol, vec3(1.00, 0.28, 0.05), tb_volMask * 0.88);
@@ -2415,17 +2529,16 @@
           .replace(
             "#include <roughnessmap_fragment>",
             `#include <roughnessmap_fragment>
-             float tb_wetShore = tb_wSand * (1.0 - smoothstep(0.0, 0.6, tb_h));
-             float tb_targetRough = tb_wGrass * 0.93 + tb_wDirt * 0.95 + tb_wRock * 0.90 + tb_wSand * 0.92
-                                  + tb_wMarble * 0.56 + tb_wWater * 0.12;
-             tb_targetRough = mix(tb_targetRough, 0.26, tb_wetShore);
+             float tb_wetShore = clamp(tb_wetBand + tb_submerged, 0.0, 1.0);
+             float tb_targetRough = tb_wGrass * 0.92 + tb_wDirt * 0.94 + tb_wRock * 0.88 + tb_wSand * 0.90 + tb_wWater * 0.12;
+             tb_targetRough = mix(tb_targetRough, 0.22, tb_wetShore);
              tb_targetRough = mix(tb_targetRough, 0.24, tb_lavaGlow);
              roughnessFactor = mix(roughnessFactor, tb_targetRough, tb_anyReady);`
           )
           .replace(
             "#include <metalnessmap_fragment>",
             `#include <metalnessmap_fragment>
-             float tb_targetMetal = tb_wMarble * 0.06 + tb_wWater * 0.24 + tb_wGold * 0.04;
+             float tb_targetMetal = tb_wWater * 0.24 + tb_wGold * 0.04;
              metalnessFactor = mix(metalnessFactor, tb_targetMetal, tb_anyReady);`
           )
           .replace(
@@ -2452,7 +2565,7 @@
              float tb_pulse = 0.85 + 0.24 * sin(uTime * 1.9);
              totalEmissiveRadiance += vec3(1.0, 0.36, 0.04) * tb_lavaGlow * 1.65 * tb_pulse;
              totalEmissiveRadiance += vec3(0.58, 0.28, 0.94) * tb_purpleGlow * 0.85 * (0.88 + 0.18 * sin(uTime * 1.3));
-             totalEmissiveRadiance += vec3(0.05, 0.36, 0.50) * tb_wWater * 0.20;`
+             totalEmissiveRadiance += vec3(0.05, 0.36, 0.50) * tb_wWater * 0.18;`
           );
       };
 
@@ -3461,6 +3574,309 @@
       const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
       return s - Math.floor(s);
     }
+    // =========================================================================
+    // 💧 지대별 내륙 수계(계곡·강·호수·폭포 용소) 3D 수면 & 실시간 수심 판정 시스템
+    // =========================================================================
+    const inlandWaterGroup = new THREE.Group();
+    scene.add(inlandWaterGroup);
+    const activeWaterZones = [];    // { id, name, kind, x, z, rx, rz, cosR, sinR, surfaceY, flowX, flowZ }
+    const waterfallVolumes = [];    // { x, z, outX, outZ, width, topY, botY }
+    const inlandWaterShaders = [];
+    const activeSplashEffects = [];
+
+    function smoothstepJS(edge0, edge1, x) {
+      const t = clamp((x - edge0) / Math.max(1e-5, edge1 - edge0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    function createInlandWaterSurfaceMesh(zone) {
+      const segsX = 36;
+      const segsZ = 36;
+      const geo = new THREE.PlaneGeometry(zone.rx * 2.08, zone.rz * 2.08, segsX, segsZ);
+      geo.rotateX(-Math.PI / 2);
+
+      // 각 수면 정점 아래의 지형 높이를 스캔해 실제 수심(aWaterDepth) 저장
+      const pos = geo.attributes.position;
+      const depths = new Float32Array(pos.count);
+      const maskEdge = new Float32Array(pos.count);
+      const cosR = Math.cos(zone.rotY || 0);
+      const sinR = Math.sin(zone.rotY || 0);
+
+      for (let i = 0; i < pos.count; i++) {
+        const lx = pos.getX(i);
+        const lz = pos.getZ(i);
+        const nx = lx / Math.max(1, zone.rx);
+        const nz = lz / Math.max(1, zone.rz);
+        const ellDist = Math.hypot(nx, nz);
+
+        const wx = zone.x + lx * cosR + lz * sinR;
+        const wz = zone.z - lx * sinR + lz * cosR;
+        const groundY = sampleSurfaceAt(wx, wz, SKY_PROBE_Y).y;
+        depths[i] = zone.surfaceY - groundY;
+        maskEdge[i] = clamp(1.0 - smoothstepJS(0.76, 1.02, ellDist), 0, 1);
+      }
+
+      geo.setAttribute("aWaterDepth", new THREE.BufferAttribute(depths, 1));
+      geo.setAttribute("aEdgeMask", new THREE.BufferAttribute(maskEdge, 1));
+
+      const mat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime:       { value: 0.0 },
+          uWaterTex:   { value: oceanShaderUniforms.uWaterTex.value },
+          uReadyTex:   { value: oceanShaderUniforms.uReadyWater.value },
+          uFlow:       { value: new THREE.Vector2(zone.flowX || 0, zone.flowZ || 0) },
+          uShallowCol: { value: new THREE.Color(zone.kind === "plunge" ? 0x45c4d6 : 0x35a5b8) },
+          uDeepCol:    { value: new THREE.Color(zone.kind === "plunge" ? 0x0e6a85 : 0x115678) },
+          uFoamCol:    { value: new THREE.Color(0xeaf8fa) }
+        },
+        vertexShader: `
+          attribute float aWaterDepth;
+          attribute float aEdgeMask;
+          varying float vDepth;
+          varying float vEdge;
+          varying vec3 vWorldPos;
+          void main() {
+            vDepth = aWaterDepth;
+            vEdge = aEdgeMask;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime, uReadyTex;
+          uniform sampler2D uWaterTex;
+          uniform vec2 uFlow;
+          uniform vec3 uShallowCol, uDeepCol, uFoamCol;
+          varying float vDepth;
+          varying float vEdge;
+          varying vec3 vWorldPos;
+          void main() {
+            // 지형보다 수면이 낮아 마른 구간은 클리핑 (계곡/호수 형태에 딱 맞게 물 채움)
+            float subMask = smoothstep(-0.08, 0.14, vDepth) * vEdge;
+            if (subMask <= 0.01) discard;
+
+            vec2 flowShift = uFlow * uTime * 0.22;
+            vec2 uv1 = vWorldPos.xz * 0.055 - flowShift + vec2(uTime * 0.02, -uTime * 0.015);
+            vec2 uv2 = vWorldPos.xz * 0.088 - flowShift * 1.45 + vec2(-uTime * 0.018, uTime * 0.025);
+            vec3 texCol = vec3(0.45, 0.78, 0.86);
+            if (uReadyTex > 0.5) {
+              vec3 t1 = texture2D(uWaterTex, uv1).rgb;
+              vec3 t2 = texture2D(uWaterTex, uv2).rgb;
+              texCol = mix(t1, t2, 0.5);
+            }
+
+            float deepFactor = smoothstep(0.25, 2.20, vDepth);
+            vec3 col = mix(uShallowCol, uDeepCol, deepFactor);
+            col = mix(col, texCol, 0.42);
+
+            float shoreFoam = (1.0 - smoothstep(0.0, 0.42, vDepth)) * (0.65 + 0.35 * sin(vWorldPos.x * 1.2 + vWorldPos.z * 1.1 + uTime * 3.0));
+            float rapidFoam = smoothstep(0.75, 0.96, texCol.r) * clamp(length(uFlow) * 0.55, 0.12, 0.65);
+            col = mix(col, uFoamCol, clamp(shoreFoam * 0.75 + rapidFoam * 0.45, 0.0, 0.92));
+
+            float alpha = mix(0.48, 0.86, deepFactor) * subMask;
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
+          }
+        `
+      });
+
+      onTileReady("water", (tex) => {
+        mat.uniforms.uWaterTex.value = tex;
+        mat.uniforms.uReadyTex.value = 1.0;
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(zone.x, zone.surfaceY, zone.z);
+      mesh.rotation.y = zone.rotY || 0;
+      inlandWaterGroup.add(mesh);
+      inlandWaterShaders.push(mat);
+      return mesh;
+    }
+
+    function registerInlandWaterZone(preset) {
+      // 구역 내부 지형 바닥 높이를 다점 스캔하여 해당 지대에 정확히 물이 차오르게 계산
+      const samples = [];
+      const cosR = Math.cos(preset.rotY || 0);
+      const sinR = Math.sin(preset.rotY || 0);
+      for (let gx = -3; gx <= 3; gx++) {
+        for (let gz = -3; gz <= 3; gz++) {
+          const nx = gx / 3.2;
+          const nz = gz / 3.2;
+          if (nx * nx + nz * nz > 0.82) continue;
+          const lx = nx * preset.rx;
+          const lz = nz * preset.rz;
+          const wx = preset.x + lx * cosR + lz * sinR;
+          const wz = preset.z - lx * sinR + lz * cosR;
+          const s = sampleSurfaceAt(wx, wz, SKY_PROBE_Y);
+          if (s.found) samples.push(s.y);
+        }
+      }
+      if (samples.length === 0) return null;
+      samples.sort((a, b) => a - b);
+
+      // 바닥 하위 18% 분위수 기준으로 목표 수심만큼 물을 채움 (계곡/호수 저지대에 자연스럽게 고임)
+      const bedY = getQuantile(samples, 0.18);
+      const surfaceY = Math.max(ASSET_MANIFEST.oceanSeaLevel + 0.15, bedY + preset.targetDepth);
+
+      const zone = {
+        ...preset,
+        cosR,
+        sinR,
+        bedY,
+        surfaceY
+      };
+      activeWaterZones.push(zone);
+      createInlandWaterSurfaceMesh(zone);
+      return zone;
+    }
+
+    // 폭포 하단 용소(깊은 웅덩이) 및 상류 여울 자동 등록
+    function registerWaterfallWaterPool(topX, topZ, outX, outZ, width, topY, botY) {
+      waterfallVolumes.push({ x: topX, z: topZ, outX, outZ, width, topY, botY });
+
+      // 상류 절벽 끝 얕은 여울 (걷기 가능)
+      registerInlandWaterZone({
+        id: `wf_top_${Math.round(topX)}_${Math.round(topZ)}`,
+        name: "폭포 상류 여울",
+        kind: "stream",
+        x: topX,
+        z: topZ,
+        rx: width * 0.95,
+        rz: width * 0.75,
+        rotY: 0,
+        targetDepth: 0.48,
+        flowX: (outX - topX) * 0.08,
+        flowZ: (outZ - topZ) * 0.08
+      });
+
+      // 하단 깊은 폭포 용소 (수심 2.95m -> 폭포 낙하 시 드랍 데미지 완전 미적용)
+      registerInlandWaterZone({
+        id: `wf_pool_${Math.round(outX)}_${Math.round(outZ)}`,
+        name: "폭포 용소",
+        kind: "plunge",
+        x: outX,
+        z: outZ,
+        rx: Math.max(width * 1.45, 11.5),
+        rz: Math.max(width * 1.35, 10.5),
+        rotY: 0,
+        targetDepth: 2.95,
+        flowX: (outX - topX) * 0.05,
+        flowZ: (outZ - topZ) * 0.05
+      });
+    }
+
+    function populateTerrainWaterVertexAttribute(rootObj) {
+      if (!rootObj) return;
+      const vWorld = new THREE.Vector3();
+      rootObj.updateMatrixWorld(true);
+      rootObj.traverse((child) => {
+        if (!child.isMesh || !child.geometry || !child.geometry.attributes.position) return;
+        const pos = child.geometry.attributes.position;
+        const arr = new Float32Array(pos.count);
+        for (let i = 0; i < pos.count; i++) {
+          vWorld.fromBufferAttribute(pos, i).applyMatrix4(child.matrixWorld);
+          const info = getWaterInfoAt(vWorld.x, vWorld.z, vWorld.y);
+          arr[i] = info.hasWater ? info.surfaceY : ASSET_MANIFEST.oceanSeaLevel;
+        }
+        child.geometry.setAttribute("aLocalWaterY", new THREE.BufferAttribute(arr, 1));
+        child.geometry.attributes.aLocalWaterY.needsUpdate = true;
+      });
+    }
+
+    function buildInlandWaterBodies() {
+      // 기존 내륙 수면 정리
+      while (inlandWaterGroup.children.length > 0) {
+        const c = inlandWaterGroup.children.pop();
+        disposeObject3D(c, true);
+      }
+      activeWaterZones.length = 0;
+      waterfallVolumes.length = 0;
+      inlandWaterShaders.length = 0;
+
+      INLAND_WATER_PRESETS.forEach((p) => registerInlandWaterZone(p));
+      console.info(`💧 지대별 기본 내륙 수계 ${activeWaterZones.length}곳 구축 완료`);
+    }
+
+    // 현재 (x, z) 좌표의 실제 수면 높이 · 수심 · 폭포 수류 여부를 한 번에 계산
+    function getWaterInfoAt(x, z, groundY) {
+      let bestSurfaceY = ASSET_MANIFEST.oceanSeaLevel;
+      let flowX = 0;
+      let flowZ = 0;
+      let zoneName = "바다";
+      let zoneKind = "ocean";
+
+      for (let i = 0; i < activeWaterZones.length; i++) {
+        const zObj = activeWaterZones[i];
+        const dx = x - zObj.x;
+        const dz = z - zObj.z;
+        const lx =  dx * zObj.cosR - dz * zObj.sinR;
+        const lz =  dx * zObj.sinR + dz * zObj.cosR;
+        const ell = Math.hypot(lx / Math.max(1, zObj.rx), lz / Math.max(1, zObj.rz));
+        if (ell <= 1.0 && zObj.surfaceY > bestSurfaceY) {
+          bestSurfaceY = zObj.surfaceY;
+          flowX = zObj.flowX || 0;
+          flowZ = zObj.flowZ || 0;
+          zoneName = zObj.name;
+          zoneKind = zObj.kind;
+        }
+      }
+
+      // 폭포 낙하 수류 볼륨 내부 여부 판정
+      let isWaterfall = false;
+      for (let i = 0; i < waterfallVolumes.length; i++) {
+        const wf = waterfallVolumes[i];
+        const segX = wf.outX - wf.x;
+        const segZ = wf.outZ - wf.z;
+        const segLenSq = Math.max(1, segX * segX + segZ * segZ);
+        const t = clamp(((x - wf.x) * segX + (z - wf.z) * segZ) / segLenSq, 0, 1);
+        const cx = wf.x + segX * t;
+        const cz = wf.z + segZ * t;
+        if (Math.hypot(x - cx, z - cz) <= wf.width * 0.65) {
+          isWaterfall = true;
+          break;
+        }
+      }
+
+      const depth = Math.max(0, bestSurfaceY - groundY);
+      return {
+        hasWater: depth > 0.01,
+        surfaceY: bestSurfaceY,
+        depth,
+        isWaterfall,
+        flowX,
+        flowZ,
+        zoneName,
+        zoneKind
+      };
+    }
+
+    function spawnWaterSplashEffect(x, surfaceY, z, power = 1.0) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.35, 1.35 * power, 32),
+        new THREE.MeshBasicMaterial({
+          color: 0xe0f7fa,
+          transparent: true,
+          opacity: 0.88,
+          side: THREE.DoubleSide
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, surfaceY + 0.08, z);
+      scene.add(ring);
+      activeSplashEffects.push({ mesh: ring, bornAt: performance.now(), duration: 520, maxScale: 1.8 + power * 1.1 });
+    }
+
+    function triggerDamageFlash() {
+      const el = document.getElementById("damageFlashOverlay");
+      if (!el) return;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 260);
+    }
+
     function spawnConceptLandmarks() {
       if (conceptLandmarksSpawned) return;
       conceptLandmarksSpawned = true;
@@ -3546,6 +3962,8 @@
         ring.position.set(outX, botY + 0.22, outZ);
         conceptDecorGroup.add(ring);
         conceptSplashRings.push({ mesh: ring, phase: x * 0.17 });
+        // 폭포 상류 여울 + 하단 깊은 용소(수심 ~2.95m, 낙하 데미지 미적용) 등록
+        registerWaterfallWaterPool(x, z, outX, outZ, width, topY, botY);
       }
 
       // 북동(NNE) 비취 산맥 절벽을 따라 3갈래 폭포 배치
@@ -3738,7 +4156,11 @@
           rebuildOceanHeightMap(alignedSeaY);
           invalidateContinentMapCache();
           spawnConceptCloudLayer();
+          buildInlandWaterBodies();
           spawnConceptLandmarks();
+          // 기본 내륙 수계 + 폭포 상류 여울/하단 용소까지 모두 정점 수면 속성에 동기화
+          populateTerrainWaterVertexAttribute(mapObj);
+          console.info(`💧 통합 수계(호수·계곡·강·폭포 용소) 총 ${activeWaterZones.length}곳 활성화 완료`);
 
           if (loadedBuildings.length > 0) {
             let needRebuild = false;
@@ -4079,7 +4501,7 @@
       }
     }
 
-    function applyCharacterSwimPose(charRoot, isSwimming, isMoving, now, isSprinting = false) {
+    function applyCharacterSwimPose(charRoot, isSwimming, isMoving, now, isSprinting = false, localWaterY = ASSET_MANIFEST.oceanSeaLevel, isWading = false) {
       if (!charRoot) return;
       const body = charRoot.userData.bodyModel;
       const ripple = charRoot.userData.swimRipple;
@@ -4087,9 +4509,9 @@
 
       if (body) {
         if (isSwimming) {
-          const targetPitch = isMoving ? (isSprinting ? 1.12 : 0.95) : 0.16;
+          const targetPitch = isMoving ? (isSprinting ? 1.12 : 0.92) : 0.16;
           body.rotation.x += (targetPitch - body.rotation.x) * 0.18;
-          body.position.y = isMoving ? ch * 0.24 : -ch * 0.10;
+          body.position.y = isMoving ? ch * 0.20 : -ch * 0.08;
         } else {
           const targetPitch = (isMoving && isSprinting) ? 0.14 : 0;
           body.rotation.x += (targetPitch - body.rotation.x) * 0.22;
@@ -4098,12 +4520,14 @@
       }
 
       if (ripple) {
-        ripple.visible = isSwimming;
-        if (isSwimming) {
-          const freq = isSprinting ? 0.011 : 0.007;
-          const pulse = 1.0 + Math.sin(now * freq) * (isSprinting ? 0.24 : 0.18);
+        ripple.visible = isSwimming || isWading;
+        if (isSwimming || isWading) {
+          const freq = isSwimming ? (isSprinting ? 0.011 : 0.007) : 0.0055;
+          const baseScale = isSwimming ? 1.05 : (isMoving ? 0.78 : 0.55);
+          const pulse = baseScale + Math.sin(now * freq) * (isSprinting ? 0.22 : 0.14);
           ripple.scale.set(pulse, pulse, 1);
-          ripple.position.y = Math.max(0.03, ASSET_MANIFEST.oceanSeaLevel - charRoot.position.y + 0.03);
+          ripple.material.opacity = isSwimming ? 0.78 : 0.45;
+          ripple.position.y = Math.max(0.03, localWaterY - charRoot.position.y + 0.04);
         }
       }
     }
@@ -5474,6 +5898,25 @@
         wmCtx.restore();
       }
 
+      // 지대별 내륙 강·계곡·호수·폭포 용소 오버레이
+      activeWaterZones.forEach((zObj) => {
+        wmCtx.save();
+        wmCtx.translate(toMapX(zObj.x), toMapZ(zObj.z));
+        wmCtx.rotate(zObj.rotY || 0);
+        wmCtx.fillStyle = zObj.targetDepth >= WATER_PHYSICS_CONFIG.safeLandingWaterDepth
+          ? "rgba(20, 184, 212, 0.58)"
+          : "rgba(96, 212, 232, 0.45)";
+        wmCtx.beginPath();
+        wmCtx.ellipse(
+          0, 0,
+          Math.max(5, (zObj.rx / worldSpan) * W),
+          Math.max(5, (zObj.rz / worldSpan) * H),
+          0, 0, Math.PI * 2
+        );
+        wmCtx.fill();
+        wmCtx.restore();
+      });
+
       // 가짜 원·타원 없이 실제 지형 위에 구역 라벨만 깔끔하게 표기
       const drawRegionLabel = (wx, wz, label, strokeColor) => {
         const cx = toMapX(wx);
@@ -5735,11 +6178,15 @@
       if (myState.isSwimming) {
         myState.velY = myState.isSprinting ? 8.2 : 7.2;
         myState.isSwimming = false;
+        myState.maxAirY = myState.y;
+        myState.wasAirborne = true;
         return;
       }
       if (myState.onGround) {
         myState.velY = myState.isSprinting ? 9.3 : 8.6;
         myState.onGround = false;
+        myState.maxAirY = myState.y;
+        myState.wasAirborne = true;
       }
     }
 
@@ -5785,6 +6232,7 @@
         oceanShaderUniforms.uSeaLevel.value = ASSET_MANIFEST.oceanSeaLevel;
         buildCoastalSeabedSkirt(ASSET_MANIFEST.oceanSeaLevel);
         rebuildOceanHeightMap(ASSET_MANIFEST.oceanSeaLevel);
+        if (terrainMeshes[0]) populateTerrainWaterVertexAttribute(terrainMeshes[0]);
         invalidateContinentMapCache();
         showToast(`🌊 수면 높이(oceanSeaLevel): ${ASSET_MANIFEST.oceanSeaLevel} (Shift+[/] 빠른 조정)`);
       } else if (e.code === "KeyV") {
@@ -5923,6 +6371,25 @@
         mmCtx.drawImage(mapImg, 0, 0, w, w);
       }
 
+      // 미니맵 내륙 강·호수·폭포 용소 표시
+      activeWaterZones.forEach((zObj) => {
+        mmCtx.save();
+        mmCtx.translate(half + zObj.x * scale, half + zObj.z * scale);
+        mmCtx.rotate(zObj.rotY || 0);
+        mmCtx.fillStyle = zObj.targetDepth >= WATER_PHYSICS_CONFIG.safeLandingWaterDepth
+          ? "rgba(20, 184, 212, 0.62)"
+          : "rgba(96, 212, 232, 0.45)";
+        mmCtx.beginPath();
+        mmCtx.ellipse(
+          0, 0,
+          Math.max(2.5, zObj.rx * scale),
+          Math.max(2.5, zObj.rz * scale),
+          0, 0, Math.PI * 2
+        );
+        mmCtx.fill();
+        mmCtx.restore();
+      });
+
       mmCtx.strokeStyle = "rgba(226, 232, 240, 0.22)";
       mmCtx.lineWidth = 1;
       mmCtx.beginPath();
@@ -5985,6 +6452,56 @@
     let lastHudCoordsText = "";
 
     const _camTarget = new THREE.Vector3();
+    function applyFallDamageCheck(fallDistance, waterInfo, landX, landY, landZ) {
+      if (fallDistance <= WATER_PHYSICS_CONFIG.safeFallHeight) return;
+
+      const depth = waterInfo.hasWater ? waterInfo.depth : 0;
+
+      // 1) 일정량(1.5m) 이상 물이 차 있는 경우 -> 드랍 데미지 완전 미적용
+      if (depth >= WATER_PHYSICS_CONFIG.safeLandingWaterDepth) {
+        spawnWaterSplashEffect(landX, waterInfo.surfaceY, landZ, Math.min(2.2, 0.9 + fallDistance * 0.08));
+        showToast(`💦 깊은 물(${waterInfo.zoneName}, 수심 ${depth.toFixed(1)}m) 착수! 낙하 데미지 미적용`, "success");
+        return;
+      }
+
+      // 2) 얕은 물(0.4m~1.5m) -> 수심 부족으로 부분 완충 후 드랍 데미지 적용
+      const excessH = fallDistance - WATER_PHYSICS_CONFIG.safeFallHeight;
+      let dmg = Math.max(4, Math.round(excessH * WATER_PHYSICS_CONFIG.fallDamagePerMeter));
+
+      if (depth >= WATER_PHYSICS_CONFIG.shallowCushionDepth) {
+        const cushionRatio = clamp(depth / WATER_PHYSICS_CONFIG.safeLandingWaterDepth, 0.2, 0.8);
+        dmg = Math.max(3, Math.round(dmg * (1.0 - cushionRatio * 0.55)));
+        spawnWaterSplashEffect(landX, waterInfo.surfaceY, landZ, 1.0);
+        showToast(
+          `⚠ 수심 부족(${depth.toFixed(1)}m / 안전 수심 ${WATER_PHYSICS_CONFIG.safeLandingWaterDepth.toFixed(1)}m)! 낙하 데미지 -${dmg}`,
+          "warn"
+        );
+      } else {
+        // 3) 마른 땅 또는 극도로 얕은 물 -> 전체 드랍 데미지 적용
+        showToast(`💥 낙하 데미지 -${dmg} (낙하 높이 ${fallDistance.toFixed(1)}m)`, "error");
+      }
+
+      triggerDamageFlash();
+      if (isTeacherGM) {
+        myState.hp = Math.max(1, myState.hp - dmg);
+      } else {
+        myState.hp = Math.max(0, myState.hp - dmg);
+        if (myState.hp <= 0) {
+          myState.hp = myState.maxHp;
+          myState.x = 0;
+          myState.z = 4;
+          myState.y = getSurfaceHeightAt(0, 4, SKY_PROBE_Y);
+          myState.velY = 0;
+          myState.onGround = true;
+          myState.isSwimming = false;
+          myState.maxAirY = myState.y;
+          myState.wasAirborne = false;
+          showToast("🏥 추락으로 체력이 소진되어 중앙 광장에서 회복했습니다.", "warn");
+        }
+      }
+      updateHudUI();
+    }
+
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -5998,6 +6515,22 @@
       terrainShaderUniforms.uTime.value = elapsedSec;
       oceanShaderUniforms.uTime.value = elapsedSec;
       conceptWaterfallUniforms.uTime.value = elapsedSec;
+      for (let i = 0; i < inlandWaterShaders.length; i++) {
+        inlandWaterShaders[i].uniforms.uTime.value = elapsedSec;
+      }
+      for (let i = activeSplashEffects.length - 1; i >= 0; i--) {
+        const sp = activeSplashEffects[i];
+        const t = (now - sp.bornAt) / sp.duration;
+        if (t >= 1) {
+          scene.remove(sp.mesh);
+          sp.mesh.geometry.dispose();
+          sp.mesh.material.dispose();
+          activeSplashEffects.splice(i, 1);
+        } else {
+          sp.mesh.scale.setScalar(0.5 + t * sp.maxScale);
+          sp.mesh.material.opacity = 0.85 * (1.0 - t);
+        }
+      }
       for (let i = 0; i < conceptClouds.length; i++) {
         const cl = conceptClouds[i];
         cl.mesh.position.x = cl.baseX + Math.sin(now * 0.00018 * cl.speed + cl.phase) * 14.0;
@@ -6046,127 +6579,217 @@
         const isShiftDown = Boolean(keys["ShiftLeft"] || keys["ShiftRight"]);
         myState.isSprinting = moving && isShiftDown;
         const groundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
+        const waterInfo = getWaterInfoAt(myState.x, myState.z, groundY);
         const seaY = ASSET_MANIFEST.oceanSeaLevel;
+        const localWaterY = waterInfo.surfaceY;
+        const waterDepth = waterInfo.depth;
         const charH = ASSET_MANIFEST.playerHeight;
-        const deepWaterY = seaY - 0.18;
 
-        if (groundY <= deepWaterY && myState.y <= seaY + 0.25 && myState.velY <= 1.5) {
-          myState.isSwimming = true;
-          myState.onGround = false;
-        } else if (groundY > deepWaterY) {
-          myState.isSwimming = false;
+        myState.waterDepth = waterDepth;
+        myState.waterSurfaceY = localWaterY;
+        myState.inWaterfall = waterInfo.isWaterfall;
+
+        // 수심 기반 걷기 / 얕은 물 도강 / 수영 자동 전환 (히스테리시스 적용)
+        const submergedDepth = waterInfo.hasWater ? (localWaterY - myState.y) : 0;
+        if (!myState.isSwimming) {
+          if (waterDepth >= WATER_PHYSICS_CONFIG.swimEnterDepth && submergedDepth >= WATER_PHYSICS_CONFIG.swimEnterDepth * 0.82 && myState.velY <= 1.8) {
+            if (myState.wasAirborne) {
+              const fallDist = myState.maxAirY - localWaterY;
+              applyFallDamageCheck(fallDist, waterInfo, myState.x, localWaterY, myState.z);
+              myState.wasAirborne = false;
+            }
+            myState.isSwimming = true;
+            myState.isWading = false;
+            myState.onGround = false;
+            myState.velY = 0;
+          }
+        } else {
+          if (waterDepth < WATER_PHYSICS_CONFIG.swimExitDepth) {
+            myState.isSwimming = false;
+          }
         }
+        myState.isWading = !myState.isSwimming && waterDepth >= WATER_PHYSICS_CONFIG.wadeStartDepth && myState.y <= localWaterY + 0.15;
 
         if (moving) {
-       const len = Math.hypot(forward, right);
-       forward /= len;
-       right /= len;
+          const len = Math.hypot(forward, right);
+          forward /= len;
+          right /= len;
 
-       const sinY = Math.sin(camYaw);
-       const cosY = Math.cos(camYaw);
-       const moveX = -sinY * forward + cosY * right;
-       const moveZ = -cosY * forward - sinY * right;
+          const sinY = Math.sin(camYaw);
+          const cosY = Math.cos(camYaw);
+          const moveX = -sinY * forward + cosY * right;
+          const moveZ = -cosY * forward - sinY * right;
 
-       const speed = myState.isSwimming
-         ? (myState.isSprinting ? MOVE_CONFIG.fastSwimSpeed : MOVE_CONFIG.swimSpeed)
-         : (myState.isSprinting ? MOVE_CONFIG.runSpeed : MOVE_CONFIG.walkSpeed);
-       const totalDist = speed * dt;
-       const subSteps = Math.max(1, Math.ceil(totalDist / 0.18));
-       const subDist = totalDist / subSteps;
+          // 얕은 물 도강 시 수심에 비례한 자연스러운 속도 감쇠, 깊은 물은 수영 속도 적용
+          let speed;
+          if (myState.isSwimming) {
+            speed = myState.isSprinting ? MOVE_CONFIG.fastSwimSpeed : MOVE_CONFIG.swimSpeed;
+          } else {
+            const baseSpd = myState.isSprinting ? MOVE_CONFIG.runSpeed : MOVE_CONFIG.walkSpeed;
+            if (myState.isWading) {
+              const wadeT = clamp((waterDepth - WATER_PHYSICS_CONFIG.wadeStartDepth) / Math.max(0.1, WATER_PHYSICS_CONFIG.swimEnterDepth - WATER_PHYSICS_CONFIG.wadeStartDepth), 0, 1);
+              speed = baseSpd * (1.0 - wadeT * (1.0 - WATER_PHYSICS_CONFIG.wadeMinSpeedFactor));
+            } else {
+              speed = baseSpd;
+            }
+          }
 
-       for (let s = 0; s < subSteps; s++) {
-         const baseWallY = myState.isSwimming ? Math.max(myState.y, seaY - 0.1) : myState.y;
-         const prevX = myState.x;
-         const prevZ = myState.z;
+          const totalDist = speed * dt;
+          const subSteps = Math.max(1, Math.ceil(totalDist / 0.18));
+          const subDist = totalDist / subSteps;
 
-         const isRayBlocked = (dx, dz, dist) =>
-           isHorizontalBlocked(prevX, baseWallY + 0.50, prevZ, dx, dz, dist) ||
-           isHorizontalBlocked(prevX, baseWallY + 0.80, prevZ, dx, dz, dist) ||
-           isHorizontalBlocked(prevX, baseWallY + 1.08, prevZ, dx, dz, dist);
+          for (let s = 0; s < subSteps; s++) {
+            const baseWallY = myState.isSwimming ? Math.max(myState.y, localWaterY - 0.1) : myState.y;
+            const prevX = myState.x;
+            const prevZ = myState.z;
 
-         let candX = prevX + moveX * subDist;
-         let candZ = prevZ + moveZ * subDist;
-         const checkDist = subDist + 0.08;
+            const isRayBlocked = (dx, dz, dist) =>
+              isHorizontalBlocked(prevX, baseWallY + 0.50, prevZ, dx, dz, dist) ||
+              isHorizontalBlocked(prevX, baseWallY + 0.80, prevZ, dx, dz, dist) ||
+              isHorizontalBlocked(prevX, baseWallY + 1.08, prevZ, dx, dz, dist);
 
-         if (isRayBlocked(moveX, moveZ, checkDist)) {
-           const slideX = Math.abs(moveX) > 0.01 && !isRayBlocked(Math.sign(moveX), 0, Math.abs(moveX * subDist) + 0.08);
-           const slideZ = Math.abs(moveZ) > 0.01 && !isRayBlocked(0, Math.sign(moveZ), Math.abs(moveZ * subDist) + 0.08);
-           candX = slideX ? prevX + moveX * subDist : prevX;
-           candZ = slideZ ? prevZ + moveZ * subDist : prevZ;
-         }
+            let candX = prevX + moveX * subDist;
+            let candZ = prevZ + moveZ * subDist;
+            const checkDist = subDist + 0.08;
 
-         const pushed = resolveWallCollisions(candX, baseWallY, candZ, PLAYER_RADIUS, charH, moveX, moveZ);
-         const entPushed = resolveEntityObstacles(pushed.x, pushed.z, myState.y, PLAYER_RADIUS);
+            if (isRayBlocked(moveX, moveZ, checkDist)) {
+              const slideX = Math.abs(moveX) > 0.01 && !isRayBlocked(Math.sign(moveX), 0, Math.abs(moveX * subDist) + 0.08);
+              const slideZ = Math.abs(moveZ) > 0.01 && !isRayBlocked(0, Math.sign(moveZ), Math.abs(moveZ * subDist) + 0.08);
+              candX = slideX ? prevX + moveX * subDist : prevX;
+              candZ = slideZ ? prevZ + moveZ * subDist : prevZ;
+            }
 
-         const stepCheck = sampleSurfaceAt(entPushed.x, entPushed.z, myState.y);
-         const insideShell = SOLID_COLLISION_CONFIG.ejectInsideTerrain &&
-           !myState.isSwimming &&
-           isPointUnderTerrainShell(entPushed.x, myState.y + 0.5, entPushed.z);
+            const pushed = resolveWallCollisions(candX, baseWallY, candZ, PLAYER_RADIUS, charH, moveX, moveZ);
+            const entPushed = resolveEntityObstacles(pushed.x, pushed.z, myState.y, PLAYER_RADIUS);
 
-         if (!insideShell && !stepCheck.blocked && stepCheck.y <= myState.y + MAX_STEP_HEIGHT) {
-           const segDX = entPushed.x - prevX;
-           const segDZ = entPushed.z - prevZ;
-           const segLen = Math.hypot(segDX, segDZ);
-           if (segLen < 1e-5 || !isRayBlocked(segDX / segLen, segDZ / segLen, segLen + 0.02)) {
-             myState.x = entPushed.x;
-             myState.z = entPushed.z;
-           }
-         }
-       }
+            const stepCheck = sampleSurfaceAt(entPushed.x, entPushed.z, myState.y);
+            const insideShell = SOLID_COLLISION_CONFIG.ejectInsideTerrain &&
+              !myState.isSwimming &&
+              isPointUnderTerrainShell(entPushed.x, myState.y + 0.5, entPushed.z);
 
-       const distFromCenter = Math.hypot(myState.x, myState.z);
-       if (distFromCenter > WORLD_BOUND_RADIUS) {
-         myState.x = (myState.x / distFromCenter) * WORLD_BOUND_RADIUS;
-         myState.z = (myState.z / distFromCenter) * WORLD_BOUND_RADIUS;
-       }
+            if (!insideShell && !stepCheck.blocked && stepCheck.y <= myState.y + MAX_STEP_HEIGHT) {
+              const segDX = entPushed.x - prevX;
+              const segDZ = entPushed.z - prevZ;
+              const segLen = Math.hypot(segDX, segDZ);
+              if (segLen < 1e-5 || !isRayBlocked(segDX / segLen, segDZ / segLen, segLen + 0.02)) {
+                myState.x = entPushed.x;
+                myState.z = entPushed.z;
+              }
+            }
+          }
 
-       myState.rotY = Math.atan2(moveX, moveZ);
-       myAvatar.rotation.y = myState.rotY;
-     }
+          const distFromCenter = Math.hypot(myState.x, myState.z);
+          if (distFromCenter > WORLD_BOUND_RADIUS) {
+            myState.x = (myState.x / distFromCenter) * WORLD_BOUND_RADIUS;
+            myState.z = (myState.z / distFromCenter) * WORLD_BOUND_RADIUS;
+          }
 
-     // 속 빈 지형 모델 내부 끼임 감지 시 즉시 겉면 상단으로 탈출
-     if (SOLID_COLLISION_CONFIG.ejectInsideTerrain && !myState.isSwimming && isPointUnderTerrainShell(myState.x, myState.y + 0.5, myState.z)) {
-       myState.y = getSurfaceHeightAt(myState.x, myState.z, SKY_PROBE_Y) + 0.05;
-       myState.velY = 0;
-       myState.onGround = true;
-     }
+          myState.rotY = Math.atan2(moveX, moveZ);
+          myAvatar.rotation.y = myState.rotY;
+        }
 
-     const currGroundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
-     if (myState.isSwimming) {
-       const swimFloatY = Math.max(currGroundY + 0.05, seaY - charH * 0.28);
-       myState.y = swimFloatY + Math.sin(now * 0.0045) * 0.04;
-       myState.velY = 0;
-     } else {
-       myState.velY -= 21.0 * dt;
-       myState.y += myState.velY * dt;
+        // 강·계곡 수류 흐름 (수영 시 부드럽게 하류로 떠내려감)
+        if (myState.isSwimming && (Math.abs(waterInfo.flowX) > 0.01 || Math.abs(waterInfo.flowZ) > 0.01)) {
+          const driftX = myState.x + waterInfo.flowX * dt * 1.15;
+          const driftZ = myState.z + waterInfo.flowZ * dt * 1.15;
+          const driftGround = sampleSurfaceAt(driftX, driftZ, myState.y);
+          if (!driftGround.blocked && driftGround.y < localWaterY - 0.15) {
+            myState.x = driftX;
+            myState.z = driftZ;
+          }
+        }
 
-       if (myState.y <= currGroundY) {
-         myState.y = currGroundY;
-         myState.velY = 0;
-         myState.onGround = true;
-       } else {
-         myState.onGround = false;
-       }
+        // 속 빈 지형 모델 내부 끼임 감지 시 즉시 겉면 상단으로 탈출
+        if (SOLID_COLLISION_CONFIG.ejectInsideTerrain && !myState.isSwimming && isPointUnderTerrainShell(myState.x, myState.y + 0.5, myState.z)) {
+          myState.y = getSurfaceHeightAt(myState.x, myState.z, SKY_PROBE_Y) + 0.05;
+          myState.velY = 0;
+          myState.onGround = true;
+          myState.wasAirborne = false;
+        }
 
-       if (myState.y < seaY - 22) {
-         myState.x = 0;
-         myState.z = 4;
-         myState.y = getSurfaceHeightAt(0, 4, SKY_PROBE_Y);
-         myState.velY = 0;
-         myState.onGround = true;
-         showToast("지형 밖으로 이탈해 중앙 광장으로 복귀했습니다.", "warn");
-       }
-     }
+        const currGroundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
+        const currWater = getWaterInfoAt(myState.x, myState.z, currGroundY);
+
+        if (myState.isSwimming) {
+          const swimFloatY = Math.max(currGroundY + 0.05, currWater.surfaceY - charH * 0.52);
+          myState.y = swimFloatY + Math.sin(now * 0.0045) * 0.04;
+          myState.velY = 0;
+          myState.maxAirY = myState.y;
+          myState.wasAirborne = false;
+        } else {
+          myState.velY -= 21.0 * dt;
+          // 폭포 물줄기 안에서 추락 시 유체 저항으로 낙하 속도 완화
+          if (currWater.isWaterfall && myState.velY < WATER_PHYSICS_CONFIG.waterfallDragVelY) {
+            myState.velY = WATER_PHYSICS_CONFIG.waterfallDragVelY;
+          }
+          myState.y += myState.velY * dt;
+
+          // 깊은 수면에 먼저 닿았을 때 즉시 착수 및 드랍 데미지 판정
+          if (currWater.hasWater && currWater.depth >= WATER_PHYSICS_CONFIG.swimEnterDepth && myState.y <= currWater.surfaceY - charH * 0.45 && myState.velY < -1.0) {
+            const fallDist = myState.wasAirborne ? (myState.maxAirY - currWater.surfaceY) : 0;
+            myState.isSwimming = true;
+            myState.onGround = false;
+            myState.y = Math.max(currGroundY + 0.05, currWater.surfaceY - charH * 0.52);
+            myState.velY = 0;
+            if (myState.wasAirborne) {
+              applyFallDamageCheck(fallDist, currWater, myState.x, currWater.surfaceY, myState.z);
+              myState.wasAirborne = false;
+            }
+          } else if (myState.y <= currGroundY) {
+            if (myState.wasAirborne) {
+              const fallDist = myState.maxAirY - currGroundY;
+              applyFallDamageCheck(fallDist, currWater, myState.x, currGroundY, myState.z);
+              myState.wasAirborne = false;
+            }
+            myState.y = currGroundY;
+            myState.velY = 0;
+            myState.onGround = true;
+            myState.maxAirY = myState.y;
+          } else {
+            if (myState.onGround) {
+              myState.maxAirY = myState.y;
+            } else {
+              myState.maxAirY = Math.max(myState.maxAirY, myState.y);
+            }
+            myState.onGround = false;
+            myState.wasAirborne = true;
+          }
+
+          if (myState.y < seaY - 22) {
+            myState.x = 0;
+            myState.z = 4;
+            myState.y = getSurfaceHeightAt(0, 4, SKY_PROBE_Y);
+            myState.velY = 0;
+            myState.onGround = true;
+            myState.maxAirY = myState.y;
+            myState.wasAirborne = false;
+            showToast("지형 밖으로 이탈해 중앙 광장으로 복귀했습니다.", "warn");
+          }
+        }
 
         sunLight.position.set(myState.x + 78, myState.y + 56, myState.z - 64);
-     sunLight.target.position.set(myState.x, myState.y, myState.z);
-     sunLight.target.updateMatrixWorld();
+        sunLight.target.position.set(myState.x, myState.y, myState.z);
+        sunLight.target.updateMatrixWorld();
 
-     myAvatar.position.set(myState.x, myState.y, myState.z);
-     const hasRunClip = Boolean(myAvatar.userData.actions && myAvatar.userData.actions.run);
-     const animName = moving ? (myState.isSprinting && hasRunClip ? "run" : "walk") : "idle";
-     setCharacterAnimState(myAvatar, animName);
-     applyCharacterSwimPose(myAvatar, myState.isSwimming, moving, now, myState.isSprinting);
+        myAvatar.position.set(myState.x, myState.y, myState.z);
+        const hasRunClip = Boolean(myAvatar.userData.actions && myAvatar.userData.actions.run);
+        const animName = moving ? (myState.isSprinting && hasRunClip ? "run" : "walk") : "idle";
+        setCharacterAnimState(myAvatar, animName);
+        applyCharacterSwimPose(myAvatar, myState.isSwimming, moving, now, myState.isSprinting, currWater.surfaceY, myState.isWading);
+
+        const waterHudEl = document.getElementById("hudWaterState");
+        if (waterHudEl) {
+          let stateText = "🚶 지상 이동";
+          if (myState.isSwimming) {
+            const safeTag = currWater.depth >= WATER_PHYSICS_CONFIG.safeLandingWaterDepth ? " · 낙하안전" : "";
+            stateText = `🏊 수영 중 (${currWater.zoneName} · 수심 ${currWater.depth.toFixed(1)}m${safeTag})`;
+          } else if (myState.isWading) {
+            stateText = `💧 도강 중 (${currWater.zoneName} · 수심 ${currWater.depth.toFixed(1)}m · 걸어서 이동)`;
+          } else if (currWater.isWaterfall) {
+            stateText = "🌊 폭포 수류 구간";
+          }
+          if (waterHudEl.textContent !== stateText) waterHudEl.textContent = stateText;
+        }
 
      const coordsText = `좌표: ${Math.round(myState.x)}, ${Math.round(myState.y)}, ${Math.round(myState.z)}`;
      if (coordsText !== lastHudCoordsText) {
@@ -6240,7 +6863,8 @@
         rp.mesh.position.z += dz * 0.18;
         rp.mesh.rotation.y = lerpAngle(rp.mesh.rotation.y, rp.targetRotY, 0.22);
         setCharacterAnimState(rp.mesh, speedSq > 0.0009 ? "walk" : "idle");
-        applyCharacterSwimPose(rp.mesh, rp.isSwimming, speedSq > 0.0009, now);
+        const rpWater = getWaterInfoAt(rp.mesh.position.x, rp.mesh.position.z, rp.mesh.position.y);
+        applyCharacterSwimPose(rp.mesh, rp.isSwimming, speedSq > 0.0009, now, false, rpWater.surfaceY, !rp.isSwimming && rpWater.depth >= WATER_PHYSICS_CONFIG.wadeStartDepth);
       });
 
       updateMonsters(dt, now);
@@ -6398,6 +7022,8 @@
         isTeacherGM
       );
       myState.y = getSurfaceHeightAt(myState.x, myState.z, SKY_PROBE_Y);
+      myState.maxAirY = myState.y;
+      myState.wasAirborne = false;
       myAvatar.position.set(myState.x, myState.y, myState.z);
       myAvatar.visible = true;
       scene.add(myAvatar);
@@ -6408,7 +7034,7 @@
 
       document.getElementById("loadingOverlay").style.display = "none";
       syncTopBannerLayout();
-      appendChat("시스템", "✨ v6.5 통합 패치 적용: 대륙 해수면·해변 정렬, Shift 달리기/빠른수영, 실제 대륙 전체 지도(M)·미니맵, 역량 HUD 정리", "sys");
+      appendChat("시스템", "✨ v7.0 통합 패치 적용: 중앙 황토 흙·11종 지형 텍스처 강화, 지대별 강·계곡·호수·폭포 용소, 수심별 걷기/수영 전환 및 1.5m+ 낙하 안전 판정", "sys");
       requestAnimationFrame(animate);
     });
   </script>
