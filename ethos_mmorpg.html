@@ -798,19 +798,19 @@
       worldMapRotX: 0,
       worldMapRotY: 0,
       textures: {
-        grass:        "./textures/grass_tile.jpg",
-        ground:       "./textures/Ground_tile_2.jpg",
-        dirtPath:     "./textures/Dirt_Path_tile.jpg",
-        rock:         "./textures/rock_tile_2.jpg",
+        grass:        "./textures/grass_tile.png",
+        ground:       "./textures/Ground_tile.png",
+        dirtPath:     "./textures/Dirt_Path_tile.png",
+        rock:         "./textures/rock_tile.png",
         mossyStone:   "./textures/Mossy_Stone_tile.png",
-        desolateRock: "./textures/Desolate_Rock_tile.jpg",
-        sand:         "./textures/sand_tile_2.jpg",
-        magmaCrag:    "./textures/Magma_Crag_tile.jpg",
-        lava:         "./textures/lava_tile_2.jpg",
-        marble:       "./textures/marble_tile_2.jpg",
-        water:        "./textures/water_tile_2.jpg",
-        waterfall:    "./textures/Waterfall_tile_2.jpg",
-        fogClouds:    "./textures/Fog_Clouds_tile.jpg"
+        desolateRock: "./textures/Desolate_Rock_tile.png",
+        sand:         "./textures/sand_tile.png",
+        magmaCrag:    "./textures/Magma_Crag_tile.png",
+        lava:         "./textures/lava_tile.png",
+        marble:       "./textures/marble_tile.png",
+        water:        "./textures/water_tile.png",
+        waterfall:    "./textures/Waterfall_tile.png",
+        fogClouds:    "./textures/Fog_Clouds_tile.png"
       },
       buildings: [
         // 추후 다리·신전 GLB 추가 시 여기에 입력
@@ -846,7 +846,7 @@
         rock:         0.055,
         mossyStone:   0.075,
         desolateRock: 0.068,
-        sand:         0.065,   // sand_tile_2.jpg 내부 2×2 반복 보정
+        sand:         0.065,   // sand_tile.png 내부 2×2 반복 보정
         magmaCrag:    0.068,
         lava:         0.075,
         marble:       0.090,
@@ -1561,7 +1561,7 @@
             vec3 waterCol = mix(uDeepColor, uMidColor, midMix);
             waterCol = mix(waterCol, uShallowColor, shallowMix);
 
-            // water_tile_2.jpg의 흰 별빛 스파크 상한을 0.76으로 클램프하고 수심별로 수채화풍 혼합
+            // water_tile.png의 흰 별빛 스파크 상한을 0.76으로 클램프하고 수심별로 수채화풍 혼합
             if (uReadyWater > 0.5) {
               vec3 wtA = texture2D(uWaterTex, uv1 * 0.85).rgb;
               vec3 wtB = texture2D(uWaterTex, uv2 * 1.15).rgb;
@@ -1938,7 +1938,7 @@
 
              // 핵심 수정: 평지는 컨셉아트처럼 싱그러운 초원·숲이 메인, 흙길은 자연스러운 좁은 길/오솔길만!
              float tb_flatRem = max(0.0, 1.0 - tb_wWater - tb_wMarble - tb_wRock - tb_wSand);
-             // 오솔길 중심부가 Dirt_Path_tile.jpg까지 도달하도록 상한 확장(0.58 → 0.85)
+             // 오솔길 중심부가 Dirt_Path_tile.png까지 도달하도록 상한 확장(0.58 → 0.85)
              float tb_dirtTrail = (1.0 - smoothstep(0.0, 0.068, abs(tb_fbm(vTriPos.xz * 0.019) - 0.50))) * 0.88;
              float tb_origWarmDirt = smoothstep(0.04, 0.14, tb_orig.r - tb_orig.g)
                                    * smoothstep(0.05, 0.18, tb_orig.g - tb_orig.b)
@@ -1960,7 +1960,7 @@
              vec3 tb_rawMarble   = tb_sampleTri(uMarbleTex,   vTriPos, tb_tw, uScaleMarble,   tb_distFade);
              vec3 tb_rawWater    = tb_sampleTri(uWaterTex,    vTriPos + vec3(uTime * 1.4, 0.0, uTime * 0.9), tb_tw, uScaleWater, tb_distFade);
 
-             // (1) 초원(grass_tile.jpg) → 숲 그늘 → 가장자리 꽃·흙(Ground_tile_2.jpg)
+             // (1) 초원(grass_tile.png) → 숲 그늘 → 가장자리 꽃·흙(Ground_tile.png)
              float tb_forestShade = smoothstep(0.30, 0.72, tb_macro) * (1.0 - smoothstep(0.45, 0.72, tb_lum));
              vec3 tb_meadowCol = tb_paintTile(tb_rawGrass * 0.68, uReadyGrass, tb_detailN, vec3(0.08, 0.14, 0.03), vec3(0.24, 0.34, 0.07), 0.92);
              vec3 tb_pineCol   = tb_paintTile(tb_rawGrass * 0.48, uReadyGrass, tb_microN,  vec3(0.04, 0.09, 0.03), vec3(0.14, 0.22, 0.06), 0.82);
@@ -1968,23 +1968,23 @@
              vec3 tb_cGround   = tb_paintTile(tb_rawGround * 0.72, uReadyGround, tb_detailN, vec3(0.22, 0.18, 0.08), vec3(0.44, 0.36, 0.16), 0.94);
              vec3 tb_cGrass    = mix(tb_grassBase, tb_cGround, smoothstep(0.05, 0.42, tb_dirtRatio));
 
-             // (2) 오솔길(Ground_tile_2.jpg → Dirt_Path_tile.jpg 중심부)
+             // (2) 오솔길(Ground_tile.png → Dirt_Path_tile.png 중심부)
              vec3 tb_dirtCore = tb_paintTile(tb_rawDirt * 0.74, uReadyDirt, tb_detailN, vec3(0.24, 0.15, 0.06), vec3(0.50, 0.32, 0.13), 0.94);
              vec3 tb_cDirt    = mix(tb_cGround, tb_dirtCore, smoothstep(0.38, 0.72, tb_dirtRatio));
 
-             // (3) 해변 모래 (sand_tile_2.jpg 백화 방지)
+             // (3) 해변 모래 (sand_tile.png 백화 방지)
              vec3 tb_cSand = tb_paintTile(min(tb_rawSand * 0.60, vec3(0.56)), uReadySand, tb_detailN, vec3(0.28, 0.21, 0.10), vec3(0.54, 0.42, 0.22), 0.92);
 
-             // (4) 수직 절벽 암석 (rock_tile_2.jpg 펜 선 지층·이끼 보존을 위해 절차적 음영 완화)
+             // (4) 수직 절벽 암석 (rock_tile.png 펜 선 지층·이끼 보존을 위해 절차적 음영 완화)
              float tb_strata = 0.90 + 0.10 * sin(vTriPos.y * 0.78 + tb_noise(vTriPos.xz * 0.055) * 4.8);
              float tb_cragAO = mix(0.82, 1.04, smoothstep(0.12, 0.88, tb_detailN * 0.7 + tb_microN * 0.3));
              vec3 tb_cRock = tb_paintTile(tb_rawRock * 0.86, uReadyRock, tb_detailN, vec3(0.14, 0.12, 0.08), vec3(0.38, 0.30, 0.18), 0.94)
                            * tb_strata * tb_cragAO;
 
-             // (5) 중앙 광장·신전 대리석 (marble_tile_2.jpg 백화 방지)
+             // (5) 중앙 광장·신전 대리석 (marble_tile.png 백화 방지)
              vec3 tb_cMarble = tb_paintTile(min(tb_rawMarble * 0.62, vec3(0.60)), uReadyMarble, tb_detailN, vec3(0.40, 0.35, 0.27), vec3(0.66, 0.59, 0.47), 0.92);
 
-             // (6) 강물(water_tile_2.jpg) + 폭포 세로(-Y) 스크롤(Waterfall_tile_2.jpg)
+             // (6) 강물(water_tile.png) + 폭포 세로(-Y) 스크롤(Waterfall_tile.png)
              float tb_wfStreak = smoothstep(0.35, 0.80, tb_fbm(vec2((vTriPos.x + vTriPos.z) * 0.16, vTriPos.y * 0.07 + uTime * 0.95)));
              vec3 tb_riverCol = tb_paintTile(min(tb_rawWater * 0.74, vec3(0.68)), uReadyWater, tb_detailN, vec3(0.05, 0.30, 0.46), vec3(0.22, 0.60, 0.76), 0.90);
              vec2 tb_wfUv = vec2((vTriPos.x + vTriPos.z) * uScaleWaterfall, vTriPos.y * uScaleWaterfall + uTime * 0.55);
@@ -2013,7 +2013,7 @@
              // ── 6. 4방위 산맥 바이옴 (차분하고 깊이 있는 컨셉아트 테마) ───────
              float tb_mtnMask = clamp(max(tb_wRock * 1.15, smoothstep(uShoreEnd + 2.0, uShoreEnd + 14.0, tb_h)), 0.0, 1.0);
 
-             // (a) 북서: 자수정 수정 산맥 (Desolate_Rock_tile.jpg)
+             // (a) 북서: 자수정 수정 산맥 (Desolate_Rock_tile.png)
              float tb_purMask = clamp(max(tb_wPurpleZone * tb_mtnMask, tb_origPurple * 0.85), 0.0, 1.0) * (1.0 - tb_wWater);
              vec3 tb_purRock = (uReadyDesolate > 0.5)
                ? tb_rawDesolate * 1.48 * vec3(1.06, 0.94, 1.18)
@@ -2022,7 +2022,7 @@
              float tb_purpleGlow = tb_purMask * max(tb_purCrack, tb_origPurple * 0.65);
              tb_baseCol = mix(tb_baseCol, tb_purRock, tb_purMask * 0.92);
 
-             // (b) 북-북서: 화산 암반 (Magma_Crag_tile.jpg) + 흐르는 용암 강 (lava_tile_2.jpg)
+             // (b) 북-북서: 화산 암반 (Magma_Crag_tile.png) + 흐르는 용암 강 (lava_tile.png)
              float tb_volMask = clamp(max(tb_wVolcanoZone * tb_mtnMask, tb_origLavaHot * 0.9), 0.0, 1.0) * (1.0 - tb_wWater);
              // 밝기 보정 전 원본 값으로 판별해야 바위 모서리 오검출이 0%로 유지됨
              float tb_magmaHot = (uReadyMagma > 0.5) ? smoothstep(0.18, 0.56, tb_rawMagma.r - tb_rawMagma.b) : 0.0;
@@ -2048,7 +2048,7 @@
                : tb_paintTile(tb_rawRock * 0.86, uReadyRock, tb_detailN, vec3(0.06, 0.18, 0.16), vec3(0.20, 0.38, 0.36), 0.25) * tb_strata;
              tb_baseCol = mix(tb_baseCol, tb_tealRock, tb_wTeal * 0.88);
 
-             // (d) 동/북동: 햇빛 받은 황금 사암 봉우리 (rock_tile_2.jpg 기반 황금 톤)
+             // (d) 동/북동: 햇빛 받은 황금 사암 봉우리 (rock_tile.png 기반 황금 톤)
              float tb_wGold = tb_wGoldZone * tb_mtnMask * (1.0 - tb_wWater) * (1.0 - tb_volMask);
              vec3 tb_goldRock = tb_paintTile(tb_rawRock * 0.95, uReadyRock, tb_detailN, vec3(0.22, 0.14, 0.04), vec3(0.56, 0.38, 0.12), 0.55) * tb_strata;
              tb_baseCol = mix(tb_baseCol, tb_goldRock, tb_wGold * 0.90);
