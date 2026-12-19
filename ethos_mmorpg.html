@@ -965,46 +965,46 @@
     const SKY_PROBE_Y = 600;                                         // 확대된 산봉우리 상공 탐색 높이
 
     // =========================================================================
-    // 🎨 [컨셉아트 정밀 매핑 v7.0] 중앙 황토 흙 대지 + 11종 지형 타일 적극 활용
+    // 🎨 [컨셉아트 정밀 매핑 v7.1] 수채화 톤·타일 스케일·4방위 바이옴 정밀 동기화
     // =========================================================================
     const TERRAIN_BLEND_CONFIG = {
       tileScale: {
-        grass:        0.235, // grass_tile.png (서부·남부·계곡 주변 초원)
-        ground:       0.205, // Ground_tile.png (중앙 대륙 황토빛 대지 주력 텍스처)
-        dirtPath:     0.255, // Dirt_Path_tile.png (중앙 황토길·건조 토양·자갈 흙길)
-        rock:         0.145, // rock_tile.png (중앙 절벽·동부 황금 사암 암반)
-        mossyStone:   0.175, // Mossy_Stone_tile.png (북동 비취 절벽·계곡·강변 이끼 바위)
-        desolateRock: 0.165, // Desolate_Rock_tile.png (북서 자수정 산맥·고산 황무지 암반)
-        sand:         0.215, // sand_tile.png (해안 백사장·강 모래톱·호숫가)
-        magmaCrag:    0.155, // Magma_Crag_tile.png (북북서 화산 현무암·균열 암반)
-        lava:         0.165, // lava_tile.png (화산 협곡 용암류)
-        marble:       0.210, // marble_tile.png (추후 광장·신전 배치 시 활용)
-        water:        0.135, // water_tile.png (바다·강·계곡·호수 수면 및 수중 바닥)
-        waterfall:    0.160  // Waterfall_tile.png (북동 절벽 수직 폭포)
+        grass:        0.165, // grass_tile.png (반복 노이즈 완화, 수채화 초원 붓터치 보존)
+        ground:       0.145, // Ground_tile.png (중앙 차분한 황토·세이지 대지)
+        dirtPath:     0.190, // Dirt_Path_tile.png (자연스러운 흙길·건조 토양)
+        rock:         0.105, // rock_tile.png (웅장한 절벽·동부 사암 암반 스케일 확대)
+        mossyStone:   0.130, // Mossy_Stone_tile.png (북동 비취 폭포·계곡·강변 이끼 바위 강조)
+        desolateRock: 0.115, // Desolate_Rock_tile.png (북서 자수정 산맥·고산 암반)
+        sand:         0.175, // sand_tile.png (해안·강변 모래톱)
+        magmaCrag:    0.115, // Magma_Crag_tile.png (북북서 화산 현무암·균열 암반)
+        lava:         0.130, // lava_tile.png (화산 협곡 용암류)
+        marble:       0.180, // marble_tile.png (추후 광장·신전 배치 시 활용)
+        water:        0.105, // water_tile.png (깊은 청록 바다·강·계곡·호수 수면 및 수중 바닥)
+        waterfall:    0.135  // Waterfall_tile.png (북동 절벽 수직 폭포)
       },
-      // 중앙 대륙 광장 및 넓은 황토빛 흙 대지 (컨셉아트 중앙부 황토 지대 대응)
+      // 중앙 황토 영역 축소 → 컨셉아트처럼 초원·이끼 계곡과 자연스럽게 공존
       plazaCenter: [0, 0],
       plazaRadius: 0.0,
       ochreHeartCenter:  [  4 * WORLD_SCALE_MULT, -4 * WORLD_SCALE_MULT],
-      ochreHeartRadiusX:  76 * WORLD_SCALE_MULT, // 동서 폭 (~190m)
-      ochreHeartRadiusZ:  56 * WORLD_SCALE_MULT, // 남북 폭 (~140m)
+      ochreHeartRadiusX:  48 * WORLD_SCALE_MULT, // 기존 76 → 48 축소 (과도한 황변 방지)
+      ochreHeartRadiusZ:  36 * WORLD_SCALE_MULT, // 기존 56 → 36 축소
 
-      // 컨셉아트 4방위 산맥 바이옴
+      // 컨셉아트 4방위 산맥 바이옴 (캐릭터 시점 왼쪽 → 오른쪽: 자수정 · 화산 · 비취폭포 · 황금사암)
       purpleCenter:  [-110 * WORLD_SCALE_MULT, -94 * WORLD_SCALE_MULT], // 북서(NW): 자수정·인디고 산맥
-      purpleRadius:   56 * WORLD_SCALE_MULT,
+      purpleRadius:   62 * WORLD_SCALE_MULT,
       volcanoCenter: [ -36 * WORLD_SCALE_MULT, -96 * WORLD_SCALE_MULT], // 북-북서(NNW): 현무암 화산 & 용암
-      volcanoRadius:  46 * WORLD_SCALE_MULT,
+      volcanoRadius:  48 * WORLD_SCALE_MULT,
       tealCenter:    [  38 * WORLD_SCALE_MULT, -90 * WORLD_SCALE_MULT], // 북동(NNE): 비취·이끼 폭포 산맥
-      tealRadius:     68 * WORLD_SCALE_MULT,
+      tealRadius:     74 * WORLD_SCALE_MULT,
       goldCenter:    [  98 * WORLD_SCALE_MULT, -66 * WORLD_SCALE_MULT], // 동/북동(NE): 황금 사암 봉우리
-      goldRadius:     66 * WORLD_SCALE_MULT,
+      goldRadius:     64 * WORLD_SCALE_MULT,
 
-      origTintMix:    0.08,
-      inkStrength:    0.50,
+      origTintMix:    0.14,  // 원형 GLB 음영·색감 미세 보존 (0.08 → 0.14)
+      inkStrength:    0.62,  // 컨셉아트 수채화 절벽 윤곽선 강화 (0.50 → 0.62)
       shoreBandStart: -1.40,
-      shoreBandEnd:    3.40,
-      mistHeight:     40.0,
-      mistStrength:   0.10,
+      shoreBandEnd:    3.10,
+      mistHeight:     46.0,  // 산맥 하단·협곡 대기 안개 높이 상향
+      mistStrength:   0.26,  // 컨셉아트 청회색 수채화 원근감 복원 (0.10 → 0.26)
       debugZones:     false
     };
 
@@ -1590,13 +1590,13 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.90;
+    renderer.toneMappingExposure = 0.86;
 
     const MAX_ANISOTROPY = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const textureLoader = new THREE.TextureLoader();
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x7c97a3, 0.00017);
+    scene.fog = new THREE.FogExp2(0x76909c, 0.00055);
 
     const camera = new THREE.PerspectiveCamera(
       56,
@@ -1696,10 +1696,10 @@
     });
     scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    const hemiLight = new THREE.HemisphereLight(0x8cb4cc, 0x463a24, 0.40);
+    const hemiLight = new THREE.HemisphereLight(0x8cb4cc, 0x3b3d32, 0.44);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xffe0a6, 1.82);
+    const sunLight = new THREE.DirectionalLight(0xffe6bc, 1.56);
     sunLight.position.set(78, 56, -64);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 2048;
@@ -1717,7 +1717,7 @@
     scene.add(sunLight.target);
 
     // 컨셉아트 산맥 그림자 면의 쿨톤 슬레이트·인디고 강조용 림라이트
-    const rimLight = new THREE.DirectionalLight(0x5a79ad, 0.34);
+    const rimLight = new THREE.DirectionalLight(0x5a79ad, 0.38);
     rimLight.position.set(-54, 34, 56);
     scene.add(rimLight);
 
@@ -1725,8 +1725,8 @@
     const LIGHTING_MOODS = [
       {
         name: "컨셉아트(기본)",
-        top: 0x3b4d70, mid: 0x7398aa, hor: 0xc2c8bc, fog: 0x7c97a3,
-        sunCol: 0xffe0a6, sunInt: 1.82, hemiInt: 0.40, rimInt: 0.34, exp: 0.90
+        top: 0x3b4d70, mid: 0x7398aa, hor: 0xbbc4ba, fog: 0x76909c,
+        sunCol: 0xffe6bc, sunInt: 1.56, hemiInt: 0.44, rimInt: 0.38, exp: 0.86
       },
       {
         name: "청명한 낮",
@@ -1778,10 +1778,10 @@
       uHeightRange:  { value: 48.0 },
       uWaterTex:     { value: dummyHeightTex },
       uReadyWater:   { value: 0.0 },
-      uShallowColor: { value: new THREE.Color(0x2e889d) }, // 컨셉아트 연안 에메랄드 틸(#2d6e8e/#2c718f)
-      uMidColor:     { value: new THREE.Color(0x1b5f80) }, // 중수심 세룰리안
-      uDeepColor:    { value: new THREE.Color(0x083660) }, // 컨셉아트 심해 프러시안 블루(#083660)
-      uFoamColor:    { value: new THREE.Color(0xedf6f6) }, // 선명한 해안 이중 포말
+      uShallowColor: { value: new THREE.Color(0x287c91) }, // 컨셉아트 연안 에메랄드 틸 실측 보정
+      uMidColor:     { value: new THREE.Color(0x175878) }, // 중수심 세룰리안
+      uDeepColor:    { value: new THREE.Color(0x08345a) }, // 컨셉아트 심해 프러시안 블루
+      uFoamColor:    { value: new THREE.Color(0xe6f2f2) }, // 수채화 톤 해안 이중 포말
       uFogColor:     { value: scene.fog.color.clone() },
       uFogDensity:   { value: scene.fog.density },
       uSunDir:       { value: skySunDir }
@@ -2108,7 +2108,7 @@
       });
       mat.extensions = { derivatives: true };
       if (mat.map) configureTextureQuality(mat.map, true);
-      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v15" : "ethos-wc-terrain-v15");
+      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v16" : "ethos-wc-terrain-v16");
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, terrainShaderUniforms);
@@ -2324,16 +2324,16 @@
                                  * smoothstep(0.56, 0.86, tb_flat)
                                  * (1.0 - smoothstep(28.0, 44.0, tb_h));
 
-             // 방사형 오솔길 · 건조 황토 고원 · 원본 황토색 영역
-             float tb_dirtTrail = (1.0 - smoothstep(0.0, 0.080, abs(tb_fbm(vTriPos.xz * 0.017) - 0.50))) * 0.88;
-             float tb_dirtClear = smoothstep(0.52, 0.78, tb_patchVar) * 0.62;
-             float tb_origWarmDirt = (1.0 - smoothstep(18.0, 34.0, tb_hueDist(tb_hDeg, 36.0)))
-                                   * smoothstep(0.14, 0.32, tb_sat)
-                                   * (1.0 - tb_origGreen * 0.55) * 0.82;
-             float tb_dirtBase = max(max(tb_ochreHeart * 0.96, tb_dirtTrail), max(tb_dirtClear, tb_origWarmDirt));
-             // 수변 가까이는 풀/이끼가 자라도록 살짝 열어 자연스러운 강변 식생 표현
-             float tb_bankLush = (1.0 - smoothstep(0.4, 5.5, tb_relWater)) * step(0.0, tb_relWater) * 0.32;
-             float tb_dirtRatio = clamp(tb_dirtBase * (1.0 - tb_bankLush) * (1.0 - tb_origGreen * 0.25), 0.0, 0.96);
+             // 방사형 오솔길 · 건조 황토 고원 · 원본 황토색 영역 (과도한 황변 억제, 초원·이끼 공존 강화)
+             float tb_dirtTrail = (1.0 - smoothstep(0.0, 0.068, abs(tb_fbm(vTriPos.xz * 0.017) - 0.50))) * 0.74;
+             float tb_dirtClear = smoothstep(0.60, 0.84, tb_patchVar) * 0.38;
+             float tb_origWarmDirt = (1.0 - smoothstep(16.0, 32.0, tb_hueDist(tb_hDeg, 36.0)))
+                                   * smoothstep(0.16, 0.34, tb_sat)
+                                   * (1.0 - tb_origGreen * 0.65) * 0.64;
+             float tb_dirtBase = max(max(tb_ochreHeart * 0.84, tb_dirtTrail), max(tb_dirtClear, tb_origWarmDirt));
+             // 수변·해안 가까이는 세이지/이끼 초원이 자라도록 열어 컨셉아트 강변·전경 식생 표현
+             float tb_bankLush = (1.0 - smoothstep(0.4, 7.5, tb_relWater)) * step(0.0, tb_relWater) * 0.48;
+             float tb_dirtRatio = clamp(tb_dirtBase * (1.0 - tb_bankLush) * (1.0 - tb_origGreen * 0.38), 0.0, 0.86);
 
              float tb_wDirt  = tb_flatRem * tb_dirtRatio;
              float tb_wGrass = tb_flatRem * (1.0 - tb_dirtRatio);
@@ -2350,42 +2350,42 @@
              vec3 tb_rawLava     = tb_sampleTri(uLavaTex,     vTriPos + vec3(uTime * 0.42, 0.0, uTime * 0.28), tb_tw, uScaleLava, tb_distFade);
              vec3 tb_rawWater    = tb_sampleTri(uWaterTex,    vTriPos + vec3(uTime * 1.35, 0.0, uTime * 0.85), tb_tw, uScaleWater, tb_distFade);
 
-             // (1) 초원: 서부·남부 생생한 올리브-에메랄드 풀밭 + 황금 사바나 패치 (grass_tile 질감 적극 보존)
-             float tb_sagePatch   = smoothstep(0.30, 0.74, tb_macro);
-             float tb_meadowShade = smoothstep(0.54, 0.85, tb_fbm(vTriPos.xz * 0.036 + vec2(-3.4, 8.7)));
-             vec3 tb_lushGrass  = tb_paintTile(tb_rawGrass * 0.74, uReadyGrass, tb_detailN, vec3(0.09, 0.16, 0.05), vec3(0.28, 0.36, 0.12), 0.48);
-             vec3 tb_warmGrass  = tb_paintTile(tb_rawGrass * 0.72, uReadyGrass, tb_detailN, vec3(0.18, 0.17, 0.06), vec3(0.42, 0.34, 0.13), 0.42);
-             vec3 tb_deepMoss   = tb_paintTile(tb_rawGrass * 0.52, uReadyGrass, tb_microN,  vec3(0.05, 0.10, 0.04), vec3(0.16, 0.22, 0.08), 0.44);
-             vec3 tb_cGrass = mix(tb_warmGrass, tb_lushGrass, clamp(tb_sagePatch * 0.72 + tb_bankLush * 0.85, 0.0, 0.90));
-             tb_cGrass = mix(tb_cGrass, tb_deepMoss, clamp(tb_meadowShade * 0.38 + (1.0 - tb_flat) * 0.24, 0.0, 0.55)) * tb_microGrain;
+             // (1) 초원: 노란빛 과노출 억제 + 컨셉아트 세이지/깊은 이끼 톤 강화 (grass_tile 질감 보존)
+             float tb_sagePatch   = smoothstep(0.26, 0.72, tb_macro);
+             float tb_meadowShade = smoothstep(0.48, 0.82, tb_fbm(vTriPos.xz * 0.036 + vec2(-3.4, 8.7)));
+             vec3 tb_lushGrass  = tb_paintTile(tb_rawGrass * 0.62, uReadyGrass, tb_detailN, vec3(0.06, 0.13, 0.06), vec3(0.19, 0.28, 0.12), 0.54);
+             vec3 tb_warmGrass  = tb_paintTile(tb_rawGrass * 0.58, uReadyGrass, tb_detailN, vec3(0.14, 0.14, 0.06), vec3(0.30, 0.25, 0.11), 0.48);
+             vec3 tb_deepMoss   = tb_paintTile(tb_rawGrass * 0.44, uReadyGrass, tb_microN,  vec3(0.04, 0.09, 0.05), vec3(0.12, 0.19, 0.09), 0.50);
+             vec3 tb_cGrass = mix(tb_warmGrass, tb_lushGrass, clamp(tb_sagePatch * 0.78 + tb_bankLush * 0.92, 0.18, 0.94));
+             tb_cGrass = mix(tb_cGrass, tb_deepMoss, clamp(tb_meadowShade * 0.48 + (1.0 - tb_flat) * 0.30, 0.0, 0.65)) * tb_microGrain;
 
-             // (2) 중앙 황토빛 흙 대지 & 오솔길: Ground_tile.png(주력 황토 대지) + Dirt_Path_tile.png(다져진 흙길·자갈)
-             vec3 tb_cGround = tb_paintTile(tb_rawGround * 0.84, uReadyGround, tb_detailN, vec3(0.24, 0.16, 0.07), vec3(0.56, 0.40, 0.17), 0.58);
-             vec3 tb_cDirtRoad = tb_paintTile(tb_rawDirt * 0.86, uReadyDirt, tb_microN, vec3(0.22, 0.14, 0.06), vec3(0.52, 0.35, 0.15), 0.62);
+             // (2) 중앙 황토빛 흙 대지 & 오솔길: 컨셉아트 차분한 저채도 수채화 황토 (Ground_tile + Dirt_Path_tile)
+             vec3 tb_cGround = tb_paintTile(tb_rawGround * 0.68, uReadyGround, tb_detailN, vec3(0.17, 0.12, 0.06), vec3(0.38, 0.28, 0.14), 0.52);
+             vec3 tb_cDirtRoad = tb_paintTile(tb_rawDirt * 0.70, uReadyDirt, tb_microN, vec3(0.15, 0.11, 0.055), vec3(0.35, 0.24, 0.12), 0.56);
              float tb_pathMix = clamp(max(tb_dirtTrail * 0.95, smoothstep(0.50, 0.82, tb_detailN) * 0.68), 0.0, 1.0);
              vec3 tb_cDirt = mix(tb_cGround, tb_cDirtRoad, tb_pathMix) * mix(0.88, 1.12, tb_tuftGrain);
 
-             // (3) 해변 & 강변 모래톱: sand_tile.png 질감 선명화
-             vec3 tb_cSand = tb_paintTile(min(tb_rawSand * 0.78, vec3(0.70)), uReadySand, tb_detailN, vec3(0.32, 0.25, 0.13), vec3(0.62, 0.51, 0.29), 0.54)
+             // (3) 해변 & 강변 모래톱: 과노출 베이지 억제 + 수채화 모래톱 질감 (sand_tile)
+             vec3 tb_cSand = tb_paintTile(min(tb_rawSand * 0.64, vec3(0.54)), uReadySand, tb_detailN, vec3(0.24, 0.20, 0.12), vec3(0.46, 0.39, 0.24), 0.50)
                            * mix(0.92, 1.08, tb_tuftGrain);
 
-             // (4) 다종 암반 시스템: 기본 절벽(rock) + 계곡/습지 이끼바위(Mossy_Stone) + 고지대 풍화암(Desolate_Rock)
+             // (4) 다종 암반 시스템: 차분한 청회색 절벽(rock) + 습윤 이끼바위(Mossy_Stone) + 고지대 풍화암(Desolate_Rock)
              float tb_strataWave1 = sin(vTriPos.y * 0.68 + tb_noise(vTriPos.xz * 0.055) * 5.2);
              float tb_strataWave2 = sin(vTriPos.y * 1.65 + tb_noise(vTriPos.xz * 0.13) * 3.8);
              float tb_strataVal   = tb_strataWave1 * 0.68 + tb_strataWave2 * 0.32;
              float tb_strata      = 0.78 + 0.22 * tb_strataVal;
              float tb_rockCrack   = 1.0 - smoothstep(0.0, 0.09, abs(tb_fbm(vTriPos.xz * 0.12 + vec2(vTriPos.y * 0.08)) - 0.5));
-             float tb_cragAO      = mix(0.64, 1.10, smoothstep(0.10, 0.90, tb_detailN * 0.65 + tb_microN * 0.35))
-                                  * (1.0 - tb_rockCrack * 0.30);
+             float tb_cragAO      = mix(0.62, 1.08, smoothstep(0.10, 0.90, tb_detailN * 0.65 + tb_microN * 0.35))
+                                  * (1.0 - tb_rockCrack * 0.32);
 
-             vec3 tb_baseRock   = tb_paintTile(tb_rawRock * 0.84, uReadyRock, tb_detailN, vec3(0.11, 0.10, 0.09), vec3(0.42, 0.34, 0.22), 0.54);
-             vec3 tb_wetMossRk  = tb_paintTile(tb_rawMossy * 0.88, uReadyMossy, tb_detailN, vec3(0.07, 0.15, 0.12), vec3(0.25, 0.35, 0.26), 0.58);
-             vec3 tb_barrenRk   = tb_paintTile(tb_rawDesolate * 0.88, uReadyDesolate, tb_detailN, vec3(0.10, 0.10, 0.13), vec3(0.30, 0.28, 0.32), 0.52);
+             vec3 tb_baseRock   = tb_paintTile(tb_rawRock * 0.72, uReadyRock, tb_detailN, vec3(0.09, 0.09, 0.10), vec3(0.31, 0.27, 0.21), 0.58);
+             vec3 tb_wetMossRk  = tb_paintTile(tb_rawMossy * 0.76, uReadyMossy, tb_detailN, vec3(0.055, 0.12, 0.10), vec3(0.19, 0.28, 0.22), 0.60);
+             vec3 tb_barrenRk   = tb_paintTile(tb_rawDesolate * 0.76, uReadyDesolate, tb_detailN, vec3(0.08, 0.085, 0.11), vec3(0.24, 0.23, 0.27), 0.54);
 
-             // 계곡·수변 절벽에는 이끼 바위, 고지대 능선에는 황무지 암반 적극 혼합
-             float tb_humidRockW  = clamp((1.0 - smoothstep(0.5, 9.5, tb_relWater)) * step(-1.0, tb_relWater) * 0.85 + tb_patchVar * 0.28, 0.0, 0.90);
-             float tb_highScreeW  = smoothstep(26.0, 52.0, tb_h) * (1.0 - tb_humidRockW * 0.65) * 0.65;
-             vec3 tb_cRock = mix(tb_baseRock, tb_wetMossRk, tb_humidRockW * 0.75);
+             // 계곡·수변 절벽에는 이끼 바위 비중 강화, 고지대 능선에는 풍화 암반 혼합
+             float tb_humidRockW  = clamp((1.0 - smoothstep(0.5, 11.5, tb_relWater)) * step(-1.0, tb_relWater) * 0.90 + tb_patchVar * 0.34, 0.0, 0.94);
+             float tb_highScreeW  = smoothstep(28.0, 56.0, tb_h) * (1.0 - tb_humidRockW * 0.65) * 0.62;
+             vec3 tb_cRock = mix(tb_baseRock, tb_wetMossRk, tb_humidRockW * 0.82);
              tb_cRock = mix(tb_cRock, tb_barrenRk, tb_highScreeW) * tb_strata * tb_cragAO;
 
              // (5) 강물·호수 바닥 + 수직 폭포
@@ -2426,11 +2426,11 @@
              float tb_elevMtn = smoothstep(uShoreEnd + 6.5, uShoreEnd + 21.0, tb_h);
              float tb_mtnMask = clamp(max(tb_wRock * smoothstep(uShoreEnd + 3.0, uShoreEnd + 12.0, tb_h), tb_elevMtn), 0.0, 1.0);
 
-             // (a) 북서(NW): 자수정·인디고 산맥 (Desolate_Rock_tile)
+             // (a) 북서(NW): 자수정·인디고 산맥 (Desolate_Rock_tile) — 컨셉아트 좌상단 깊은 인디고 슬레이트
              float tb_purStrict = smoothstep(0.18, 0.70, tb_wPurpleZone);
              float tb_purMask = clamp(max(tb_purStrict * tb_mtnMask, tb_origPurple * tb_mtnMask * 0.75), 0.0, 1.0)
                               * (1.0 - tb_wWater) * (1.0 - tb_wSand);
-             vec3 tb_purRock = tb_paintTile(tb_rawDesolate * 0.94, uReadyDesolate, tb_detailN, vec3(0.06, 0.05, 0.16), vec3(0.22, 0.18, 0.34), 0.42) * tb_strata * tb_cragAO;
+             vec3 tb_purRock = tb_paintTile(tb_rawDesolate * 0.84, uReadyDesolate, tb_detailN, vec3(0.055, 0.055, 0.145), vec3(0.20, 0.17, 0.31), 0.42) * tb_strata * tb_cragAO;
              float tb_purCrack = 1.0 - smoothstep(0.0, 0.068, abs(tb_fbm(vTriPos.xz * 0.052 + vec2(vTriPos.y * 0.036)) - 0.5));
              float tb_purpleGlow = tb_purMask * tb_purStrict * tb_purCrack * 0.66;
              tb_baseCol = mix(tb_baseCol, tb_purRock, tb_purMask * 0.92);
@@ -2442,7 +2442,7 @@
                : 0.0;
              float tb_magmaHot   = (uReadyMagma > 0.5) ? smoothstep(0.26, 0.60, tb_rawMagma.r - tb_rawMagma.b) * tb_volCore : 0.0;
              float tb_lavaTexHot = (uReadyLava > 0.5)  ? smoothstep(0.20, 0.56, tb_rawLava.r - tb_rawLava.b)   : 0.65;
-             vec3 tb_basalt = tb_paintTile(tb_rawMagma * 0.90, uReadyMagma, tb_detailN, vec3(0.04, 0.045, 0.075), vec3(0.18, 0.14, 0.16), 0.46) * tb_strata * tb_cragAO;
+             vec3 tb_basalt = tb_paintTile(tb_rawMagma * 0.80, uReadyMagma, tb_detailN, vec3(0.035, 0.038, 0.058), vec3(0.15, 0.125, 0.145), 0.46) * tb_strata * tb_cragAO;
              float tb_ridgeVein = (1.0 - smoothstep(0.0, 0.078, abs(tb_fbm(vTriPos.xz * 0.042 + vec2(0.0, vTriPos.y * 0.025)) - 0.5))) * tb_volCore;
              float tb_lavaVein  = clamp(max(tb_ridgeVein, tb_origLavaHot * 0.94), 0.0, 1.0) * tb_volMask;
              tb_baseCol = mix(tb_baseCol, tb_basalt, tb_volMask * 0.95);
@@ -2453,14 +2453,14 @@
              float tb_lavaMask = (uReadyLava > 0.5) ? tb_lavaTexHot : 1.0;
              float tb_lavaGlow = max(tb_lavaVein * tb_lavaMask, tb_magmaHot * tb_volMask * 0.88);
 
-             // (c) 북동(NNE): 비취·이끼 폭포 산맥 (Mossy_Stone_tile)
+             // (c) 북동(NNE): 비취·이끼 폭포 산맥 (Mossy_Stone_tile) — 깊은 비취 이끼 절벽
              float tb_wTeal = tb_wTealZone * tb_mtnMask * (1.0 - tb_wWater) * (1.0 - tb_volMask);
-             vec3 tb_tealRock = tb_paintTile(tb_rawMossy * 0.92, uReadyMossy, tb_detailN, vec3(0.07, 0.16, 0.14), vec3(0.24, 0.36, 0.30), 0.54) * tb_strata * tb_cragAO;
+             vec3 tb_tealRock = tb_paintTile(tb_rawMossy * 0.80, uReadyMossy, tb_detailN, vec3(0.055, 0.135, 0.125), vec3(0.20, 0.31, 0.27), 0.56) * tb_strata * tb_cragAO;
              tb_baseCol = mix(tb_baseCol, tb_tealRock, tb_wTeal * 0.92);
 
-             // (d) 동/북동(NE): 황금 사암 봉우리 (rock_tile + Ground_tile)
+             // (d) 동/북동(NE): 황금 사암 봉우리 (rock_tile + Ground_tile) — 차분한 황토·테라코타 사암
              float tb_wGold = tb_wGoldZone * tb_mtnMask * (1.0 - tb_wWater) * (1.0 - tb_volMask);
-             vec3 tb_goldRock = tb_paintTile(tb_rawRock * 0.90, uReadyRock, tb_detailN, vec3(0.22, 0.16, 0.07), vec3(0.56, 0.43, 0.20), 0.48) * tb_strata * tb_cragAO;
+             vec3 tb_goldRock = tb_paintTile(tb_rawRock * 0.76, uReadyRock, tb_detailN, vec3(0.17, 0.12, 0.06), vec3(0.42, 0.32, 0.17), 0.48) * tb_strata * tb_cragAO;
              tb_baseCol = mix(tb_baseCol, tb_goldRock, tb_wGold * 0.92);
 
              float tb_bumpDetail = tb_luma(tb_baseCol) * 0.72
@@ -2468,10 +2468,10 @@
                                  + (tb_microN * 0.55 + tb_tuftGrain * 0.45) * 0.22
                                  - tb_rockCrack * 0.16 * tb_wRock;
 
-             // ── 6. 온·냉 명암 대비 + 잉크 윤곽선 + 원경 운해 ──────────────────
+             // ── 6. 온·냉 명암 대비 + 수채화 잉크 윤곽선 + 원경 대기 운해 ────────
              float tb_sunFacing = clamp(dot(tb_n, normalize(vec3(78.0, 56.0, -64.0))), 0.0, 1.0);
-             tb_baseCol *= mix(vec3(0.56, 0.64, 0.82), vec3(1.15, 1.03, 0.84), smoothstep(0.05, 0.92, tb_sunFacing));
-             tb_baseCol *= mix(0.78, 1.08, smoothstep(2.0, 56.0, tb_h));
+             tb_baseCol *= mix(vec3(0.56, 0.65, 0.82), vec3(1.06, 0.99, 0.88), smoothstep(0.06, 0.92, tb_sunFacing));
+             tb_baseCol *= mix(0.80, 1.05, smoothstep(2.0, 56.0, tb_h));
 
              float tb_slopeEdge = smoothstep(0.38, 0.52, tb_flat) * (1.0 - smoothstep(0.52, 0.68, tb_flat));
              float tb_strataCrease = smoothstep(0.86, 0.985, abs(tb_strataWave1)) * 0.66
@@ -2483,18 +2483,18 @@
                * (1.0 - tb_wWater),
                0.0, 1.0
              );
-             tb_baseCol = mix(tb_baseCol, tb_baseCol * vec3(0.30, 0.25, 0.26), tb_inkLine * uInkStrength);
-             tb_baseCol = tb_boostSat(tb_baseCol, 1.06);
+             tb_baseCol = mix(tb_baseCol, tb_baseCol * vec3(0.28, 0.25, 0.28), tb_inkLine * uInkStrength);
+             tb_baseCol = tb_boostSat(tb_baseCol, 1.02);
 
-             vec3 tb_mistCol = vec3(0.46, 0.58, 0.66);
-             tb_mistCol = mix(tb_mistCol, vec3(0.32, 0.35, 0.52), tb_wPurpleZone * tb_elevMtn * 0.50);
-             tb_mistCol = mix(tb_mistCol, vec3(0.36, 0.34, 0.42), tb_wVolcanoZone * 0.40);
-             tb_mistCol = mix(tb_mistCol, vec3(0.66, 0.60, 0.46), tb_wGoldZone * 0.36);
+             vec3 tb_mistCol = vec3(0.42, 0.54, 0.62);
+             tb_mistCol = mix(tb_mistCol, vec3(0.28, 0.31, 0.48), tb_wPurpleZone * tb_elevMtn * 0.55);
+             tb_mistCol = mix(tb_mistCol, vec3(0.34, 0.32, 0.39), tb_wVolcanoZone * 0.45);
+             tb_mistCol = mix(tb_mistCol, vec3(0.56, 0.53, 0.44), tb_wGoldZone * 0.36);
              float tb_valleyMist = clamp(
                (1.0 - smoothstep(uShoreStart, uMistHeight, tb_h))
-               * smoothstep(110.0, 290.0, tb_camDist)
+               * smoothstep(85.0, 265.0, tb_camDist)
                * uMistStrength,
-               0.0, 0.20
+               0.0, 0.36
              );
              tb_baseCol = mix(tb_baseCol, tb_mistCol, tb_valleyMist);
 
@@ -3628,9 +3628,9 @@
           uWaterTex:   { value: oceanShaderUniforms.uWaterTex.value },
           uReadyTex:   { value: oceanShaderUniforms.uReadyWater.value },
           uFlow:       { value: new THREE.Vector2(zone.flowX || 0, zone.flowZ || 0) },
-          uShallowCol: { value: new THREE.Color(zone.kind === "plunge" ? 0x45c4d6 : 0x35a5b8) },
-          uDeepCol:    { value: new THREE.Color(zone.kind === "plunge" ? 0x0e6a85 : 0x115678) },
-          uFoamCol:    { value: new THREE.Color(0xeaf8fa) }
+          uShallowCol: { value: new THREE.Color(zone.kind === "plunge" ? 0x3aaec2 : 0x2d92a6) },
+          uDeepCol:    { value: new THREE.Color(zone.kind === "plunge" ? 0x0d5c76 : 0x0f4d6d) },
+          uFoamCol:    { value: new THREE.Color(0xe4f3f5) }
         },
         vertexShader: `
           attribute float aWaterDepth;
