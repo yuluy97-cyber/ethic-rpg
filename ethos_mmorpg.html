@@ -84,6 +84,11 @@
       border-radius: 6px;
       font-size: 0.76rem;
     }
+    .job-badge.gm {
+      background: rgba(245, 158, 11, 0.25);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.65);
+    }
 
     /* 체력(HP) & 역량(Competency) 게이지 */
     .vital-bars {
@@ -799,7 +804,7 @@
     </form>
   </div>
 
-  <!-- 우측 하단 미니맵 & 조작 가이드 -->
+  <!-- 우측 하단 미니맵 + 조작 가이드 -->
   <div class="right-bottom-panel">
     <canvas id="minimapCanvas" width="132" height="132"></canvas>
     <div class="controls-hint">
@@ -819,6 +824,7 @@
       <canvas id="worldMapCanvas" width="700" height="700"></canvas>
       <div class="world-map-legend">
         <span>⚪ 내 위치</span>
+        <span>👑 GM / 관리자</span>
         <span>🟡 사상가 NPC</span>
         <span>🔴 몬스터</span>
         <span>🔵 보물상자</span>
@@ -860,7 +866,6 @@
       getDoc,
       setDoc,
       updateDoc,
-      increment,
       arrayUnion,
       collection,
       addDoc,
@@ -885,6 +890,10 @@
       LOBBY_URL: "./index.html"
     };
 
+    const GM_ACCENT_COLOR = 0xf59e0b;
+    const PLAYER_ACCENT_COLOR = 0x2563eb;
+    const REMOTE_ACCENT_COLOR = 0x10b981;
+
     // =========================================================================
     // 🎨 [커스텀 3D 대륙 · 텍스처 · 물리 통합 설정표]
     // =========================================================================
@@ -892,7 +901,7 @@
       worldMap: "./models/world_map.glb",
       worldMapTargetWidth: 650,
       worldMapHeightScale: 1.72,
-      oceanSeaLevel: -2.20, // 중앙 평지(0.25)보다 낮춰 대륙 침수 방지 및 해안선·수평선 정합
+      oceanSeaLevel: -4.50,
       terrainSideDouble: true,
       worldMapRotX: 0,
       worldMapRotY: 0,
@@ -947,14 +956,12 @@
         water:        0.138,
         waterfall:    0.162
       },
-      // 중앙 평지 건물용 토지 (Dirt_Path_tile)
       buildingPlotCenter: [0, 0],
       buildingPlotRadius: 16.5,
 
       plazaCenter: [0, 0],
       plazaRadius: 0.0,
 
-      // 4방위 산맥 바이옴 (보라색 범위 축소 및 이중 게이트)
       purpleCenter:  [-108 * WORLD_SCALE_MULT, -94 * WORLD_SCALE_MULT],
       purpleRadius:   54 * WORLD_SCALE_MULT,
       volcanoCenter: [-38 * WORLD_SCALE_MULT, -98 * WORLD_SCALE_MULT],
@@ -1030,6 +1037,11 @@
       ctx.closePath();
     }
 
+    function isGmRole(record = {}) {
+      const role = String(record.role || "").toLowerCase();
+      return role === "teacher" || role === "gm" || role === "admin" || record.isGM === true || record.isGm === true;
+    }
+
     const app = initializeApp(CONFIG.FIREBASE_CONFIG);
     const auth = getAuth(app);
     const db = getFirestore(app);
@@ -1081,27 +1093,6 @@
     } catch {
       dismissedNoticeId = "";
     }
-
-    const DEBATE_PRESETS = [
-      {
-        label: "AI 창작물의 저작권 인정 여부",
-        question: "인공지능(AI)이 생성한 그림·글에도 인간 창작자와 동일한 저작권을 부여해야 할까?",
-        optionA: "인정해야 한다 (기술 발전 및 공리적 효용 증진)",
-        optionB: "인정해선 안 된다 (인간 고유의 창작성과 노동 존중)"
-      },
-      {
-        label: "자율주행차 트롤리 딜레마",
-        question: "사고가 불가피한 순간, 자율주행차는 다수의 보행자를 위해 탑승자를 희생하도록 설계되어야 할까?",
-        optionA: "다수 구제 우선 (공리주의: 최대 다수의 최대 행복)",
-        optionB: "탑승자 보호·개입 금지 (의무론: 개인을 수단화 금지)"
-      },
-      {
-        label: "기후 위기 대응과 세대 간 정의",
-        question: "미래 세대의 환경권을 지키기 위해 현세대의 경제 성장과 소비를 법적으로 강하게 제한해야 할까?",
-        optionA: "강력한 규제 찬성 (요나스의 책임 윤리·미래 세대 배려)",
-        optionB: "자율적 기술 혁신 우선 (현세대 기본권과 경제적 자유)"
-      }
-    ];
 
     const PHILOSOPHERS = [
       {
@@ -1186,7 +1177,6 @@
       { name: "배려 윤리", desc: "관계 속의 공감과 구체적 책임을 중시하는 수호자", color: 0xdb2777 }
     ];
 
-    // 사냥 대상 몬스터 (역량 게이지 충전용)
     const MONSTER_SPAWNS = [
       { id: "mob_1", name: "편견의 그림자", x: -38, z: -24, hp: 60, maxHp: 60, atk: 10, xpReward: 35, color: 0xdc2626 },
       { id: "mob_2", name: "확증편향 골렘", x: 42,  z: -18, hp: 80, maxHp: 80, atk: 13, xpReward: 45, color: 0xe11d48 },
@@ -1235,7 +1225,7 @@
         div.textContent = `• ${safeText}`;
       } else if (mode === "gm") {
         div.className = "chat-msg gm";
-        div.textContent = `📢 [${safeSender}] ${safeText}`;
+        div.textContent = `👑 [${safeSender}] ${safeText}`;
       } else {
         div.className = "chat-msg";
         div.appendChild(createEl("strong", "", `[${safeSender}] `));
@@ -1249,8 +1239,10 @@
     }
 
     function updateHudUI() {
-      document.getElementById("hudNickname").textContent = myState.nickname;
-      document.getElementById("hudJob").textContent = myState.job;
+      document.getElementById("hudNickname").textContent = isTeacherGM ? `👑 ${myState.nickname}` : myState.nickname;
+      const jobBadge = document.getElementById("hudJob");
+      jobBadge.textContent = isTeacherGM ? `GM · ${myState.job}` : myState.job;
+      jobBadge.classList.toggle("gm", isTeacherGM);
       document.getElementById("hudLevel").textContent = `Lv.${myState.level}`;
       document.getElementById("hudSteleCount").textContent = String(myState.steleCount);
 
@@ -1632,18 +1624,6 @@
     oceanMesh.position.y = ASSET_MANIFEST.oceanSeaLevel;
     scene.add(oceanMesh);
 
-    function configureTextureQuality(tex, isColorMap) {
-      if (!tex) return;
-      tex.anisotropy = MAX_ANISOTROPY;
-      tex.encoding = isColorMap ? THREE.sRGBEncoding : THREE.LinearEncoding;
-      if (!tex.isCompressedTexture) {
-        tex.minFilter = THREE.LinearMipmapLinearFilter;
-        tex.magFilter = THREE.LinearFilter;
-        tex.generateMipmaps = true;
-      }
-      tex.needsUpdate = true;
-    }
-
     const terrainShaderUniforms = {
       uGrassTex:     { value: dummyHeightTex }, uReadyGrass:     { value: 0.0 },
       uGroundTex:    { value: dummyHeightTex }, uReadyGround:    { value: 0.0 },
@@ -1692,30 +1672,6 @@
       uDebugZones:     { value: TERRAIN_BLEND_CONFIG.debugZones ? 1.0 : 0.0 }
     };
 
-    const TILE_LOAD_STATE = { loaded: 0, failed: [], total: 14 };
-    const loadedTileTextures = {};
-    const tileReadyCallbacks = {};
-
-    function onTileReady(cacheKey, cb) {
-      if (loadedTileTextures[cacheKey]) cb(loadedTileTextures[cacheKey]);
-      else {
-        if (!tileReadyCallbacks[cacheKey]) tileReadyCallbacks[cacheKey] = [];
-        tileReadyCallbacks[cacheKey].push(cb);
-      }
-    }
-
-    function notifyTileLoaded(cacheKey, tex) {
-      if (!cacheKey) return;
-      loadedTileTextures[cacheKey] = tex;
-      const cbs = tileReadyCallbacks[cacheKey];
-      if (cbs) { cbs.forEach((fn) => fn(tex)); delete tileReadyCallbacks[cacheKey]; }
-    }
-
-    function reportTileLoad(url, ok) {
-      if (ok) TILE_LOAD_STATE.loaded++;
-      else TILE_LOAD_STATE.failed.push(url);
-    }
-
     function registerTile(url, texKey, readyKey, cacheKey) {
       textureLoader.load(url, (tex) => {
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -1729,9 +1685,7 @@
           oceanShaderUniforms.uWaterTex.value = tex;
           oceanShaderUniforms.uReadyWater.value = 1.0;
         }
-        notifyTileLoaded(cacheKey, tex);
-        reportTileLoad(url, true);
-      }, undefined, () => reportTileLoad(url, false));
+      }, undefined, () => {});
     }
 
     registerTile(ASSET_MANIFEST.textures.grass,        "uGrassTex",     "uReadyGrass",     "grass");
@@ -1746,7 +1700,6 @@
     registerTile(ASSET_MANIFEST.textures.marble,       "uMarbleTex",    "uReadyMarble",    "marble");
     registerTile(ASSET_MANIFEST.textures.water,        "uWaterTex",     "uReadyWater",     "water");
     registerTile(ASSET_MANIFEST.textures.waterfall,    "uWaterfallTex", "uReadyWaterfall", "waterfall");
-    registerTile(ASSET_MANIFEST.textures.waterfall2,   null,            null,              "waterfall2");
 
     function applyTriplanarBiomeShader(mesh) {
       const srcMat = mesh.material;
@@ -1803,10 +1756,8 @@
             float tb_h = vTriPos.y - uSeaLevel;
             float tb_macro = tb_fbm(vTriPos.xz * 0.015);
             float tb_detailN = tb_fbm(vTriPos.xz * 0.115 + vec2(vTriPos.y * 0.065));
-            float tb_microN = tb_noise(vTriPos.xz * 0.58 + vec2(vTriPos.y * 0.35));
             float tb_zoneWarp = (tb_macro - 0.5) * 14.0;
 
-            // 북서(NW) 산맥 전용 이중 게이트 — 대륙 전체 보라색 얼룩 차단
             float tb_wPurpleZone = (uPurpleRadius > 0.1) ? (1.0 - smoothstep(uPurpleRadius * 0.55, uPurpleRadius, length(vTriPos.xz - uPurpleCenter) + tb_zoneWarp * 0.65)) : 0.0;
             float tb_purpleGeoGate = smoothstep(-95.0, -145.0, vTriPos.x) * smoothstep(-70.0, -120.0, vTriPos.z);
             tb_wPurpleZone *= tb_purpleGeoGate;
@@ -1824,10 +1775,8 @@
             vec3 tb_rockCol  = tb_paintTile(tb_sampleTri(uRockTex, vTriPos, tb_tw, uScaleRock) * 0.72, uReadyRock, tb_detailN, vec3(0.10, 0.09, 0.08), vec3(0.36, 0.29, 0.18), 0.34);
             vec3 tb_sandCol  = tb_paintTile(tb_sampleTri(uSandTex, vTriPos, tb_tw, uScaleSand) * 0.86, uReadySand, tb_detailN, vec3(0.52, 0.44, 0.28), vec3(0.84, 0.75, 0.54), 0.45);
 
-            // 해안선 모래 띠 (uShoreStart ~ uShoreEnd)
             float tb_shoreMask = smoothstep(uShoreStart - 0.35, uShoreStart + 0.55, tb_h) * (1.0 - smoothstep(uShoreEnd - 0.8, uShoreEnd + 0.9, tb_h)) * smoothstep(0.55, 0.82, tb_flat);
 
-            // 중앙 평지 건물용 토지 (Dirt_Path_tile)
             float tb_plotDist = length(vTriPos.xz - uPlotCenter);
             float tb_plotMask = (1.0 - smoothstep(uPlotRadius * 0.72, uPlotRadius, tb_plotDist)) * smoothstep(0.68, 0.90, tb_flat);
 
@@ -1835,14 +1784,12 @@
             tb_baseCol = mix(tb_baseCol, tb_sandCol, tb_shoreMask * 0.85);
             tb_baseCol = mix(tb_baseCol, tb_dirtCol, tb_plotMask * 0.94);
 
-            // 북서 보라 산맥 (범위 제한)
             float tb_purZoneStrict = smoothstep(0.18, 0.72, tb_wPurpleZone);
             float tb_purMask = clamp(tb_purZoneStrict * tb_mtnMask, 0.0, 1.0) * (1.0 - tb_plotMask);
             vec3 tb_purRock = tb_paintTile(tb_sampleTri(uDesolateTex, vTriPos, tb_tw, uScaleDesolate) * 0.90, uReadyDesolate, tb_detailN, vec3(0.05, 0.05, 0.13), vec3(0.18, 0.15, 0.28), 0.26);
             tb_baseCol = mix(tb_baseCol, tb_purRock, tb_purMask * 0.92);
             float tb_purpleGlow = tb_purMask * tb_purZoneStrict * (1.0 - smoothstep(0.0, 0.07, abs(tb_fbm(vTriPos.xz * 0.052 + vec2(vTriPos.y * 0.036)) - 0.5))) * 0.65;
 
-            // 화산 / 비취 / 황금 산맥
             float tb_volMask = tb_wVolcanoZone * tb_mtnMask * (1.0 - tb_plotMask);
             vec3 tb_basalt = tb_paintTile(tb_sampleTri(uMagmaTex, vTriPos, tb_tw, uScaleMagma) * 0.85, uReadyMagma, tb_detailN, vec3(0.04, 0.045, 0.075), vec3(0.15, 0.13, 0.16), 0.24);
             tb_baseCol = mix(tb_baseCol, tb_basalt, tb_volMask * 0.94);
@@ -1873,8 +1820,6 @@
     // 공간 충돌 그리드 & GLB 로더
     // =========================================================================
     const MAX_STEP_HEIGHT = SOLID_COLLISION_CONFIG.maxStepUp;
-    const STEP_CLEARANCE = SOLID_COLLISION_CONFIG.stepClearance;
-    const PLAYER_RADIUS = SOLID_COLLISION_CONFIG.playerRadius;
     const CELL_SIZE = 6.0;
     const GRID_BIAS = 2048;
     const GRID_STRIDE = 4096;
@@ -2047,7 +1992,6 @@
     }
     buildFallbackWorld();
 
-    // 중앙 건물용 토지 경계 마커 (Dirt_Path_tile 구역 시각화)
     const buildingPlotRing = new THREE.Mesh(
       new THREE.RingGeometry(TERRAIN_BLEND_CONFIG.buildingPlotRadius - 0.45, TERRAIN_BLEND_CONFIG.buildingPlotRadius, 64),
       new THREE.MeshBasicMaterial({ color: 0xd97706, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
@@ -2080,10 +2024,11 @@
         if (hits.length > 0) mapObj.position.y += (0.25 - hits[0].point.y);
         mapObj.updateMatrixWorld(true);
 
-        // 대륙 최저점/해안선과 해수면(oceanSeaLevel) 자동 정합
         const postBox = new THREE.Box3().setFromObject(mapObj);
         const minTerrainY = postBox.min.y;
-        const desiredSeaLevel = Math.min(ASSET_MANIFEST.oceanSeaLevel, minTerrainY + 1.4);
+        const maxTerrainY = postBox.max.y;
+        const terrainSpan = Math.max(1, maxTerrainY - minTerrainY);
+        const desiredSeaLevel = clamp(ASSET_MANIFEST.oceanSeaLevel, minTerrainY - terrainSpan * 0.12, -2.5);
         ASSET_MANIFEST.oceanSeaLevel = desiredSeaLevel;
         oceanMesh.position.y = desiredSeaLevel;
         oceanShaderUniforms.uSeaLevel.value = desiredSeaLevel;
@@ -2103,7 +2048,7 @@
     }
 
     // =========================================================================
-    // 스프라이트 & 캐릭터 · 몬스터 엔티티
+    // 스프라이트 & 캐릭터 · GM 아바타 · 몬스터 엔티티
     // =========================================================================
     function createLabelSprite(mainText, subText = "", bgColor = "rgba(11, 18, 34, 0.84)", borderColor = "#60a5fa") {
       const c = document.createElement("canvas");
@@ -2115,7 +2060,8 @@
       ctx.textAlign = "center"; ctx.fillStyle = "#f8fafc"; ctx.font = "bold 36px sans-serif";
       ctx.fillText(sanitizeText(mainText, 24), 256, subText ? 66 : 82);
       if (subText) {
-        ctx.fillStyle = "#93c5fd"; ctx.font = "600 24px sans-serif";
+        ctx.fillStyle = borderColor === "#fbbf24" ? "#fde68a" : "#93c5fd";
+        ctx.font = "600 24px sans-serif";
         ctx.fillText(sanitizeText(subText, 30), 256, 104);
       }
       const tex = new THREE.CanvasTexture(c);
@@ -2124,64 +2070,107 @@
       return sprite;
     }
 
-    function createSpeechBubbleSprite(message) {
-      const shortMsg = message.length > 22 ? message.slice(0, 22) + "…" : message;
-      const c = document.createElement("canvas");
-      c.width = 512; c.height = 110;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "rgba(248, 250, 252, 0.96)";
-      ctx.beginPath(); drawRoundRect(ctx, 20, 14, 472, 82, 22); ctx.fill();
-      ctx.lineWidth = 5; ctx.strokeStyle = "#3b82f6"; ctx.stroke();
-      ctx.textAlign = "center"; ctx.fillStyle = "#0f172a"; ctx.font = "bold 28px sans-serif";
-      ctx.fillText(shortMsg, 256, 65);
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
-      sprite.scale.set(3.2, 0.70, 1);
-      return sprite;
-    }
-
-    function createCharacterEntity(nickname, subLabel, fallbackColorHex, isNpc = false, targetHeight = ASSET_MANIFEST.playerHeight) {
+    function createCharacterEntity(nickname, subLabel, fallbackColorHex, isNpc = false, targetHeight = ASSET_MANIFEST.playerHeight, isGm = false) {
       const root = new THREE.Group();
       root.userData.charHeight = targetHeight;
-      if (isNpc) {
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.65, 0.78, 36), new THREE.MeshBasicMaterial({ color: fallbackColorHex, side: THREE.DoubleSide }));
-        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04;
+      root.userData.isGm = isGm;
+
+      if (isNpc || isGm) {
+        const ringColor = isGm ? GM_ACCENT_COLOR : fallbackColorHex;
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.65, 0.82, 36),
+          new THREE.MeshBasicMaterial({ color: ringColor, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.04;
         root.add(ring);
       }
-      const labelSprite = createLabelSprite(nickname, subLabel, isNpc ? "rgba(30, 41, 59, 0.92)" : "rgba(11, 18, 34, 0.84)", isNpc ? "#fbbf24" : "#34d399");
-      labelSprite.position.y = targetHeight + 0.42;
+
+      const labelBg = isGm ? "rgba(69, 26, 3, 0.92)" : (isNpc ? "rgba(30, 41, 59, 0.92)" : "rgba(11, 18, 34, 0.84)");
+      const labelBorder = (isNpc || isGm) ? "#fbbf24" : "#34d399";
+      const labelSprite = createLabelSprite(isGm ? `👑 ${nickname}` : nickname, subLabel, labelBg, labelBorder);
+      labelSprite.position.y = targetHeight + (isGm ? 0.62 : 0.42);
       root.add(labelSprite);
       root.userData.labelSprite = labelSprite;
 
       const rig = new THREE.Group();
       const s = targetHeight / 1.20;
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.21 * s, 0.25 * s, 0.56 * s, 16), new THREE.MeshStandardMaterial({ color: fallbackColorHex, roughness: 0.45 }));
+      const bodyColor = isGm ? GM_ACCENT_COLOR : fallbackColorHex;
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.21 * s, 0.25 * s, 0.56 * s, 16),
+        new THREE.MeshStandardMaterial({
+          color: bodyColor,
+          roughness: 0.35,
+          metalness: isGm ? 0.35 : 0.05,
+          emissive: isGm ? 0x78350f : 0x000000,
+          emissiveIntensity: isGm ? 0.35 : 0
+        })
+      );
       body.position.y = 0.34 * s; body.castShadow = true;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.27 * s, 18, 18), new THREE.MeshStandardMaterial({ color: 0xfcd34d, roughness: 0.6 }));
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.27 * s, 18, 18),
+        new THREE.MeshStandardMaterial({ color: 0xfcd34d, roughness: 0.6 })
+      );
       head.position.y = 0.88 * s; head.castShadow = true;
       rig.add(body, head);
+
+      if (isGm) {
+        const crown = new THREE.Mesh(
+          new THREE.ConeGeometry(0.24 * s, 0.36 * s, 6),
+          new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.45, metalness: 0.7, roughness: 0.25 })
+        );
+        crown.position.y = 1.28 * s;
+        crown.castShadow = true;
+        rig.add(crown);
+      }
+
       root.add(rig);
       root.userData.bodyModel = rig;
       return root;
     }
 
-    function refreshAvatarNameplate(avatarGroup, nick = myState.nickname, sub = `${myState.job} · Lv.${myState.level}`) {
+    function refreshAvatarNameplate(avatarGroup, nick = myState.nickname, sub = `${myState.job} · Lv.${myState.level}`, isGm = isTeacherGM) {
       if (!avatarGroup) return;
       if (avatarGroup.userData.labelSprite) {
         avatarGroup.remove(avatarGroup.userData.labelSprite);
         disposeSprite(avatarGroup.userData.labelSprite);
       }
       const ch = avatarGroup.userData.charHeight || ASSET_MANIFEST.playerHeight;
-      const newLabel = createLabelSprite(nick, sub, "rgba(11, 18, 34, 0.84)", "#34d399");
-      newLabel.position.y = ch + 0.42;
+      const labelBg = isGm ? "rgba(69, 26, 3, 0.92)" : "rgba(11, 18, 34, 0.84)";
+      const labelBorder = isGm ? "#fbbf24" : "#34d399";
+      const newLabel = createLabelSprite(isGm ? `👑 ${nick}` : nick, isGm ? `GM · ${sub}` : sub, labelBg, labelBorder);
+      newLabel.position.y = ch + (isGm ? 0.62 : 0.42);
       avatarGroup.add(newLabel);
       avatarGroup.userData.labelSprite = newLabel;
+    }
+
+    function ensurePlayerAvatar(isGm) {
+      const pos = { x: myState.x, y: myState.y, z: myState.z };
+      if (myAvatar) {
+        scene.remove(myAvatar);
+        disposeObject3D(myAvatar, true);
+      }
+      myAvatar = createCharacterEntity(
+        myState.nickname,
+        isGm ? `GM · ${myState.job} · Lv.${myState.level}` : `${myState.job} · Lv.${myState.level}`,
+        isGm ? GM_ACCENT_COLOR : PLAYER_ACCENT_COLOR,
+        false,
+        ASSET_MANIFEST.playerHeight,
+        isGm
+      );
+      myState.y = getSurfaceHeightAt(myState.x, myState.z, SKY_PROBE_Y);
+      myAvatar.position.set(pos.x, myState.y, pos.z);
+      myAvatar.rotation.y = myState.rotY;
+      myAvatar.visible = true;
+      scene.add(myAvatar);
     }
 
     let myAvatar = null;
 
     PHILOSOPHERS.forEach((npc) => {
       const ny = getSurfaceHeightAt(npc.x, npc.z, SKY_PROBE_Y);
-      const mesh = createCharacterEntity(npc.name, npc.title, npc.color, true, ASSET_MANIFEST.npcHeight);
+      const mesh = createCharacterEntity(npc.name, npc.title, npc.color, true, ASSET_MANIFEST.npcHeight, false);
       mesh.position.set(npc.x, ny, npc.z);
       mesh.lookAt(0, ny, 0);
       scene.add(mesh);
@@ -2273,7 +2262,7 @@
       if (leveledUp) showToast(`🎉 레벨 업! Lv.${myState.level} 달성 (체력 완전 회복)`);
       else showToast(`${prefixText} · 역량 게이지 +${amount}`);
       updateHudUI();
-      refreshAvatarNameplate(myAvatar);
+      refreshAvatarNameplate(myAvatar, myState.nickname, `${myState.job} · Lv.${myState.level}`, isTeacherGM);
     }
 
     function performAttack(now) {
@@ -2348,7 +2337,6 @@
       const scale = (w * 0.44) / WORLD_BOUND_RADIUS;
       wmCtx.clearRect(0, 0, w, h);
 
-      // 대륙 배경
       wmCtx.fillStyle = "#082f49";
       wmCtx.fillRect(0, 0, w, h);
       wmCtx.fillStyle = "#4d5d3b";
@@ -2356,20 +2344,17 @@
       wmCtx.arc(half, half, WORLD_BOUND_RADIUS * scale * 0.92, 0, Math.PI * 2);
       wmCtx.fill();
 
-      // 북서 보라 산맥 구역 표시
       const [px, pz] = TERRAIN_BLEND_CONFIG.purpleCenter;
       wmCtx.fillStyle = "rgba(139, 92, 246, 0.35)";
       wmCtx.beginPath();
       wmCtx.arc(half + px * scale, half + pz * scale, TERRAIN_BLEND_CONFIG.purpleRadius * scale * 0.75, 0, Math.PI * 2);
       wmCtx.fill();
 
-      // 중앙 건물 토지 (Dirt_Path)
       wmCtx.fillStyle = "rgba(217, 119, 6, 0.75)";
       wmCtx.beginPath();
       wmCtx.arc(half, half, TERRAIN_BLEND_CONFIG.buildingPlotRadius * scale, 0, Math.PI * 2);
       wmCtx.fill();
 
-      // 비석 / 상자 / 몬스터 / NPC
       stelesList.forEach((st) => {
         wmCtx.fillStyle = "#c084fc";
         wmCtx.fillRect(half + st.x * scale - 4, half + st.z * scale - 4, 8, 8);
@@ -2389,8 +2374,12 @@
         wmCtx.beginPath(); wmCtx.arc(half + npc.x * scale, half + npc.z * scale, 7, 0, Math.PI * 2); wmCtx.fill();
       });
 
-      // 플레이어
-      wmCtx.fillStyle = "#ffffff";
+      remotePlayers.forEach((rp) => {
+        wmCtx.fillStyle = rp.isGm ? "#f59e0b" : "#34d399";
+        wmCtx.beginPath(); wmCtx.arc(half + rp.targetX * scale, half + rp.targetZ * scale, rp.isGm ? 8 : 6, 0, Math.PI * 2); wmCtx.fill();
+      });
+
+      wmCtx.fillStyle = isTeacherGM ? "#fbbf24" : "#ffffff";
       wmCtx.beginPath(); wmCtx.arc(half + myState.x * scale, half + myState.z * scale, 8, 0, Math.PI * 2); wmCtx.fill();
     }
 
@@ -2464,15 +2453,33 @@
       const safeX = clamp(finiteOr(p.x, 0), -WORLD_CLAMP_LIMIT, WORLD_CLAMP_LIMIT);
       const safeZ = clamp(finiteOr(p.z, 4), -WORLD_CLAMP_LIMIT, WORLD_CLAMP_LIMIT);
       const py = getSurfaceHeightAt(safeX, safeZ, SKY_PROBE_Y);
+      const remoteIsGm = isGmRole(p);
+      const safeNick = sanitizeText(p.nickname || (remoteIsGm ? "GM" : "탐험가"), 30);
+      const safeJob = sanitizeText(p.job || "의무론", 20);
+      const safeLv = Math.max(1, Math.round(finiteOr(p.level, 1)));
+
       let entry = remotePlayers.get(p.uid);
-      if (!entry) {
-        const mesh = createCharacterEntity(sanitizeText(p.nickname || "탐험가", 30), `${sanitizeText(p.job || "의무론", 20)} · Lv.${Math.max(1, Math.round(finiteOr(p.level, 1)))}`, 0x10b981, false, ASSET_MANIFEST.playerHeight);
+      if (!entry || entry.isGm !== remoteIsGm) {
+        if (entry) {
+          scene.remove(entry.mesh);
+          disposeObject3D(entry.mesh, true);
+        }
+        const mesh = createCharacterEntity(
+          safeNick,
+          remoteIsGm ? `GM · ${safeJob} · Lv.${safeLv}` : `${safeJob} · Lv.${safeLv}`,
+          remoteIsGm ? GM_ACCENT_COLOR : REMOTE_ACCENT_COLOR,
+          false,
+          ASSET_MANIFEST.playerHeight,
+          remoteIsGm
+        );
         mesh.position.set(safeX, py, safeZ);
+        mesh.visible = true;
         scene.add(mesh);
-        entry = { uid: p.uid, mesh, targetX: safeX, targetY: py, targetZ: safeZ, targetRotY: finiteOr(p.rotY, 0) };
+        entry = { uid: p.uid, isGm: remoteIsGm, mesh, targetX: safeX, targetY: py, targetZ: safeZ, targetRotY: finiteOr(p.rotY, 0) };
         remotePlayers.set(p.uid, entry);
       } else {
         entry.targetX = safeX; entry.targetY = py; entry.targetZ = safeZ; entry.targetRotY = finiteOr(p.rotY, 0);
+        entry.mesh.visible = true;
       }
       document.getElementById("channelLabel").textContent = `채널 #${currentChannelId} (${remotePlayers.size + 1}/30명)`;
     }
@@ -2487,7 +2494,20 @@
       ws.onopen = async () => {
         dot.className = "status-dot on";
         const idToken = currentUser ? await currentUser.getIdToken().catch(() => "") : "";
-        sendWs({ type: "join_world", idToken, uid: myState.uid, nickname: myState.nickname, job: myState.job, level: myState.level, role: isTeacherGM ? "teacher" : "student", x: myState.x, y: myState.y, z: myState.z, rotY: myState.rotY });
+        sendWs({
+          type: "join_world",
+          idToken,
+          uid: myState.uid,
+          nickname: myState.nickname,
+          job: myState.job,
+          level: myState.level,
+          role: isTeacherGM ? "teacher" : "student",
+          isGM: isTeacherGM,
+          x: myState.x,
+          y: myState.y,
+          z: myState.z,
+          rotY: myState.rotY
+        });
       };
       ws.onmessage = (ev) => {
         let msg; try { msg = JSON.parse(ev.data); } catch { return; }
@@ -2498,8 +2518,10 @@
         else if (msg.type === "player_left") {
           const e = remotePlayers.get(msg.uid);
           if (e) { scene.remove(e.mesh); disposeObject3D(e.mesh, true); remotePlayers.delete(msg.uid); }
-        } else if (msg.type === "chat") appendChat(sanitizeText(msg.nickname || "탐험가", 30), sanitizeText(msg.text || "", 120));
-        else if (msg.type === "stele_created" && msg.stele) spawnSteleMesh(msg.stele);
+        } else if (msg.type === "chat") {
+          const senderIsGm = isGmRole(msg);
+          appendChat(sanitizeText(msg.nickname || "탐험가", 30), sanitizeText(msg.text || "", 120), senderIsGm ? "gm" : "normal");
+        } else if (msg.type === "stele_created" && msg.stele) spawnSteleMesh(msg.stele);
       };
       ws.onclose = () => { dot.className = "status-dot off"; if (!isShuttingDown) reconnectTimer = setTimeout(connectWorldSocket, 3000); };
     }
@@ -2507,8 +2529,20 @@
     function sendWs(obj) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); }
     let lastSentMoveKey = "";
     function sendPlayerMoveNow() {
-      const payload = { type: "player_moved", uid: myState.uid, nickname: myState.nickname, job: myState.job, level: myState.level, x: Number(myState.x.toFixed(2)), y: Number(myState.y.toFixed(2)), z: Number(myState.z.toFixed(2)), rotY: Number(myState.rotY.toFixed(2)) };
-      const k = `${payload.x}|${payload.y}|${payload.z}|${payload.rotY}`;
+      const payload = {
+        type: "player_moved",
+        uid: myState.uid,
+        nickname: myState.nickname,
+        job: myState.job,
+        level: myState.level,
+        role: isTeacherGM ? "teacher" : "student",
+        isGM: isTeacherGM,
+        x: Number(myState.x.toFixed(2)),
+        y: Number(myState.y.toFixed(2)),
+        z: Number(myState.z.toFixed(2)),
+        rotY: Number(myState.rotY.toFixed(2))
+      };
+      const k = `${payload.x}|${payload.y}|${payload.z}|${payload.rotY}|${payload.role}`;
       if (k === lastSentMoveKey) return;
       lastSentMoveKey = k; sendWs(payload);
     }
@@ -2611,7 +2645,8 @@
           btn.appendChild(createEl("span", "choice-tag", cls.name));
           btn.appendChild(createEl("div", "", cls.desc));
           btn.onclick = async () => {
-            myState.job = cls.name; updateHudUI(); refreshAvatarNameplate(myAvatar);
+            myState.job = cls.name; updateHudUI();
+            refreshAvatarNameplate(myAvatar, myState.nickname, `${myState.job} · Lv.${myState.level}`, isTeacherGM);
             await saveProgressToFirestore(); closeModal();
           };
           list.appendChild(btn);
@@ -2658,8 +2693,8 @@
       const text = input.value.trim().slice(0, 80);
       if (!text) return;
       input.value = "";
-      appendChat(myState.nickname, text);
-      sendWs({ type: "chat", uid: myState.uid, nickname: myState.nickname, text });
+      appendChat(myState.nickname, text, isTeacherGM ? "gm" : "normal");
+      sendWs({ type: "chat", uid: myState.uid, nickname: myState.nickname, role: isTeacherGM ? "teacher" : "student", isGM: isTeacherGM, text });
     });
 
     document.getElementById("backLobbyBtn").addEventListener("click", () => { cleanupSession(); window.location.href = CONFIG.LOBBY_URL; });
@@ -2755,7 +2790,9 @@
       mmCtx.beginPath(); mmCtx.arc(half, half, TERRAIN_BLEND_CONFIG.buildingPlotRadius * scale, 0, Math.PI * 2); mmCtx.fill();
       monstersList.forEach((m) => { if (m.alive) { mmCtx.fillStyle = "#ef4444"; mmCtx.beginPath(); mmCtx.arc(half + m.x * scale, half + m.z * scale, 3, 0, Math.PI * 2); mmCtx.fill(); } });
       PHILOSOPHERS.forEach((n) => { mmCtx.fillStyle = "#fbbf24"; mmCtx.beginPath(); mmCtx.arc(half + n.x * scale, half + n.z * scale, 3.5, 0, Math.PI * 2); mmCtx.fill(); });
-      mmCtx.fillStyle = "#ffffff"; mmCtx.beginPath(); mmCtx.arc(half + myState.x * scale, half + myState.z * scale, 4, 0, Math.PI * 2); mmCtx.fill();
+      remotePlayers.forEach((rp) => { mmCtx.fillStyle = rp.isGm ? "#f59e0b" : "#34d399"; mmCtx.beginPath(); mmCtx.arc(half + rp.targetX * scale, half + rp.targetZ * scale, 3.5, 0, Math.PI * 2); mmCtx.fill(); });
+      mmCtx.fillStyle = isTeacherGM ? "#fbbf24" : "#ffffff";
+      mmCtx.beginPath(); mmCtx.arc(half + myState.x * scale, half + myState.z * scale, 4, 0, Math.PI * 2); mmCtx.fill();
       mmCtx.restore();
     }
 
@@ -2769,7 +2806,6 @@
       terrainShaderUniforms.uTime.value = now * 0.001;
       oceanShaderUniforms.uTime.value = now * 0.001;
 
-      // 몬스터 리스폰 & 추격 AI
       monstersList.forEach((mob) => {
         if (!mob.alive) {
           if (now >= mob.respawnAt) { mob.alive = true; mob.hp = mob.maxHp; mob.mesh.visible = true; updateMonsterLabel(mob); }
@@ -2868,8 +2904,8 @@
       const snap = await getDoc(doc(db, "users", user.uid)).catch(() => null);
       if (snap && snap.exists()) {
         const d = snap.data() || {};
-        isTeacherGM = ADMIN_EMAILS.includes((user.email || "").toLowerCase()) || ["teacher", "gm", "admin"].includes(String(d.role || "").toLowerCase());
-        myState.nickname = sanitizeText(d.nickname || "탐험가", 30);
+        isTeacherGM = ADMIN_EMAILS.includes((user.email || "").toLowerCase()) || isGmRole(d);
+        myState.nickname = sanitizeText(d.nickname || (isTeacherGM ? "GM" : "탐험가"), 30);
         myState.job = sanitizeText(d.job || "의무론", 20);
         myState.level = Math.max(1, Math.round(finiteOr(d.level, 1)));
         myState.xp = clamp(Math.round(finiteOr(d.xp, 0)), 0, 99);
@@ -2879,14 +2915,13 @@
         myState.steleCount = Math.max(0, Math.round(finiteOr(d.steleCount, 0)));
         if (Array.isArray(d.openedChests)) d.openedChests.forEach((c) => openedChestIds.add(c));
         if (Array.isArray(d.completedNpcs)) d.completedNpcs.forEach((n) => completedNpcIds.add(n));
+      } else {
+        isTeacherGM = ADMIN_EMAILS.includes((user.email || "").toLowerCase());
       }
       WISDOM_CHESTS.forEach((ch) => { if (openedChestIds.has(ch.id)) { ch.opened = true; if (ch.beacon) ch.beacon.visible = false; } });
       document.getElementById("openGmModalBtn").style.display = isTeacherGM ? "inline-block" : "none";
       updateHudUI();
-      myAvatar = createCharacterEntity(myState.nickname, `${myState.job} · Lv.${myState.level}`, 0x2563eb, false, ASSET_MANIFEST.playerHeight);
-      myState.y = getSurfaceHeightAt(myState.x, myState.z, SKY_PROBE_Y);
-      myAvatar.position.set(myState.x, myState.y, myState.z);
-      scene.add(myAvatar);
+      ensurePlayerAvatar(isTeacherGM);
       startRealtimeAgoraListener();
       await connectWorldSocket();
       document.getElementById("loadingOverlay").style.display = "none";
