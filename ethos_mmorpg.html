@@ -2036,7 +2036,13 @@
       uMistHeight:     { value: TERRAIN_BLEND_CONFIG.mistHeight },
       uMistStrength:   { value: TERRAIN_BLEND_CONFIG.mistStrength },
       uDebugZones:     { value: TERRAIN_BLEND_CONFIG.debugZones ? 1.0 : 0.0 },
-      uWorldScale:     { value: WORLD_SCALE_MULT }
+      uWorldScale:     { value: WORLD_SCALE_MULT },
+      // v7.8: 해안 모래를 "실제 바다 근처"에만 허용하기 위해 바다 셰이더의 높이맵을 공유 (같은 uniform 객체 참조)
+      uHeightMap:      oceanShaderUniforms.uHeightMap,
+      uHasHeightMap:   oceanShaderUniforms.uHasHeightMap,
+      uWorldHalf:      oceanShaderUniforms.uWorldHalf,
+      uHeightMin:      oceanShaderUniforms.uHeightMin,
+      uHeightRange:    oceanShaderUniforms.uHeightRange
     };
 
     // 12종 활성 PNG 텍스처 통합 로더 & 비동기 콜백 레지스트리 (water 1 + 지형 타일 10 + fogClouds 1)
@@ -2167,7 +2173,7 @@
       });
       mat.extensions = { derivatives: true };
       if (mat.map) configureTextureQuality(mat.map, true);
-      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v18" : "ethos-wc-terrain-v18");
+      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v19" : "ethos-wc-terrain-v19");
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, terrainShaderUniforms);
@@ -2218,6 +2224,8 @@
              uniform vec2 uPlazaCenter, uOchreCenter, uPurpleCenter, uVolcanoCenter, uLavaCanyonCenter, uLavaCanyonRadius, uTealCenter, uGoldCenter;
              uniform float uPlazaRadius, uOchreRadiusX, uOchreRadiusZ, uPurpleRadius, uVolcanoRadius, uTealRadius, uGoldRadius;
              uniform float uOrigTintMix, uInkStrength, uShoreStart, uShoreEnd, uMistHeight, uMistStrength, uDebugZones, uWorldScale;
+             uniform sampler2D uHeightMap;
+             uniform float uHasHeightMap, uWorldHalf, uHeightMin, uHeightRange;
 
              float tb_hash(vec2 p) {
                return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -2377,9 +2385,31 @@
              float tb_wRock = (1.0 - smoothstep(0.46, 0.79, tb_flat)) * (1.0 - tb_wWater);
 
              // 해안 모래 + 내륙 강·호숫가 모래톱(수면 바로 위 완사면)
+             // v7.8: 모래는 "낮은 곳"이 아니라 "바다와 가까운 낮은 곳"에만. (중앙 대륙 저지대 전체가 모래로 칠해지던 문제 수정)
+             float tb_oceanNear = 1.0;
+             if (uHasHeightMap > 0.5) {
+               tb_oceanNear = 0.0;
+               if (tb_h < 6.0) {
+                 vec2 tb_hmUv0 = vTriPos.xz / (uWorldHalf * 2.0) + 0.5;
+                 float tb_waterTaps = 0.0;
+                 for (int k = 0; k < 8; k++) {
+                   float tb_ang = float(k) * 0.785398;
+                   vec2 tb_dir = vec2(cos(tb_ang), sin(tb_ang));
+                   for (int rr = 0; rr < 2; rr++) {
+                     float tb_rad = 9.0 + 11.0 * float(rr);
+                     vec4 tb_hm = texture2D(uHeightMap, tb_hmUv0 + tb_dir * tb_rad / (uWorldHalf * 2.0));
+                     float tb_ty = uHeightMin + tb_hm.r * uHeightRange;
+                     float tb_isW = max(1.0 - step(0.5, tb_hm.g), 1.0 - step(uSeaLevel + 0.15, tb_ty));
+                     tb_waterTaps += tb_isW;
+                   }
+                 }
+                 tb_oceanNear = smoothstep(0.0, 0.25, tb_waterTaps / 16.0);
+               }
+             }
              float tb_oceanShore = (1.0 - smoothstep(uShoreStart, uShoreEnd, tb_h))
                                  * (1.0 - smoothstep(2.60, 4.40, tb_h))
-                                 * smoothstep(0.46, 0.84, tb_flat);
+                                 * smoothstep(0.46, 0.84, tb_flat)
+                                 * tb_oceanNear;
              float tb_inlandBank = (1.0 - smoothstep(-0.20, 1.75, tb_relWater))
                                  * smoothstep(-1.10, -0.05, tb_relWater)
                                  * step(uSeaLevel + 0.35, tb_localWaterY)
