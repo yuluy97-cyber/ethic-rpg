@@ -999,10 +999,10 @@
       purpleCenter:      [ -84 * WORLD_SCALE_MULT, -58 * WORLD_SCALE_MULT], // 북서(NW): 자수정·인디고 산맥
       purpleRadius:       68 * WORLD_SCALE_MULT,
       volcanoCenter:     [ -32 * WORLD_SCALE_MULT, -74 * WORLD_SCALE_MULT], // 북-북서(NNW): 화산 정상 본체
-      volcanoRadius:      62 * WORLD_SCALE_MULT,
+      volcanoRadius:      34 * WORLD_SCALE_MULT,  // v7.7: 62→34 (화산 본체만; 이전엔 대륙 북쪽 절반을 덮음)
       lavaCanyonCenter:  [ -28 * WORLD_SCALE_MULT, -46 * WORLD_SCALE_MULT], // 화산 남쪽 협곡 분지 전역 용암지대
-      lavaCanyonRadiusX:  44 * WORLD_SCALE_MULT,
-      lavaCanyonRadiusZ:  34 * WORLD_SCALE_MULT,
+      lavaCanyonRadiusX:  22 * WORLD_SCALE_MULT,
+      lavaCanyonRadiusZ:  16 * WORLD_SCALE_MULT,
       tealCenter:        [  40 * WORLD_SCALE_MULT, -68 * WORLD_SCALE_MULT], // 북동(NNE): 비취·이끼 폭포 산맥
       tealRadius:         76 * WORLD_SCALE_MULT,
       goldCenter:        [  82 * WORLD_SCALE_MULT, -40 * WORLD_SCALE_MULT], // 동/북동(NE): 황금 사암 봉우리
@@ -1014,7 +1014,9 @@
       shoreBandEnd:    3.80,
       mistHeight:     Math.round(52.0 * SCALE_VS_V7),  // 1.5배 확장 산맥 하단·협곡 대기 안개 높이 연동
       mistStrength:   0.30,  // 컨셉아트 청회색 수채화 원근감 복원
-      debugZones:     false
+      debugZones:     false,
+      autoCalibrateVolcano: true,  // v7.7: GLB 베이크 색의 주황 균열 위치로 화산 중심·반경 자동 보정 (끄려면 false)
+      canyonLavaLake:       false  // v7.7: 협곡 바닥 대형 3D 용암 호수 메쉬 (컨셉아트엔 없음)
     };
 
     const SOLID_COLLISION_CONFIG = {
@@ -2165,7 +2167,7 @@
       });
       mat.extensions = { derivatives: true };
       if (mat.map) configureTextureQuality(mat.map, true);
-      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v17" : "ethos-wc-terrain-v17");
+      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v18" : "ethos-wc-terrain-v18");
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, terrainShaderUniforms);
@@ -2335,7 +2337,7 @@
                ? (1.0 - smoothstep(uPurpleRadius * 0.46, uPurpleRadius, length(vTriPos.xz - uPurpleCenter) + tb_zoneWarp * 0.52)) * tb_purpleGeoGate
                : 0.0;
              float tb_wVolPeak = (uVolcanoRadius > 0.1)
-               ? (1.0 - smoothstep(uVolcanoRadius * 0.50, uVolcanoRadius * 1.38, length(vTriPos.xz - uVolcanoCenter) + tb_zoneWarp * 0.55))
+               ? (1.0 - smoothstep(uVolcanoRadius * 0.40, uVolcanoRadius * 1.00, length(vTriPos.xz - uVolcanoCenter) + tb_zoneWarp * 0.40))
                : 0.0;
              vec2 tb_canyonRel = (vTriPos.xz - uLavaCanyonCenter) / max(uLavaCanyonRadius, vec2(1.0));
              float tb_canyonDist = length(tb_canyonRel) + (tb_macro - 0.5) * 0.28 + (tb_patchVar - 0.5) * 0.14;
@@ -2572,7 +2574,7 @@
                                   * smoothstep(0.18, 0.72, tb_wCanyonBasin)
                                   * (1.0 - smoothstep(38.0 * uWorldScale, 68.0 * uWorldScale, tb_h));
              float tb_crustCrack = smoothstep(0.20, 0.74, tb_fbm(vTriPos.xz * 0.085 + vec2(uTime * 0.08, -uTime * 0.06)));
-             float tb_canyonLavaPool = tb_canyonFloor * mix(0.62, 1.0, tb_crustCrack);
+             float tb_canyonLavaPool = tb_canyonFloor * 0.45 * mix(0.62, 1.0, tb_crustCrack);
 
              float tb_lavaChannel = clamp(max(max(max(tb_radStream * tb_slopeFlow * 1.35, tb_craterRing), tb_canyonLavaPool), tb_origLavaHot), 0.0, 1.0) * tb_volMask;
              float tb_lavaCoreMask = smoothstep(0.20, 0.66, tb_lavaChannel);
@@ -2580,7 +2582,7 @@
              tb_baseCol = mix(tb_baseCol, vec3(0.032, 0.020, 0.020), tb_lavaCrustMask * 0.88);
 
              vec3 tb_lavaFlowCol = (uReadyLava > 0.5)
-               ? mix(tb_lavaBlend * 1.25, vec3(1.00, 0.66, 0.14), tb_lavaCoreMask * 0.36)
+               ? mix(tb_lavaBlend * 0.95, vec3(1.00, 0.55, 0.10), tb_lavaCoreMask * 0.20)
                : mix(vec3(0.92, 0.18, 0.02), vec3(1.00, 0.74, 0.16), tb_lavaCoreMask);
              tb_baseCol = mix(tb_baseCol, tb_lavaFlowCol, tb_lavaCoreMask * 0.97);
 
@@ -2700,7 +2702,7 @@
             "#include <emissivemap_fragment>",
             `#include <emissivemap_fragment>
              float tb_pulse = 0.85 + 0.24 * sin(uTime * 1.9);
-             totalEmissiveRadiance += vec3(1.0, 0.34, 0.04) * tb_lavaGlow * 2.25 * tb_pulse;
+             totalEmissiveRadiance += vec3(1.0, 0.34, 0.04) * tb_lavaGlow * 1.05 * tb_pulse;
              totalEmissiveRadiance += vec3(0.58, 0.28, 0.94) * tb_purpleGlow * 0.85 * (0.88 + 0.18 * sin(uTime * 1.3));
              totalEmissiveRadiance += vec3(0.05, 0.36, 0.50) * tb_wWater * 0.18;`
           );
@@ -4595,7 +4597,7 @@
           }
         }
       }
-      if (canyonIdx.length > 0) {
+      if (TERRAIN_BLEND_CONFIG.canyonLavaLake && canyonIdx.length > 0) {
         const canyonLavaGeo = new THREE.BufferGeometry();
         canyonLavaGeo.setAttribute("position", new THREE.BufferAttribute(canyonPos, 3));
         canyonLavaGeo.setAttribute("uv", new THREE.BufferAttribute(canyonUv, 2));
@@ -4772,6 +4774,91 @@
       console.info("🌋 순수 지형 + 자연 효과(곡면 폭포·용암 광원·불씨·연기/안개) 배치 완료 (구조물/수목 제외)");
     }
 
+    // v7.7 GLB에 구워진 주황 용암 균열 색으로 실제 화산 위치·크기를 계산 (방향/좌표 추측 오류 방지)
+    function calibrateVolcanoFromBakedColor(mapObj) {
+      if (!TERRAIN_BLEND_CONFIG.autoCalibrateVolcano) return;
+      try {
+        let tex = null;
+        mapObj.traverse((c) => { if (!tex && c.isMesh && c.material && c.material.map) tex = c.material.map; });
+        if (!tex || !tex.image) { console.warn("[화산 자동보정] 베이크 텍스처 없음 — 설정값 사용"); return; }
+        const img = tex.image;
+        const w = img.width, h = img.height;
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        const data = ctx.getImageData(0, 0, w, h).data;
+
+        const isLava = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) {
+          const r = data[i * 4] / 255, g = data[i * 4 + 1] / 255, b = data[i * 4 + 2] / 255;
+          const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+          if (mx < 0.55 || d < 1e-4 || d / mx < 0.55) continue;
+          let hue;
+          if (mx === r) hue = ((g - b) / d) % 6; else if (mx === g) hue = (b - r) / d + 2; else hue = (r - g) / d + 4;
+          hue *= 60; if (hue < 0) hue += 360;
+          if (Math.abs(hue - 22) < 20) isLava[i] = 1;
+        }
+
+        const xs = [], zs = [];
+        const v = new THREE.Vector3();
+        mapObj.updateMatrixWorld(true);
+        mapObj.traverse((c) => {
+          if (!c.isMesh || !c.geometry) return;
+          const pos = c.geometry.attributes.position, uv = c.geometry.attributes.uv;
+          if (!pos || !uv) return;
+          for (let i = 0; i < pos.count; i++) {
+            let u = uv.getX(i), t = uv.getY(i);
+            u -= Math.floor(u); t -= Math.floor(t);
+            const px = Math.min(w - 1, Math.floor(u * w));
+            const py = Math.min(h - 1, Math.floor(t * h));
+            if (!isLava[py * w + px]) continue;
+            v.fromBufferAttribute(pos, i).applyMatrix4(c.matrixWorld);
+            xs.push(v.x); zs.push(v.z);
+          }
+        });
+        if (xs.length < 300) { console.warn(`[화산 자동보정] 용암 정점 ${xs.length}개 — 부족하여 설정값 사용`); return; }
+
+        // 흩어진 외톨이 용암 조각을 제외하고 가장 밀집된 덩어리로 수렴
+        let keep = xs.map((_, i) => i);
+        let cx = 0, cz = 0, ring = 0;
+        for (let it = 0; it < 6; it++) {
+          cx = 0; cz = 0;
+          keep.forEach((i) => { cx += xs[i]; cz += zs[i]; });
+          cx /= keep.length; cz /= keep.length;
+          const ds = keep.map((i) => Math.hypot(xs[i] - cx, zs[i] - cz)).sort((a, b) => a - b);
+          const r70 = ds[Math.floor(ds.length * 0.70)];
+          ring = ds[Math.floor(ds.length * 0.85)];
+          const lim = Math.max(r70 * 1.6, 20);
+          const next = keep.filter((i) => Math.hypot(xs[i] - cx, zs[i] - cz) <= lim);
+          if (next.length < 150) break;
+          keep = next;
+        }
+        const S = WORLD_SCALE_MULT;
+        const Vr = Math.min(45 * S, Math.max(22 * S, ring * 1.25));
+        const half = ASSET_MANIFEST.worldMapTargetWidth * 0.5;
+        if (Math.abs(cx) > half || Math.abs(cz) > half) { console.warn("[화산 자동보정] 범위 밖 — 설정값 사용"); return; }
+
+        const cfg = TERRAIN_BLEND_CONFIG;
+        const old = cfg.volcanoCenter.slice();
+        cfg.volcanoCenter = [cx, cz];
+        cfg.volcanoRadius = Vr;
+        cfg.lavaCanyonCenter = [cx + 0.12 * Vr, cz + 0.82 * Vr];
+        cfg.lavaCanyonRadiusX = 0.65 * Vr;
+        cfg.lavaCanyonRadiusZ = 0.48 * Vr;
+        const U = terrainShaderUniforms;
+        U.uVolcanoCenter.value.set(cx, cz);
+        U.uVolcanoRadius.value = Vr;
+        U.uLavaCanyonCenter.value.set(cfg.lavaCanyonCenter[0], cfg.lavaCanyonCenter[1]);
+        U.uLavaCanyonRadius.value.set(cfg.lavaCanyonRadiusX, cfg.lavaCanyonRadiusZ);
+        const msg = `🌋 화산 위치 자동 보정: (${cx.toFixed(0)}, ${cz.toFixed(0)}) 반경 ${Vr.toFixed(0)}m  [기존 설정 (${old[0].toFixed(0)}, ${old[1].toFixed(0)})]  · 용암 정점 ${xs.length}개`;
+        console.info(msg);
+        appendChat("시스템", msg, "sys");
+      } catch (e) {
+        console.warn("[화산 자동보정 실패 — 설정값 사용]", e);
+      }
+    }
+
     if (gltfLoader && ASSET_MANIFEST.worldMap) {
       gltfLoader.load(
         ASSET_MANIFEST.worldMap,
@@ -4815,6 +4902,7 @@
               applyTriplanarBiomeShader(child);
             }
           });
+          calibrateVolcanoFromBakedColor(mapObj);
 
           scene.remove(fallbackWorldGroup);
           disposeObject3D(fallbackWorldGroup, true);
