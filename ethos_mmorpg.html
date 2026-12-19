@@ -917,7 +917,7 @@
         marble:       "./textures/marble_tile.png",
         water:        "./textures/water_tile.png",
         waterfall:    "./textures/Waterfall_tile.png",
-        waterfall2:   "./textures/Waterfall_tile_2.png",
+        waterfall2:   "./textures/Waterfall_tile.png", // 실제 파일 부재로 1차 타일 공유
         fogClouds:    "./textures/Fog_Clouds_tile.png"
       },
       buildings: [
@@ -1828,7 +1828,6 @@
       uSandTex:      { value: dummyHeightTex }, uReadySand:      { value: 0.0 },
       uMagmaTex:     { value: dummyHeightTex }, uReadyMagma:     { value: 0.0 },
       uLavaTex:      { value: dummyHeightTex }, uReadyLava:      { value: 0.0 },
-      uMarbleTex:    { value: dummyHeightTex }, uReadyMarble:    { value: 0.0 },
       uWaterTex:     { value: dummyHeightTex }, uReadyWater:     { value: 0.0 },
       uWaterfallTex: { value: dummyHeightTex }, uReadyWaterfall: { value: 0.0 },
       uTime:           { value: 0.0 },
@@ -1842,7 +1841,6 @@
       uScaleSand:      { value: TERRAIN_BLEND_CONFIG.tileScale.sand },
       uScaleMagma:     { value: TERRAIN_BLEND_CONFIG.tileScale.magmaCrag },
       uScaleLava:      { value: TERRAIN_BLEND_CONFIG.tileScale.lava },
-      uScaleMarble:    { value: TERRAIN_BLEND_CONFIG.tileScale.marble },
       uScaleWater:     { value: TERRAIN_BLEND_CONFIG.tileScale.water },
       uScaleWaterfall: { value: TERRAIN_BLEND_CONFIG.tileScale.waterfall },
       uPlazaCenter:    { value: new THREE.Vector2(TERRAIN_BLEND_CONFIG.plazaCenter[0], TERRAIN_BLEND_CONFIG.plazaCenter[1]) },
@@ -1861,11 +1859,12 @@
       uShoreEnd:       { value: TERRAIN_BLEND_CONFIG.shoreBandEnd },
       uMistHeight:     { value: TERRAIN_BLEND_CONFIG.mistHeight },
       uMistStrength:   { value: TERRAIN_BLEND_CONFIG.mistStrength },
-      uDebugZones:     { value: TERRAIN_BLEND_CONFIG.debugZones ? 1.0 : 0.0 }
+      uDebugZones:     { value: TERRAIN_BLEND_CONFIG.debugZones ? 1.0 : 0.0 },
+      uWorldScale:     { value: WORLD_SCALE_MULT }
     };
 
-    // 14종 PNG 텍스처 통합 로더 & 비동기 콜백 레지스트리 (지형 + 3D 랜드마크 공유)
-    const TILE_LOAD_STATE = { loaded: 0, failed: [], total: 14 };
+    // 12종 활성 PNG 텍스처 통합 로더 & 비동기 콜백 레지스트리 (water 1 + 지형 타일 10 + fogClouds 1)
+    const TILE_LOAD_STATE = { loaded: 0, failed: [], total: 12 };
     const loadedTileTextures = {};
     const tileReadyCallbacks = {};
 
@@ -1960,16 +1959,16 @@
     registerTile(ASSET_MANIFEST.textures.sand,         "uSandTex",      "uReadySand",      "sand");
     registerTile(ASSET_MANIFEST.textures.magmaCrag,    "uMagmaTex",     "uReadyMagma",     "magma");
     registerTile(ASSET_MANIFEST.textures.lava,         "uLavaTex",      "uReadyLava",      "lava");
-    registerTile(ASSET_MANIFEST.textures.marble,       "uMarbleTex",    "uReadyMarble",    "marble");
+    // 광장 대리석 재활성화 시 아래 주석 해제 및 TILE_LOAD_STATE.total을 13으로 변경
+    // registerTile(ASSET_MANIFEST.textures.marble,       null,            null,              "marble");
     registerTile(ASSET_MANIFEST.textures.waterfall,    "uWaterfallTex", "uReadyWaterfall", "waterfall");
-    registerTile(ASSET_MANIFEST.textures.waterfall2,   null,            null,              "waterfall2");
 
     function applyTriplanarBiomeShader(mesh) {
       const srcMat = mesh.material;
       if (mesh.geometry && !mesh.geometry.attributes.normal) {
         mesh.geometry.computeVertexNormals();
       }
-      // WebGL 16유닛 안전 한도 준수 (12종 타일 + map + shadow + env = 15유닛)
+      // WebGL 16유닛 안전 한도 준수 (11종 타일 + map + shadow + env = 14유닛, marble 유닛 해제)
       // 미세 요철은 dFdx/dFdy 실시간 프로시저럴 범프로 대체해 전 지형 입체감 대폭 향상
       const mat = new THREE.MeshStandardMaterial({
         color: 0xffffff,
@@ -1982,7 +1981,7 @@
       });
       mat.extensions = { derivatives: true };
       if (mat.map) configureTextureQuality(mat.map, true);
-      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v13" : "ethos-wc-terrain-v13");
+      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v14" : "ethos-wc-terrain-v14");
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, terrainShaderUniforms);
@@ -2021,15 +2020,14 @@
              uniform sampler2D uSandTex;      uniform float uReadySand;
              uniform sampler2D uMagmaTex;     uniform float uReadyMagma;
              uniform sampler2D uLavaTex;      uniform float uReadyLava;
-             uniform sampler2D uMarbleTex;    uniform float uReadyMarble;
              uniform sampler2D uWaterTex;     uniform float uReadyWater;
              uniform sampler2D uWaterfallTex; uniform float uReadyWaterfall;
              uniform float uTime, uSeaLevel;
              uniform float uScaleGrass, uScaleGround, uScaleDirt, uScaleRock, uScaleMossy, uScaleDesolate;
-             uniform float uScaleSand, uScaleMagma, uScaleLava, uScaleMarble, uScaleWater, uScaleWaterfall;
+             uniform float uScaleSand, uScaleMagma, uScaleLava, uScaleWater, uScaleWaterfall;
              uniform vec2 uPlazaCenter, uPurpleCenter, uVolcanoCenter, uTealCenter, uGoldCenter;
              uniform float uPlazaRadius, uPurpleRadius, uVolcanoRadius, uTealRadius, uGoldRadius;
-             uniform float uOrigTintMix, uInkStrength, uShoreStart, uShoreEnd, uMistHeight, uMistStrength, uDebugZones;
+             uniform float uOrigTintMix, uInkStrength, uShoreStart, uShoreEnd, uMistHeight, uMistStrength, uDebugZones, uWorldScale;
 
              float tb_hash(vec2 p) {
                return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -2138,7 +2136,8 @@
 
              // ── 1. 4방위 산맥 바이옴 구역 (보라색은 북서(NW) 산맥 내부에만 엄격 고정) ──
              float tb_zoneWarp = (tb_macro - 0.5) * 14.0;
-             float tb_purpleGeoGate = smoothstep(-90.0, -145.0, vTriPos.x) * smoothstep(-70.0, -122.0, vTriPos.z);
+             float tb_purpleGeoGate = smoothstep(-90.0 * uWorldScale, -145.0 * uWorldScale, vTriPos.x)
+                                    * smoothstep(-70.0 * uWorldScale, -122.0 * uWorldScale, vTriPos.z);
              float tb_wPurpleZone = (uPurpleRadius > 0.1)
                ? (1.0 - smoothstep(uPurpleRadius * 0.50, uPurpleRadius, length(vTriPos.xz - uPurpleCenter) + tb_zoneWarp * 0.50)) * tb_purpleGeoGate
                : 0.0;
@@ -2209,7 +2208,7 @@
              float tb_wDirt  = tb_flatRem * tb_dirtRatio;
              float tb_wGrass = tb_flatRem * (1.0 - tb_dirtRatio);
 
-             // ── 4. 12종 수채화 타일 2단 샘플링 ────────────────────────────
+             // ── 4. 11종 수채화 타일 2단 샘플링 (marble 미사용 해제) ────────
              vec3 tb_rawGrass    = tb_sampleTri(uGrassTex,    vTriPos, tb_tw, uScaleGrass,    tb_distFade);
              vec3 tb_rawGround   = tb_sampleTri(uGroundTex,   vTriPos, tb_tw, uScaleGround,   tb_distFade);
              vec3 tb_rawDirt     = tb_sampleTri(uDirtTex,     vTriPos, tb_tw, uScaleDirt,     tb_distFade);
@@ -2219,7 +2218,6 @@
              vec3 tb_rawSand     = tb_sampleTri(uSandTex,     vTriPos, tb_tw, uScaleSand,     tb_distFade);
              vec3 tb_rawMagma    = tb_sampleTri(uMagmaTex,    vTriPos, tb_tw, uScaleMagma,    tb_distFade);
              vec3 tb_rawLava     = tb_sampleTri(uLavaTex,     vTriPos + vec3(uTime * 0.42, 0.0, uTime * 0.28), tb_tw, uScaleLava, tb_distFade);
-             vec3 tb_rawMarble   = tb_sampleTri(uMarbleTex,   vTriPos, tb_tw, uScaleMarble,   tb_distFade);
              vec3 tb_rawWater    = tb_sampleTri(uWaterTex,    vTriPos + vec3(uTime * 1.35, 0.0, uTime * 0.85), tb_tw, uScaleWater, tb_distFade);
 
              // (1) 컨셉아트 실측 기반 황금 오커·마른 밀짚 평원 + 차분한 세이지·올리브 이끼 패치
@@ -2257,9 +2255,6 @@
              vec3 tb_cRock = tb_paintTile(tb_rawRock * 0.72, uReadyRock, tb_detailN, vec3(0.09, 0.09, 0.08), vec3(0.36, 0.29, 0.18), 0.34)
                            * tb_strata * tb_cragAO;
 
-             // (5) 대리석 (미사용 시 유지)
-             vec3 tb_cMarble = tb_paintTile(min(tb_rawMarble * 0.56, vec3(0.54)), uReadyMarble, tb_detailN, vec3(0.36, 0.32, 0.24), vec3(0.58, 0.52, 0.42), 0.80);
-
              // (6) 청록 강물 + 수직 폭포
              float tb_wfStreak = smoothstep(0.34, 0.80, tb_fbm(vec2((vTriPos.x + vTriPos.z) * 0.16, vTriPos.y * 0.07 + uTime * 0.98)));
              vec3 tb_riverCol = tb_paintTile(min(tb_rawWater * 0.68, vec3(0.62)), uReadyWater, tb_detailN, vec3(0.03, 0.24, 0.38), vec3(0.16, 0.50, 0.64), 0.82);
@@ -2275,22 +2270,19 @@
              float tb_hDirt   = tb_wDirt   + (tb_luma(tb_cDirt)   - 0.24) * 0.28 * step(0.01, tb_wDirt);
              float tb_hRock   = tb_wRock   + (tb_luma(tb_cRock)   - 0.24) * 0.32 * step(0.01, tb_wRock);
              float tb_hSand   = tb_wSand   + (tb_luma(tb_cSand)   - 0.24) * 0.22 * step(0.01, tb_wSand);
-             float tb_hMarble = tb_wMarble + (tb_luma(tb_cMarble) - 0.24) * 0.22 * step(0.01, tb_wMarble);
              float tb_hWater  = tb_wWater  + 0.18 * step(0.04, tb_wWater);
-             float tb_maxH = max(max(max(tb_hGrass, tb_hDirt), max(tb_hRock, tb_hSand)), max(tb_hMarble, tb_hWater));
+             float tb_maxH = max(max(max(tb_hGrass, tb_hDirt), max(tb_hRock, tb_hSand)), tb_hWater);
              float tb_sharp = 0.15;
              float tb_sGrass  = max(tb_hGrass  - (tb_maxH - tb_sharp), 0.0);
              float tb_sDirt   = max(tb_hDirt   - (tb_maxH - tb_sharp), 0.0);
              float tb_sRock   = max(tb_hRock   - (tb_maxH - tb_sharp), 0.0);
              float tb_sSand   = max(tb_hSand   - (tb_maxH - tb_sharp), 0.0);
-             float tb_sMarble = max(tb_hMarble - (tb_maxH - tb_sharp), 0.0);
              float tb_sWater  = max(tb_hWater  - (tb_maxH - tb_sharp), 0.0);
-             float tb_sSum = max(tb_sGrass + tb_sDirt + tb_sRock + tb_sSand + tb_sMarble + tb_sWater, 0.0001);
+             float tb_sSum = max(tb_sGrass + tb_sDirt + tb_sRock + tb_sSand + tb_sWater, 0.0001);
              vec3 tb_baseCol = (tb_cGrass  * tb_sGrass
                               + tb_cDirt   * tb_sDirt
                               + tb_cRock   * tb_sRock
                               + tb_cSand   * tb_sSand
-                              + tb_cMarble * tb_sMarble
                               + tb_cWater  * tb_sWater) / tb_sSum;
 
              // GLB 원본 색 배치 극미세 융합 (연두색 오염 차단)
@@ -3460,40 +3452,6 @@
       const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
       return s - Math.floor(s);
     }
-    function _lmNoise(x, z) {
-      const ix = Math.floor(x), iz = Math.floor(z);
-      const fx = x - ix, fz = z - iz;
-      const ux = fx * fx * (3 - 2 * fx);
-      const uz = fz * fz * (3 - 2 * fz);
-      const a = _lmHash2(ix, iz);
-      const b = _lmHash2(ix + 1, iz);
-      const c = _lmHash2(ix, iz + 1);
-      const d = _lmHash2(ix + 1, iz + 1);
-      return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
-    }
-
-    function createSculptedRockGeo(radius, detail, seed, yStretch = 1.0) {
-      const geo = new THREE.DodecahedronGeometry(radius, detail);
-      const pos = geo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
-        const n = 0.78 + 0.42 * _lmNoise(vx * 0.45 + seed, vz * 0.45 - seed + vy * 0.35);
-        pos.setXYZ(i, vx * n, vy * n * yStretch, vz * n);
-      }
-      geo.computeVertexNormals();
-      return geo;
-    }
-
-    function addLandmarkMesh(geo, mat, parent, x, y, z, rx = 0, ry = 0, rz = 0) {
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, y, z);
-      m.rotation.set(rx, ry, rz);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      parent.add(m);
-      return m;
-    }
-
     function spawnConceptLandmarks() {
       if (conceptLandmarksSpawned) return;
       conceptLandmarksSpawned = true;
@@ -3502,13 +3460,11 @@
 
       onTileReady("waterfall", (tex) => {
         conceptWaterfallUniforms.uTex1.value = tex; conceptWaterfallUniforms.uReady1.value = 1.0;
-      });
-      onTileReady("waterfall2", (tex) => {
         conceptWaterfallUniforms.uTex2.value = tex; conceptWaterfallUniforms.uReady2.value = 1.0;
       });
 
       // ---------------------------------------------------------------------
-      // (1) 북동(NNE) 비취 절벽 2중 곡면 폭포 (Waterfall_tile + Waterfall_tile_2)
+      // (1) 북동(NNE) 비취 절벽 2중 곡면 폭포 (Waterfall_tile 2중 스크롤)
       // ---------------------------------------------------------------------
       const waterfallMat = new THREE.ShaderMaterial({
         transparent: true,
@@ -3575,7 +3531,7 @@
         const ringMat = new THREE.MeshBasicMaterial({
           color: 0xd2eef5, transparent: true, opacity: 0.56, depthWrite: false
         });
-        onTileReady("waterfall2", (tex) => { ringMat.map = tex; ringMat.needsUpdate = true; });
+        onTileReady("waterfall", (tex) => { ringMat.map = tex; ringMat.needsUpdate = true; });
         const ring = new THREE.Mesh(new THREE.CircleGeometry(width * 0.85, 24), ringMat);
         ring.rotation.x = -Math.PI / 2;
         ring.position.set(outX, botY + 0.22, outZ);
@@ -4621,9 +4577,7 @@
         y: Number(myState.y.toFixed(2)),
         z: Number(myState.z.toFixed(2)),
         rotY: Number(myState.rotY.toFixed(2)),
-        isSwimming: myState.isSwimming,
-        isGM: isTeacherGM,
-        level: myState.level
+        isSwimming: myState.isSwimming
       };
       const moveKey = `${payload.x}|${payload.y}|${payload.z}|${payload.rotY}|${payload.isSwimming}`;
       if (moveKey === lastSentMoveKey) return;
@@ -5009,6 +4963,10 @@
               const prevSpec = myState.spectrum;
               const prevXp = myState.xp;
               const prevLevel = myState.level;
+              const prevMaxXp = myState.maxXp;
+              const prevMaxHp = myState.maxHp;
+              const prevHp = myState.hp;
+              const prevAttackPower = myState.attackPower;
 
               myState.spectrum = clamp(myState.spectrum + ch.spectrumDelta, 0, 100);
               completedNpcIds.add(npc.id);
@@ -5019,6 +4977,10 @@
                 myState.spectrum = prevSpec;
                 myState.xp = prevXp;
                 myState.level = prevLevel;
+                myState.maxXp = prevMaxXp;
+                myState.maxHp = prevMaxHp;
+                myState.hp = prevHp;
+                myState.attackPower = prevAttackPower;
                 completedNpcIds.delete(npc.id);
                 updateHudUI();
                 refreshAvatarNameplate(myAvatar);
@@ -5065,6 +5027,10 @@
         savingChestIds.add(chest.id);
         const prevXp = myState.xp;
         const prevLevel = myState.level;
+        const prevMaxXp = myState.maxXp;
+        const prevMaxHp = myState.maxHp;
+        const prevHp = myState.hp;
+        const prevAttackPower = myState.attackPower;
 
         chest.opened = true;
         openedChestIds.add(chest.id);
@@ -5079,6 +5045,10 @@
           if (chest.beacon) chest.beacon.visible = true;
           myState.xp = prevXp;
           myState.level = prevLevel;
+          myState.maxXp = prevMaxXp;
+          myState.maxHp = prevMaxHp;
+          myState.hp = prevHp;
+          myState.attackPower = prevAttackPower;
           updateHudUI();
           refreshAvatarNameplate(myAvatar);
         }
@@ -6228,7 +6198,7 @@
           myState.nickname = sanitizeText(d.nickname || (isTeacherGM ? "윤리교사(GM)" : "탐험가"), 30);
           myState.job = sanitizeText(d.job || (isTeacherGM ? "아고라 수호자" : "의무론"), 20);
           myState.level = Math.max(1, Math.round(finiteOr(d.level, isTeacherGM ? 99 : 1)));
-          myState.xp = clamp(Math.round(finiteOr(d.xp, 0)), 0, 99);
+          myState.xp = Math.max(0, Math.round(finiteOr(d.xp, 0)));
           myState.spectrum = clamp(Math.round(finiteOr(d.spectrum, 50)), 0, 100);
           myState.steleCount = Math.max(0, Math.round(finiteOr(d.steleCount, 0)));
 
@@ -6286,7 +6256,11 @@
         myState.maxHp = 100 + (myState.level - 1) * 20;
         myState.hp = myState.maxHp;
         myState.maxXp = 100 + (myState.level - 1) * 35;
-        myState.xp = clamp(myState.xp, 0, myState.maxXp);
+        myState.xp = clamp(
+          myState.xp,
+          0,
+          myState.level >= MAX_PLAYER_LEVEL ? myState.maxXp : Math.max(0, myState.maxXp - 1)
+        );
         myState.attackPower = 24 + (myState.level - 1) * 6;
       }
 
