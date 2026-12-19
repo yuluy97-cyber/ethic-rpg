@@ -1045,47 +1045,50 @@
     const INLAND_WATER_PRESETS = [
       {
         id: "highland_source_lake",
-        name: "비취 고원 상류 호수",
+        name: "비취 고원 상류 수원지 호수",
         kind: "lake",
         x: 34 * WORLD_SCALE_MULT,
         z: -78 * WORLD_SCALE_MULT,
-        rx: 21 * WORLD_SCALE_MULT,
-        rz: 16 * WORLD_SCALE_MULT,
-        rotY: -0.18,
-        targetDepth: 2.45, // 깊은 수영 · 낙하 안전
-        slopeDrop: 0.45,
-        flowX: 0.10,
-        flowZ: 0.55
+        rx: 24 * WORLD_SCALE_MULT,
+        rz: 19 * WORLD_SCALE_MULT,
+        rotY: -0.22,
+        targetDepth: 3.10, // 깊은 수원지 호수
+        bedQuantile: 0.34,
+        slopeDrop: 0.20,
+        flowX: -0.10,
+        flowZ: 0.45
       },
       {
         id: "valley_upper_pool",
-        name: "북동 계곡 상류 소(沼)",
+        name: "북동 계곡 상류 분지",
         kind: "river",
         parentId: "highland_source_lake",
-        x: 34 * WORLD_SCALE_MULT,
-        z: -40 * WORLD_SCALE_MULT,
-        rx: 16 * WORLD_SCALE_MULT,
-        rz: 24 * WORLD_SCALE_MULT,
-        rotY: 0.22,
-        targetDepth: 1.90, // 수영 · 낙하 안전
-        slopeDrop: 1.45,
-        flowX: -0.24,
-        flowZ: 1.00
+        x: 33 * WORLD_SCALE_MULT,
+        z: -42 * WORLD_SCALE_MULT,
+        rx: 22 * WORLD_SCALE_MULT,
+        rz: 29 * WORLD_SCALE_MULT,
+        rotY: 0.16,
+        targetDepth: 2.75, // 풍부한 상류 계곡 수량
+        bedQuantile: 0.36,
+        slopeDrop: 0.85,
+        flowX: -0.22,
+        flowZ: 1.05
       },
       {
         id: "central_valley_ford",
-        name: "중앙 계곡 여울 강",
-        kind: "stream",
+        name: "중앙 계곡 본류 강",
+        kind: "river",
         parentId: "valley_upper_pool",
         x: 23 * WORLD_SCALE_MULT,
         z: -4 * WORLD_SCALE_MULT,
-        rx: 12 * WORLD_SCALE_MULT,
-        rz: 26 * WORLD_SCALE_MULT,
-        rotY: 0.34,
-        targetDepth: 0.56, // 얕은 여울: 걸어서 도강 가능 (수영 X, 낙하 시 충격 발생)
-        slopeDrop: 1.25,
-        flowX: -0.32,
-        flowZ: 1.18
+        rx: 20 * WORLD_SCALE_MULT,
+        rz: 31 * WORLD_SCALE_MULT,
+        rotY: 0.24,
+        targetDepth: 2.15, // 끊김 없이 이어지는 중앙 계곡 본류
+        bedQuantile: 0.38,
+        slopeDrop: 0.90,
+        flowX: -0.26,
+        flowZ: 1.25
       },
       {
         id: "south_river_basin",
@@ -1094,13 +1097,14 @@
         parentId: "central_valley_ford",
         x: 16 * WORLD_SCALE_MULT,
         z: 32 * WORLD_SCALE_MULT,
-        rx: 15 * WORLD_SCALE_MULT,
-        rz: 25 * WORLD_SCALE_MULT,
-        rotY: 0.12,
-        targetDepth: 1.75, // 깊은 강: 수영 · 낙하 안전
-        slopeDrop: 1.10,
-        flowX: -0.12,
-        flowZ: 0.96
+        rx: 24 * WORLD_SCALE_MULT,
+        rz: 31 * WORLD_SCALE_MULT,
+        rotY: 0.10,
+        targetDepth: 2.85, // 넓은 하류 본류
+        bedQuantile: 0.40,
+        slopeDrop: 0.80,
+        flowX: -0.14,
+        flowZ: 1.35
       },
       {
         id: "south_river_estuary",
@@ -1110,13 +1114,14 @@
         seaJoin: true,     // 하류 끝 수위를 실제 바다 해수면에 단차 없이 직결
         x: 13 * WORLD_SCALE_MULT,
         z: 68 * WORLD_SCALE_MULT,
-        rx: 20 * WORLD_SCALE_MULT,
-        rz: 28 * WORLD_SCALE_MULT,
-        rotY: 0.06,
-        targetDepth: 1.85, // 하구 수로: 수영 · 바다 연결 구간
-        slopeDrop: 0.95,
+        rx: 30 * WORLD_SCALE_MULT,
+        rz: 36 * WORLD_SCALE_MULT,
+        rotY: 0.04,
+        targetDepth: 3.10, // 풍부하게 펼쳐지는 하구 수로
+        bedQuantile: 0.42,
+        slopeDrop: 0.55,
         flowX: -0.06,
-        flowZ: 0.85
+        flowZ: 1.20
       },
       {
         id: "west_oasis_lake",
@@ -1124,10 +1129,11 @@
         kind: "lake",
         x: -36 * WORLD_SCALE_MULT,
         z: 10 * WORLD_SCALE_MULT,
-        rx: 18 * WORLD_SCALE_MULT,
-        rz: 14 * WORLD_SCALE_MULT,
+        rx: 19 * WORLD_SCALE_MULT,
+        rz: 15 * WORLD_SCALE_MULT,
         rotY: -0.30,
-        targetDepth: 2.15, // 가장자리 얕은 도강 -> 중앙 깊은 수영 & 낙하 안전
+        targetDepth: 2.35, // 가장자리 얕은 도강 -> 중앙 깊은 수영 & 낙하 안전
+        bedQuantile: 0.34,
         slopeDrop: 0.0,
         flowX: 0.0,
         flowZ: 0.0
@@ -1677,7 +1683,7 @@
         topColor:        { value: new THREE.Color(0x3b4d70) },
         midColor:        { value: new THREE.Color(0x7398aa) },
         horizonColor:    { value: new THREE.Color(0xc2c8bc) },
-        volcanoSkyColor: { value: new THREE.Color(0x584654) }, // 적갈색/분홍 번짐 제거 → 화산재 슬레이트
+        volcanoSkyColor: { value: new THREE.Color(0x343842) }, // 화산재 차콜 슬레이트 (붉은 번짐 완전 제거)
         purpleSkyColor:  { value: new THREE.Color(0x383f62) }, // 컨셉아트 좌상단 인디고(#40466d 계열)
         goldSkyColor:    { value: new THREE.Color(0xc9b589) },
         uVolcanoDir:     { value: new THREE.Vector2(-0.38, -0.92).normalize() },
@@ -2296,7 +2302,7 @@
                ? (1.0 - smoothstep(uPurpleRadius * 0.46, uPurpleRadius, length(vTriPos.xz - uPurpleCenter) + tb_zoneWarp * 0.52)) * tb_purpleGeoGate
                : 0.0;
              float tb_wVolcanoZone = (uVolcanoRadius > 0.1)
-               ? (1.0 - smoothstep(uVolcanoRadius * 0.42, uVolcanoRadius, length(vTriPos.xz - uVolcanoCenter) + tb_zoneWarp * 0.58))
+               ? (1.0 - smoothstep(uVolcanoRadius * 0.48, uVolcanoRadius * 1.38, length(vTriPos.xz - uVolcanoCenter) + tb_zoneWarp * 0.58))
                : 0.0;
              float tb_wTealZone = (uTealRadius > 0.1)
                ? (1.0 - smoothstep(uTealRadius * 0.44, uTealRadius, length(vTriPos.xz - uTealCenter) + tb_zoneWarp * 0.70))
@@ -2310,22 +2316,19 @@
              float tb_waterFlat = tb_blueHue * smoothstep(0.11, 0.25, tb_sat) * smoothstep(0.32, 0.64, tb_flat);
              float tb_inlandSubmerged = smoothstep(0.08, -0.35, tb_relWater) * smoothstep(0.20, 0.55, tb_flat);
 
-             float tb_origWaterfall = tb_blueHue * smoothstep(0.14, 0.30, tb_sat) * (1.0 - smoothstep(0.42, 0.76, tb_flat));
-             float tb_tealFallRibbon = (1.0 - smoothstep(0.0, 0.068, abs(tb_fbm(vec2((vTriPos.x + vTriPos.z) * 0.032, 2.3)) - 0.50)))
-                                     * tb_wTealZone
-                                     * (1.0 - smoothstep(0.30, 0.64, tb_flat))
-                                     * smoothstep(uShoreEnd + 2.0, uShoreEnd + 10.0, tb_h);
-             float tb_waterfall = clamp(max(tb_origWaterfall, tb_tealFallRibbon * 0.88), 0.0, 1.0);
-             float tb_wWater = clamp(max(max(tb_waterFlat, tb_waterfall), tb_inlandSubmerged * 0.92), 0.0, 1.0);
+             float tb_origWaterfall = tb_blueHue * smoothstep(0.16, 0.32, tb_sat)
+                                    * (1.0 - smoothstep(0.42, 0.76, tb_flat))
+                                    * smoothstep(-4.0, 1.5, tb_localWaterY - vTriPos.y);
+             float tb_waterfall = clamp(tb_origWaterfall * 0.65, 0.0, 1.0);
+             float tb_wWater = clamp(max(max(tb_waterFlat, tb_waterfall), tb_inlandSubmerged * 0.94), 0.0, 1.0);
 
              float tb_origGreen = (1.0 - smoothstep(42.0, 62.0, tb_hueDist(tb_hDeg, 102.0)))
                                 * smoothstep(0.12, 0.28, tb_sat);
              float tb_origPurple = (1.0 - smoothstep(18.0, 34.0, tb_hueDist(tb_hDeg, 275.0)))
                                  * smoothstep(0.18, 0.36, tb_sat)
                                  * smoothstep(0.24, 0.70, tb_wPurpleZone);
-             float tb_origLavaHot = smoothstep(0.18, 0.36, tb_orig.r - tb_orig.g)
-                                  * smoothstep(0.36, 0.60, tb_orig.r)
-                                  * smoothstep(0.16, 0.50, tb_wVolcanoZone);
+             // 원본 붉은 색조가 화산 산맥 전체로 번지는 현상 차단 (검은 현무암 + 용암 수로 분리)
+             float tb_origLavaHot = 0.0;
 
              // ── 3. 중앙 대륙 황토 흙 분지 + 해변/강변 모래 + 절벽 + 초원 ───────
              float tb_wRock = (1.0 - smoothstep(0.46, 0.79, tb_flat)) * (1.0 - tb_wWater);
@@ -2461,23 +2464,38 @@
              float tb_purpleGlow = tb_purMask * tb_purStrict * tb_purCrack * 0.66;
              tb_baseCol = mix(tb_baseCol, tb_purRock, tb_purMask * 0.92);
 
-             // (b) 북북서(NNW): 화산 현무암 & 용암 (Magma_Crag_tile + lava_tile)
-             float tb_volMask = clamp(max(tb_wVolcanoZone * tb_mtnMask, tb_origLavaHot * 0.92), 0.0, 1.0) * (1.0 - tb_wWater);
+             // (b) 북북서(NNW): 검은 현무암 화산 산맥 + 사면을 따라 흐르는 붉은 용암류
+             float tb_volDist = length(vTriPos.xz - uVolcanoCenter);
+             float tb_volMask = tb_wVolcanoZone * smoothstep(uShoreEnd + 1.2, uShoreEnd + 9.0, tb_h) * (1.0 - tb_wWater);
              float tb_volCore = (uVolcanoRadius > 0.1)
-               ? (1.0 - smoothstep(uVolcanoRadius * 0.18, uVolcanoRadius * 0.64, length(vTriPos.xz - uVolcanoCenter) + tb_zoneWarp * 0.45))
+               ? (1.0 - smoothstep(uVolcanoRadius * 0.12, uVolcanoRadius * 0.82, tb_volDist + tb_zoneWarp * 0.35))
                : 0.0;
-             float tb_magmaHot   = (uReadyMagma > 0.5) ? smoothstep(0.26, 0.60, tb_rawMagma.r - tb_rawMagma.b) * tb_volCore : 0.0;
-             float tb_lavaTexHot = (uReadyLava > 0.5)  ? smoothstep(0.20, 0.56, tb_rawLava.r - tb_rawLava.b)   : 0.65;
-             vec3 tb_basalt = tb_paintTile(tb_rawMagma * 0.80, uReadyMagma, tb_detailN, vec3(0.035, 0.038, 0.058), vec3(0.15, 0.125, 0.145), 0.46) * tb_strata * tb_cragAO;
-             float tb_ridgeVein = (1.0 - smoothstep(0.0, 0.078, abs(tb_fbm(vTriPos.xz * 0.042 + vec2(0.0, vTriPos.y * 0.025)) - 0.5))) * tb_volCore;
-             float tb_lavaVein  = clamp(max(tb_ridgeVein, tb_origLavaHot * 0.94), 0.0, 1.0) * tb_volMask;
-             tb_baseCol = mix(tb_baseCol, tb_basalt, tb_volMask * 0.95);
-             vec3 tb_lavaSurface = (uReadyLava > 0.5)
-               ? min(tb_rawLava * 1.02, vec3(1.0))
-               : mix(vec3(0.90, 0.20, 0.02), vec3(1.00, 0.72, 0.16), smoothstep(0.36, 0.88, tb_lavaVein));
-             tb_baseCol = mix(tb_baseCol, tb_lavaSurface, tb_lavaVein * 0.94);
-             float tb_lavaMask = (uReadyLava > 0.5) ? tb_lavaTexHot : 1.0;
-             float tb_lavaGlow = max(tb_lavaVein * tb_lavaMask, tb_magmaHot * tb_volMask * 0.88);
+
+             // 검은 현무암 암반 (chromaKeep = 0.0으로 주변 산맥의 붉은 번짐 완전 차단)
+             vec3 tb_basaltSrc = mix(tb_rawDesolate, tb_rawRock, 0.45);
+             vec3 tb_basalt = tb_paintTile(tb_basaltSrc * 0.72, max(uReadyDesolate, uReadyRock), tb_detailN, vec3(0.014, 0.016, 0.020), vec3(0.072, 0.078, 0.090), 0.0) * tb_strata * tb_cragAO;
+             tb_basalt *= mix(0.76, 1.08, tb_flat);
+             tb_baseCol = mix(tb_baseCol, tb_basalt, tb_volMask * 0.96);
+
+             // 분화구에서 산맥 사면을 따라 흘러내리는 좁고 선명한 용암 수로
+             vec2 tb_vRel = vTriPos.xz - uVolcanoCenter;
+             float tb_vAng = atan(tb_vRel.y, tb_vRel.x);
+             float tb_vWarp = (tb_fbm(vTriPos.xz * 0.032 + vec2(0.0, tb_volDist * 0.018)) - 0.5) * 0.62;
+             float tb_radStream = pow(max(0.0, cos((tb_vAng + tb_vWarp) * 3.0 + 0.55)), 18.0);
+             float tb_craterRing = 1.0 - smoothstep(uVolcanoRadius * 0.04, uVolcanoRadius * 0.16, tb_volDist);
+             float tb_slopeFlow = smoothstep(0.18, 0.86, 1.0 - tb_flat * 0.65) * tb_volCore;
+             float tb_lavaChannel = clamp(max(tb_radStream * tb_slopeFlow * 1.15, tb_craterRing * 0.95), 0.0, 1.0) * tb_volMask;
+
+             // 용암 수로 가장자리 식은 검은 껍질 + 중심 고온 적황색 용암
+             float tb_lavaCoreMask = smoothstep(0.32, 0.78, tb_lavaChannel);
+             float tb_lavaCrustMask = smoothstep(0.14, 0.42, tb_lavaChannel) * (1.0 - tb_lavaCoreMask);
+             tb_baseCol = mix(tb_baseCol, vec3(0.025, 0.018, 0.020), tb_lavaCrustMask * 0.85);
+
+             vec3 tb_lavaFlowCol = (uReadyLava > 0.5)
+               ? mix(vec3(0.78, 0.12, 0.01), min(tb_rawLava * 1.18, vec3(1.0)), 0.72)
+               : mix(vec3(0.85, 0.12, 0.01), vec3(1.00, 0.68, 0.12), tb_lavaCoreMask);
+             tb_baseCol = mix(tb_baseCol, tb_lavaFlowCol, tb_lavaCoreMask * 0.96);
+             float tb_lavaGlow = tb_lavaCoreMask * (0.72 + 0.28 * tb_fbm(vTriPos.xz * 0.09 - vec2(uTime * 0.25, uTime * 0.35)));
 
              // (c) 북동(NNE): 비취·이끼 폭포 산맥 (Mossy_Stone_tile) — 깊은 비취 이끼 절벽
              float tb_wTeal = tb_wTealZone * tb_mtnMask * (1.0 - tb_wWater) * (1.0 - tb_volMask);
@@ -2514,7 +2532,7 @@
 
              vec3 tb_mistCol = vec3(0.42, 0.54, 0.62);
              tb_mistCol = mix(tb_mistCol, vec3(0.28, 0.31, 0.48), tb_wPurpleZone * tb_elevMtn * 0.55);
-             tb_mistCol = mix(tb_mistCol, vec3(0.34, 0.32, 0.39), tb_wVolcanoZone * 0.45);
+             tb_mistCol = mix(tb_mistCol, vec3(0.22, 0.24, 0.28), tb_wVolcanoZone * 0.48);
              tb_mistCol = mix(tb_mistCol, vec3(0.56, 0.53, 0.44), tb_wGoldZone * 0.36);
              float tb_valleyMist = clamp(
                (1.0 - smoothstep(uShoreStart, uMistHeight, tb_h))
@@ -2589,7 +2607,7 @@
             "#include <emissivemap_fragment>",
             `#include <emissivemap_fragment>
              float tb_pulse = 0.85 + 0.24 * sin(uTime * 1.9);
-             totalEmissiveRadiance += vec3(1.0, 0.36, 0.04) * tb_lavaGlow * 1.65 * tb_pulse;
+             totalEmissiveRadiance += vec3(1.0, 0.30, 0.03) * tb_lavaGlow * 1.85 * tb_pulse;
              totalEmissiveRadiance += vec3(0.58, 0.28, 0.94) * tb_purpleGlow * 0.85 * (0.88 + 0.18 * sin(uTime * 1.3));
              totalEmissiveRadiance += vec3(0.05, 0.36, 0.50) * tb_wWater * 0.18;`
           );
@@ -3641,8 +3659,8 @@
     }
 
     function createInlandWaterSurfaceMesh(zone) {
-      const segsX = 40;
-      const segsZ = 40;
+      const segsX = 56;
+      const segsZ = 56;
       const geo = new THREE.PlaneGeometry(zone.rx * 2.08, zone.rz * 2.08, segsX, segsZ);
       geo.rotateX(-Math.PI / 2);
 
@@ -3667,7 +3685,7 @@
         const wz = zone.z - lx * sinR + lz * cosR;
         const groundY = sampleSurfaceAt(wx, wz, SKY_PROBE_Y).y;
         depths[i] = localWaterY - groundY;
-        maskEdge[i] = clamp(1.0 - smoothstepJS(0.76, 1.02, ellDist), 0, 1);
+        maskEdge[i] = clamp(1.0 - smoothstepJS(0.82, 1.03, ellDist), 0, 1);
       }
       geo.computeVertexNormals();
 
@@ -3732,8 +3750,8 @@
             float rapidFoam = smoothstep(0.75, 0.96, texCol.r) * clamp(length(uFlow) * 0.55, 0.12, 0.65);
             col = mix(col, uFoamCol, clamp(shoreFoam * 0.75 + rapidFoam * 0.45, 0.0, 0.92));
 
-            float alpha = mix(0.48, 0.86, deepFactor) * subMask;
-            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
+            float alpha = mix(0.60, 0.92, deepFactor) * subMask;
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.94));
           }
         `
       });
@@ -3772,31 +3790,39 @@
       if (samples.length === 0) return null;
       samples.sort((a, b) => a - b);
 
-      // 바닥 하위 18% 분위수 기준으로 경사 수면(상류→하류) 및 바다 직결(seaJoin) 수위 자동 보정
+      // 구역별 바닥 분위수(bedQuantile) 기준으로 계곡 폭 전체에 풍부한 수위가 차오르도록 보정
       const seaY = ASSET_MANIFEST.oceanSeaLevel;
-      const bedY = getQuantile(samples, 0.18);
+      const bedQ = clamp(finiteOr(preset.bedQuantile, 0.30), 0.12, 0.55);
+      const bedY = getQuantile(samples, bedQ);
       const drop = Math.max(0, finiteOr(preset.slopeDrop, 0));
 
-      let midY = Math.max(seaY + 0.18, bedY + preset.targetDepth);
+      let midY = Math.max(seaY + 0.22, bedY + preset.targetDepth);
       let surfaceYStart = midY + drop * 0.5;
-      let surfaceYEnd = Math.max(seaY + 0.06, midY - drop * 0.5);
+      let surfaceYEnd = Math.max(seaY + 0.08, midY - drop * 0.5);
 
-      // 상류(parentId)보다 수위가 역전되지 않도록 단조 하강 계단식 보정
+      // 상류(parentId)보다 수위가 역전되거나 과도하게 끊기지 않도록 연속 계단식 보정
       if (preset.parentId) {
         const parentZone = activeWaterZones.find((z) => z.id === preset.parentId);
         if (parentZone) {
-          const maxAllowedStart = Math.max(seaY + 0.12, parentZone.surfaceYEnd + 0.08);
+          const maxAllowedStart = Math.max(seaY + 0.16, parentZone.surfaceYEnd + 0.12);
           if (surfaceYStart > maxAllowedStart) {
             surfaceYStart = maxAllowedStart;
-            surfaceYEnd = Math.max(seaY + 0.05, surfaceYStart - drop);
+            surfaceYEnd = Math.max(seaY + 0.06, surfaceYStart - drop);
+          }
+          const minConnectedStart = Math.max(seaY + 0.14, parentZone.surfaceYEnd - 0.35);
+          if (surfaceYStart < minConnectedStart && !preset.seaJoin) {
+            surfaceYStart = minConnectedStart;
+            surfaceYEnd = Math.max(seaY + 0.06, surfaceYStart - drop);
           }
         }
       }
 
-      // 5단계 강어귀 하구(seaJoin): 하류 끝 수위를 실제 바다 해수면에 정확히 직결
+      // 5단계 강어귀 하구(seaJoin): 상류 본류 수위에서 바다 해수면까지 매끄럽게 직결
       if (preset.seaJoin) {
-        surfaceYEnd = seaY;
-        surfaceYStart = Math.max(seaY + 0.25, Math.min(surfaceYStart, seaY + Math.max(drop, 0.65)));
+        const parentZone = preset.parentId ? activeWaterZones.find((z) => z.id === preset.parentId) : null;
+        surfaceYEnd = seaY + 0.04;
+        const targetStart = parentZone ? parentZone.surfaceYEnd : (seaY + Math.max(drop, 0.85));
+        surfaceYStart = Math.max(seaY + 0.32, Math.min(targetStart, seaY + Math.max(drop * 1.4, 1.35)));
       }
 
       const surfaceY = (surfaceYStart + surfaceYEnd) * 0.5;
@@ -3816,23 +3842,26 @@
     }
 
     // 폭포 하단 용소(깊은 웅덩이) 및 상류 여울 자동 등록
-    function registerWaterfallWaterPool(topX, topZ, outX, outZ, width, topY, botY) {
+    function registerWaterfallWaterPool(topX, topZ, outX, outZ, width, topY, botY, skipTopPool = false) {
       waterfallVolumes.push({ x: topX, z: topZ, outX, outZ, width, topY, botY });
 
-      // 상류 절벽 끝 얕은 여울 (걷기 가능)
-      registerInlandWaterZone({
-        id: `wf_top_${Math.round(topX)}_${Math.round(topZ)}`,
-        name: "폭포 상류 여울",
-        kind: "stream",
-        x: topX,
-        z: topZ,
-        rx: width * 0.95,
-        rz: width * 0.75,
-        rotY: 0,
-        targetDepth: 0.48,
-        flowX: (outX - topX) * 0.08,
-        flowZ: (outZ - topZ) * 0.08
-      });
+      if (!skipTopPool) {
+        // 상류 절벽 끝 얕은 여울 (걷기 가능)
+        registerInlandWaterZone({
+          id: `wf_top_${Math.round(topX)}_${Math.round(topZ)}`,
+          name: "폭포 상류 여울",
+          kind: "stream",
+          x: topX,
+          z: topZ,
+          rx: width * 0.95,
+          rz: width * 0.75,
+          rotY: 0,
+          targetDepth: 0.55,
+          bedQuantile: 0.34,
+          flowX: (outX - topX) * 0.08,
+          flowZ: (outZ - topZ) * 0.08
+        });
+      }
 
       // 하단 깊은 폭포 용소 (수심 2.95m -> 폭포 낙하 시 드랍 데미지 완전 미적용)
       registerInlandWaterZone({
@@ -3841,12 +3870,13 @@
         kind: "plunge",
         x: outX,
         z: outZ,
-        rx: Math.max(width * 1.45, 11.5),
-        rz: Math.max(width * 1.35, 10.5),
+        rx: Math.max(width * 1.50, 12.5),
+        rz: Math.max(width * 1.40, 11.5),
         rotY: 0,
         targetDepth: 2.95,
-        flowX: (outX - topX) * 0.05,
-        flowZ: (outZ - topZ) * 0.05
+        bedQuantile: 0.36,
+        flowX: (outX - topX) * 0.06,
+        flowZ: (outZ - topZ) * 0.06
       });
     }
 
@@ -4013,80 +4043,377 @@
         `
       });
 
-      function addCurvedWaterfall(x, z, width, rotY, forwardDist) {
-        const topY = sampleSurfaceAt(x, z, SKY_PROBE_Y).y;
-        const outX = x + Math.sin(rotY) * forwardDist;
-        const outZ = z + Math.cos(rotY) * forwardDist;
-        const botSample = sampleSurfaceAt(outX, outZ, SKY_PROBE_Y).y;
-        const botY = Math.max(seaY - 0.1, Math.min(botSample, topY - 10.0));
-        if (topY - botY < 5.0) return;
-
-        const geo = new THREE.PlaneGeometry(width, 1, 12, 26);
-        const pos = geo.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-          const px = pos.getX(i);
-          const fallT = 1.0 - (pos.getY(i) + 0.5);
-          const py = topY - Math.pow(fallT, 1.42) * (topY - botY);
-          const pz = Math.sin(fallT * Math.PI * 0.52) * forwardDist;
-          const flare = 1.0 + fallT * 0.28;
-          pos.setXYZ(i, px * flare, py, pz);
-        }
-        geo.computeVertexNormals();
-        const mesh = new THREE.Mesh(geo, waterfallMat);
-        mesh.position.set(x, 0, z);
-        mesh.rotation.y = rotY;
-        conceptDecorGroup.add(mesh);
-
-        // 하단 물보라 거품 링
-        const ringMat = new THREE.MeshBasicMaterial({
-          color: 0xd2eef5, transparent: true, opacity: 0.56, depthWrite: false
-        });
-        onTileReady("waterfall", (tex) => { ringMat.map = tex; ringMat.needsUpdate = true; });
-        const ring = new THREE.Mesh(new THREE.CircleGeometry(width * 0.85, 24), ringMat);
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.set(outX, botY + 0.22, outZ);
-        conceptDecorGroup.add(ring);
-        conceptSplashRings.push({ mesh: ring, phase: x * 0.17 });
-        // 폭포 상류 여울 + 하단 깊은 용소(수심 ~2.95m, 낙하 데미지 미적용) 등록
-        registerWaterfallWaterPool(x, z, outX, outZ, width, topY, botY);
+      function sampleTerrainGradient(x, z, eps = 1.6) {
+        const hL = sampleSurfaceAt(x - eps, z, SKY_PROBE_Y).y;
+        const hR = sampleSurfaceAt(x + eps, z, SKY_PROBE_Y).y;
+        const hU = sampleSurfaceAt(x, z - eps, SKY_PROBE_Y).y;
+        const hD = sampleSurfaceAt(x, z + eps, SKY_PROBE_Y).y;
+        return { gx: (hR - hL) / (2 * eps), gz: (hD - hU) / (2 * eps) };
       }
 
-      // 북동(NNE) 비취 산맥 절벽을 따라 3갈래 폭포 배치 (1.5배 스케일 연동)
+      function findSpillwayNotch(seedX, seedZ, targetX, targetZ, searchRad = 14) {
+        let best = null;
+        const step = 3.0;
+        for (let dx = -searchRad; dx <= searchRad; dx += step) {
+          for (let dz = -searchRad; dz <= searchRad; dz += step) {
+            const px = seedX + dx;
+            const pz = seedZ + dz;
+            const s = sampleSurfaceAt(px, pz, SKY_PROBE_Y);
+            if (!s.found) continue;
+            const dirLen = Math.max(1, Math.hypot(targetX - px, targetZ - pz));
+            const dxN = (targetX - px) / dirLen;
+            const dzN = (targetZ - pz) / dirLen;
+            const aheadY = sampleSurfaceAt(px + dxN * 9.0, pz + dzN * 9.0, SKY_PROBE_Y).y;
+            const backY  = sampleSurfaceAt(px - dxN * 5.0, pz - dzN * 5.0, SKY_PROBE_Y).y;
+            const drop = s.y - aheadY;
+            // 산봉우리 꼭대기(뒤쪽이 급격히 떨어지는 첨봉)는 제외하고 계곡 안부/유출 턱 선호
+            if (drop < 4.5 || backY < s.y - 3.2) continue;
+            const notchScore = drop * 1.4 - (s.y - seaY) * 0.25 - Math.abs(backY - s.y) * 0.6;
+            if (!best || notchScore > best.score) {
+              best = { x: px, z: pz, y: s.y, score: notchScore };
+            }
+          }
+        }
+        return best;
+      }
+
+      function buildTerrainFollowingWaterfall(seedX, seedZ, targetZone, width) {
+        if (!targetZone) return;
+        const notch = findSpillwayNotch(seedX, seedZ, targetZone.x, targetZone.z, 15 * SCALE_VS_V7);
+        if (!notch) return;
+
+        // 1) 상류 발원 여울(수원지) 자동 생성 — 폭포가 봉우리가 아닌 물길에서 발원
+        const srcDirLen = Math.max(1, Math.hypot(targetZone.x - notch.x, targetZone.z - notch.z));
+        const toTargetX = (targetZone.x - notch.x) / srcDirLen;
+        const toTargetZ = (targetZone.z - notch.z) / srcDirLen;
+        const srcPoolX = notch.x - toTargetX * (width * 0.65);
+        const srcPoolZ = notch.z - toTargetZ * (width * 0.65);
+        const srcPool = registerInlandWaterZone({
+          id: `wf_src_${Math.round(notch.x)}_${Math.round(notch.z)}`,
+          name: "폭포 발원 여울",
+          kind: "stream",
+          x: srcPoolX,
+          z: srcPoolZ,
+          rx: Math.max(width * 1.25, 7.5),
+          rz: Math.max(width * 1.15, 7.0),
+          rotY: Math.atan2(toTargetX, toTargetZ),
+          targetDepth: 0.72,
+          bedQuantile: 0.35,
+          flowX: toTargetX * 0.7,
+          flowZ: toTargetZ * 0.7
+        });
+
+        // 2) 지형 최대 경사 + 목표 계곡 방향으로 단조 하강 경로 추적
+        const pts = [];
+        let cx = notch.x;
+        let cz = notch.z;
+        let cy = srcPool ? Math.max(notch.y, srcPool.surfaceY) : (notch.y + 0.15);
+        const stepDist = 1.75;
+        const maxSteps = 44;
+        const targetWaterY = Math.max(seaY + 0.2, targetZone.surfaceY);
+
+        pts.push({ x: srcPoolX, y: cy - 0.05, z: srcPoolZ, steep: 0.0 });
+        pts.push({ x: cx, y: cy, z: cz, steep: 0.15 });
+
+        for (let step = 0; step < maxSteps; step++) {
+          const { gx, gz } = sampleTerrainGradient(cx, cz, 1.8);
+          const gLen = Math.hypot(gx, gz);
+          const dtx = targetZone.x - cx;
+          const dtz = targetZone.z - cz;
+          const dtLen = Math.max(1e-4, Math.hypot(dtx, dtz));
+
+          const downX = gLen > 0.05 ? (-gx / gLen) : (dtx / dtLen);
+          const downZ = gLen > 0.05 ? (-gz / gLen) : (dtz / dtLen);
+          const steerW = clamp(gLen * 0.75, 0.35, 0.85);
+          let dirX = downX * steerW + (dtx / dtLen) * (1.0 - steerW);
+          let dirZ = downZ * steerW + (dtz / dtLen) * (1.0 - steerW);
+          const dNorm = Math.max(1e-4, Math.hypot(dirX, dirZ));
+          dirX /= dNorm;
+          dirZ /= dNorm;
+
+          const nx = cx + dirX * stepDist;
+          const nz = cz + dirZ * stepDist;
+          const ns = sampleSurfaceAt(nx, nz, SKY_PROBE_Y);
+          if (!ns.found) break;
+
+          const rawDrop = cy - ns.y;
+          const ny = Math.min(cy - 0.04, ns.y);
+          const steep = clamp(rawDrop / stepDist, 0.0, 2.5);
+          pts.push({ x: nx, y: ny, z: nz, steep });
+          cx = nx;
+          cz = nz;
+          cy = ny;
+
+          if (ny <= targetWaterY + 0.30 || (step > 8 && steep < 0.08 && (notch.y - ny) > 6.0)) {
+            break;
+          }
+        }
+
+        const totalDrop = pts[0].y - pts[pts.length - 1].y;
+        if (pts.length < 5 || totalDrop < 5.0) return;
+
+        const endPt = pts[pts.length - 1];
+        const plungeBotY = Math.max(seaY, endPt.y);
+
+        // 3) 지형 경사 밀착 3D 폭포 리본 메쉬 생성
+        const cols = 10;
+        const rows = pts.length;
+        const positions = new Float32Array(rows * (cols + 1) * 3);
+        const uvs = new Float32Array(rows * (cols + 1) * 2);
+        const indices = [];
+
+        for (let r = 0; r < rows; r++) {
+          const p = pts[r];
+          const pPrev = pts[Math.max(0, r - 1)];
+          const pNext = pts[Math.min(rows - 1, r + 1)];
+          let tx = pNext.x - pPrev.x;
+          let tz = pNext.z - pPrev.z;
+          const tLen = Math.max(1e-4, Math.hypot(tx, tz));
+          tx /= tLen;
+          tz /= tLen;
+          const rx = -tz;
+          const rz = tx;
+
+          const v = 1.0 - r / (rows - 1);
+          const fallT = r / (rows - 1);
+          const halfW = width * (0.38 + fallT * 0.30);
+          const lift = 0.24 + clamp(p.steep, 0, 1.4) * 0.42;
+
+          for (let c = 0; c <= cols; c++) {
+            const u = c / cols;
+            const side = (u - 0.5) * 2.0;
+            const vx = p.x + rx * side * halfW;
+            const vz = p.z + rz * side * halfW;
+            const groundH = sampleSurfaceAt(vx, vz, SKY_PROBE_Y).y;
+            const arch = (1.0 - side * side) * 0.22;
+            const vy = (r === rows - 1)
+              ? plungeBotY - 0.35
+              : Math.min(p.y + lift + arch, Math.max(groundH + 0.18, p.y + lift * 0.5));
+
+            const idx = r * (cols + 1) + c;
+            positions[idx * 3 + 0] = vx;
+            positions[idx * 3 + 1] = vy;
+            positions[idx * 3 + 2] = vz;
+            uvs[idx * 2 + 0] = u;
+            uvs[idx * 2 + 1] = v;
+          }
+        }
+
+        for (let r = 0; r < rows - 1; r++) {
+          for (let c = 0; c < cols; c++) {
+            const a = r * (cols + 1) + c;
+            const b = a + 1;
+            const d = (r + 1) * (cols + 1) + c;
+            const e = d + 1;
+            indices.push(a, d, b, b, d, e);
+          }
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+
+        const mesh = new THREE.Mesh(geo, waterfallMat);
+        conceptDecorGroup.add(mesh);
+
+        // 4) 하단 용소(깊은 웅덩이) + 물보라 링 + 본류 연결 지류 자동 생성
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0xd2eef5, transparent: true, opacity: 0.58, depthWrite: false
+        });
+        onTileReady("waterfall", (tex) => { ringMat.map = tex; ringMat.needsUpdate = true; });
+        const ring = new THREE.Mesh(new THREE.CircleGeometry(width * 0.92, 24), ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(endPt.x, plungeBotY + 0.24, endPt.z);
+        conceptDecorGroup.add(ring);
+        conceptSplashRings.push({ mesh: ring, phase: endPt.x * 0.17 });
+
+        registerWaterfallWaterPool(notch.x, notch.z, endPt.x, endPt.z, width, notch.y, plungeBotY, true);
+
+        const distToMain = Math.hypot(targetZone.x - endPt.x, targetZone.z - endPt.z);
+        if (distToMain > width * 0.9) {
+          const midX = (endPt.x + targetZone.x) * 0.5;
+          const midZ = (endPt.z + targetZone.z) * 0.5;
+          const outAng = Math.atan2(targetZone.x - endPt.x, targetZone.z - endPt.z);
+          registerInlandWaterZone({
+            id: `wf_feeder_${Math.round(endPt.x)}_${Math.round(endPt.z)}`,
+            name: "폭포 합류 지류",
+            kind: "stream",
+            x: midX,
+            z: midZ,
+            rx: Math.max(width * 0.85, 7.5),
+            rz: distToMain * 0.58,
+            rotY: outAng,
+            targetDepth: 1.45,
+            bedQuantile: 0.36,
+            slopeDrop: Math.max(0.2, plungeBotY - targetWaterY),
+            flowX: ((targetZone.x - endPt.x) / distToMain) * 1.15,
+            flowZ: ((targetZone.z - endPt.z) / distToMain) * 1.15
+          });
+        }
+      }
+
+      // 상류 호수 유출 폭포 + 북동 계곡 벽면 지류 폭포를 실제 계곡 본류와 연결 배치
       const [tcx, tcz] = TERRAIN_BLEND_CONFIG.tealCenter;
-      const wfCandidates = [
-        [tcx - 14 * SCALE_VS_V7, tcz + 32 * SCALE_VS_V7, 9.5 * SCALE_VS_V7,  0.12, 12.0 * SCALE_VS_V7],
-        [tcx + 12 * SCALE_VS_V7, tcz + 26 * SCALE_VS_V7, 7.2 * SCALE_VS_V7, -0.22, 10.5 * SCALE_VS_V7],
-        [tcx - 32 * SCALE_VS_V7, tcz + 42 * SCALE_VS_V7, 6.4 * SCALE_VS_V7,  0.34,  9.5 * SCALE_VS_V7]
-      ];
-      wfCandidates.forEach(([wx, wz, ww, wRot, wFwd]) => addCurvedWaterfall(wx, wz, ww, wRot, wFwd));
+      const sourceLakeZone = activeWaterZones.find((z) => z.id === "highland_source_lake") || activeWaterZones[0];
+      const upperPoolZone = activeWaterZones.find((z) => z.id === "valley_upper_pool") || activeWaterZones[1];
+      const centralFordZone = activeWaterZones.find((z) => z.id === "central_valley_ford") || activeWaterZones[2];
+
+      if (sourceLakeZone && upperPoolZone) {
+        buildTerrainFollowingWaterfall(sourceLakeZone.x, sourceLakeZone.z + sourceLakeZone.rz * 0.72, upperPoolZone, 8.8 * SCALE_VS_V7);
+      }
+      if (upperPoolZone) {
+        buildTerrainFollowingWaterfall(tcx - 10 * SCALE_VS_V7, tcz + 26 * SCALE_VS_V7, upperPoolZone, 7.0 * SCALE_VS_V7);
+      }
+      if (centralFordZone) {
+        buildTerrainFollowingWaterfall(tcx - 24 * SCALE_VS_V7, tcz + 46 * SCALE_VS_V7, centralFordZone, 6.2 * SCALE_VS_V7);
+      }
 
       // ---------------------------------------------------------------------
-      // (2) 화산(NNW) 용암 발광 라이트 · 상승 불씨(Ember) · 연기/물안개 자연 효과
-      //     (신전·파빌리온·열주·수목·고사목·조형 바위 등 구조물/소품은 추후 배치 예정으로 제거)
+      // (2) 화산(NNW) 지형 추종 3D 용암류 · 국소 광원 · 상승 불씨 · 화산재 연기
+      //     (주변 산맥은 검은 현무암 유지, 용암 수로에만 붉은 발광 집중)
       // ---------------------------------------------------------------------
       const [vcx, vcz] = TERRAIN_BLEND_CONFIG.volcanoCenter;
-      const lavaOffsets = [
-        [0, 0, 22, 95 * SCALE_VS_V7],
-        [-14 * SCALE_VS_V7, 16 * SCALE_VS_V7, 14, 68 * SCALE_VS_V7],
-        [ 16 * SCALE_VS_V7, 14 * SCALE_VS_V7, 14, 68 * SCALE_VS_V7],
-        [  4 * SCALE_VS_V7, 34 * SCALE_VS_V7, 12, 58 * SCALE_VS_V7]
-      ];
-      lavaOffsets.forEach(([ox, oz, inten, dist], idx) => {
-        const lx = vcx + ox;
-        const lz = vcz + oz;
-        const ly = sampleSurfaceAt(lx, lz, SKY_PROBE_Y).y + 5.0 * SCALE_VS_V7;
-        const pl = new THREE.PointLight(0xff4d0a, inten, dist, 1.5);
-        pl.position.set(lx, ly, lz);
-        conceptDecorGroup.add(pl);
-        conceptLavaLights.push({ light: pl, base: inten, phase: idx * 1.43 });
+
+      // 화산 정상(최고점) 탐색
+      let peakX = vcx, peakZ = vcz, peakY = sampleSurfaceAt(vcx, vcz, SKY_PROBE_Y).y;
+      for (let ox = -24; ox <= 24; ox += 4) {
+        for (let oz = -24; oz <= 24; oz += 4) {
+          const s = sampleSurfaceAt(vcx + ox, vcz + oz, SKY_PROBE_Y);
+          if (s.found && s.y > peakY) {
+            peakY = s.y; peakX = vcx + ox; peakZ = vcz + oz;
+          }
+        }
+      }
+
+      // 지형 추종 3D 용암류 셰이더 (가장자리 식은 검은 껍질 + 중심 붉은 용암 흐름)
+      const lavaRiverMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: terrainShaderUniforms.uTime,
+          uLavaTex: terrainShaderUniforms.uLavaTex,
+          uReady: terrainShaderUniforms.uReadyLava
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime, uReady;
+          uniform sampler2D uLavaTex;
+          varying vec2 vUv;
+          void main() {
+            float edge = abs(vUv.x - 0.5) * 2.0;
+            float alpha = smoothstep(1.0, 0.62, edge) * smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.90, vUv.y);
+            if (alpha <= 0.01) discard;
+            vec2 flowUv = vec2(vUv.x * 1.4, vUv.y * 4.2 + uTime * 0.24);
+            vec3 tex = (uReady > 0.5) ? texture2D(uLavaTex, flowUv).rgb : vec3(0.95, 0.34, 0.04);
+            float heat = smoothstep(0.82, 0.12, edge) * smoothstep(0.08, 0.55, vUv.y);
+            vec3 crustCol = vec3(0.05, 0.04, 0.05);
+            vec3 hotCol = mix(vec3(0.88, 0.14, 0.02), vec3(1.0, 0.72, 0.15), heat) * (0.78 + 0.45 * tex.r);
+            vec3 col = mix(crustCol, hotCol, smoothstep(0.15, 0.58, heat));
+            gl_FragColor = vec4(col, alpha * 0.95);
+          }
+        `
       });
+
+      function addTerrainLavaStream(startAng, width) {
+        const pts = [];
+        let lx = peakX + Math.cos(startAng) * 5.0;
+        let lz = peakZ + Math.sin(startAng) * 5.0;
+        let ly = sampleSurfaceAt(lx, lz, SKY_PROBE_Y).y;
+        const step = 2.4;
+        for (let i = 0; i < 34; i++) {
+          pts.push({ x: lx, y: ly, z: lz });
+          const { gx, gz } = sampleTerrainGradient(lx, lz, 2.2);
+          const gLen = Math.hypot(gx, gz);
+          const outX = Math.cos(startAng);
+          const outZ = Math.sin(startAng);
+          const dx = gLen > 0.04 ? (-gx / gLen) * 0.72 + outX * 0.28 : outX;
+          const dz = gLen > 0.04 ? (-gz / gLen) * 0.72 + outZ * 0.28 : outZ;
+          const dNorm = Math.max(1e-4, Math.hypot(dx, dz));
+          lx += (dx / dNorm) * step;
+          lz += (dz / dNorm) * step;
+          const s = sampleSurfaceAt(lx, lz, SKY_PROBE_Y);
+          if (!s.found || s.y <= seaY + 3.0) break;
+          ly = Math.min(ly - 0.03, s.y);
+        }
+        if (pts.length < 6) return;
+
+        const cols = 8;
+        const rows = pts.length;
+        const posArr = new Float32Array(rows * (cols + 1) * 3);
+        const uvArr = new Float32Array(rows * (cols + 1) * 2);
+        const idxArr = [];
+        for (let r = 0; r < rows; r++) {
+          const p = pts[r];
+          const p0 = pts[Math.max(0, r - 1)];
+          const p1 = pts[Math.min(rows - 1, r + 1)];
+          let tx = p1.x - p0.x, tz = p1.z - p0.z;
+          const tl = Math.max(1e-4, Math.hypot(tx, tz));
+          tx /= tl; tz /= tl;
+          const rx = -tz, rz = tx;
+          const v = 1.0 - r / (rows - 1);
+          const halfW = width * (0.58 - (r / (rows - 1)) * 0.22);
+          for (let c = 0; c <= cols; c++) {
+            const u = c / cols;
+            const side = (u - 0.5) * 2.0;
+            const vx = p.x + rx * side * halfW;
+            const vz = p.z + rz * side * halfW;
+            const gy = sampleSurfaceAt(vx, vz, SKY_PROBE_Y).y;
+            const idx = r * (cols + 1) + c;
+            posArr[idx * 3 + 0] = vx;
+            posArr[idx * 3 + 1] = gy + 0.16 + (1.0 - side * side) * 0.14;
+            posArr[idx * 3 + 2] = vz;
+            uvArr[idx * 2 + 0] = u;
+            uvArr[idx * 2 + 1] = v;
+          }
+        }
+        for (let r = 0; r < rows - 1; r++) {
+          for (let c = 0; c < cols; c++) {
+            const a = r * (cols + 1) + c;
+            const b = a + 1;
+            const d = (r + 1) * (cols + 1) + c;
+            const e = d + 1;
+            idxArr.push(a, d, b, b, d, e);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(posArr, 3));
+        geo.setAttribute("uv", new THREE.BufferAttribute(uvArr, 2));
+        geo.setIndex(idxArr);
+        geo.computeVertexNormals();
+        conceptDecorGroup.add(new THREE.Mesh(geo, lavaRiverMat));
+
+        // 용암 수로 중간 국소 광원 (반경을 제한해 주변 검은 현무암이 붉게 물들지 않게 보호)
+        const midPt = pts[Math.floor(pts.length * 0.42)];
+        const pl = new THREE.PointLight(0xff4208, 5.5, 32 * SCALE_VS_V7, 2.0);
+        pl.position.set(midPt.x, midPt.y + 3.0, midPt.z);
+        conceptDecorGroup.add(pl);
+        conceptLavaLights.push({ light: pl, base: 5.5, phase: startAng * 2.1 });
+      }
+
+      // 화산 정상에서 남동·남서·동쪽 사면을 따라 흐르는 3갈래 붉은 용암류
+      [0.65, 1.55, 2.45].forEach((ang, idx) => addTerrainLavaStream(ang, (4.8 - idx * 0.5) * SCALE_VS_V7));
+
+      // 분화구 중심 국소 광원 1개
+      const craterLight = new THREE.PointLight(0xff4d0a, 7.5, 40 * SCALE_VS_V7, 2.0);
+      craterLight.position.set(peakX, peakY + 4.5, peakZ);
+      conceptDecorGroup.add(craterLight);
+      conceptLavaLights.push({ light: craterLight, base: 7.5, phase: 0.0 });
 
       // 화산 상승 불씨(Ember) 파티클 (220개, 1.5배 반경·고도 연동)
       const EMBER_COUNT = 220;
       const emberPos = new Float32Array(EMBER_COUNT * 3);
       conceptEmberSeed = new Float32Array(EMBER_COUNT);
       conceptEmberBaseY = new Float32Array(EMBER_COUNT);
-      const volPeakY = sampleSurfaceAt(vcx, vcz, SKY_PROBE_Y).y;
+      const volPeakY = peakY;
       for (let i = 0; i < EMBER_COUNT; i++) {
         const ang = _lmHash2(i, 2.7) * Math.PI * 2;
         const rad = _lmHash2(i, 9.1) * 44.0 * SCALE_VS_V7;
@@ -5941,7 +6268,7 @@
               const dV = Math.hypot(wx - vC[0], wz - vC[1]) / Math.max(1, vR);
               const dT = Math.hypot(wx - tC[0], wz - tC[1]) / Math.max(1, tR);
               const dG = Math.hypot(wx - gC[0], wz - gC[1]) / Math.max(1, gR);
-              if (dV < 1.0 && wx < 0) { r = 138; g = 62; b = 58; }
+              if (dV < 1.18 && wx < 10 * WORLD_SCALE_MULT) { r = 50; g = 52; b = 58; }
               else if (dP < 1.0 && wx < -90 * WORLD_SCALE_MULT && wz < -70 * WORLD_SCALE_MULT) { r = 112; g = 92; b = 166; }
               else if (dT < 1.0) { r = 74; g = 134; b = 122; }
               else if (dG < 1.0) { r = 186; g = 152; b = 88; }
