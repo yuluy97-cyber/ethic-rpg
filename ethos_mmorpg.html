@@ -917,8 +917,9 @@
     // =========================================================================
     const ASSET_MANIFEST = {
       worldMap: "./models/world_map.glb",
-      worldMapTargetWidth: 650,   // 기존 260m 대비 2.5배 확장 (2배: 520, 3배: 780)
-      worldMapHeightScale: 1.72,  // 컨셉아트 산맥·협곡 실루엣 복원 (최고봉 ~98m)
+      worldMapTargetWidth: 975,   // v7.1(650m) 대비 1.5배 확장 (초기 260m 대비 3.75배)
+      worldMapHeightScale: 1.72,  // 컨셉아트 산맥·협곡 실루엣 복원 (확장 대륙 최고봉 ~147m)
+      islandSubmergeOffset: 1.65, // 섬 외곽 해안·만(Cove)·저지대 소폭 침수 보정치(m)
       oceanSeaLevel: -2.20,       // 초기 해수면 안전 하한 — GLB 스캔 후 해안선·수평선 정밀 정렬
       terrainSideDouble: true,    // Meshy 모델 일부 뒷면 누락 방지
       worldMapRotX: 0,
@@ -959,10 +960,11 @@
     };
 
     const WORLD_SCALE_MULT = ASSET_MANIFEST.worldMapTargetWidth / 260;
-    const WORLD_BOUND_RADIUS = Math.round(132 * WORLD_SCALE_MULT);   // 650m 기준 330m
-    const WORLD_CLAMP_LIMIT = Math.round(140 * WORLD_SCALE_MULT);    // 원격 유저 클램프 350m
-    const STELE_CLAMP_LIMIT = Math.round(135 * WORLD_SCALE_MULT);    // 비석 클램프 338m
-    const SKY_PROBE_Y = 600;                                         // 확대된 산봉우리 상공 탐색 높이
+    const SCALE_VS_V7 = ASSET_MANIFEST.worldMapTargetWidth / 650;    // v7.1 대비 상대 스케일(1.5)
+    const WORLD_BOUND_RADIUS = Math.round(132 * WORLD_SCALE_MULT);   // 975m 기준 495m
+    const WORLD_CLAMP_LIMIT = Math.round(140 * WORLD_SCALE_MULT);    // 원격 유저 클램프 525m
+    const STELE_CLAMP_LIMIT = Math.round(135 * WORLD_SCALE_MULT);    // 비석 클램프 506m
+    const SKY_PROBE_Y = 900;                                         // 1.5배 확장 산봉우리 상공 안전 탐색 높이
 
     // =========================================================================
     // 🎨 [컨셉아트 정밀 매핑 v7.1] 수채화 톤·타일 스케일·4방위 바이옴 정밀 동기화
@@ -1001,9 +1003,9 @@
 
       origTintMix:    0.14,  // 원형 GLB 음영·색감 미세 보존 (0.08 → 0.14)
       inkStrength:    0.62,  // 컨셉아트 수채화 절벽 윤곽선 강화 (0.50 → 0.62)
-      shoreBandStart: -1.40,
-      shoreBandEnd:    3.10,
-      mistHeight:     46.0,  // 산맥 하단·협곡 대기 안개 높이 상향
+      shoreBandStart: -1.80,
+      shoreBandEnd:    3.60,
+      mistHeight:     Math.round(46.0 * SCALE_VS_V7),  // 1.5배 확장 산맥 하단·협곡 대기 안개 높이 연동
       mistStrength:   0.26,  // 컨셉아트 청회색 수채화 원근감 복원 (0.10 → 0.26)
       debugZones:     false
     };
@@ -1038,60 +1040,83 @@
       waterfallDragVelY: -7.5      // 폭포 수류 내부 낙하 시 유체 저항 종단속도
     };
 
-    // 컨셉아트 지대별 내륙 수계(고원 호수 · 폭포 용소 · 계곡 강 · 서부 계곡 호수)
-    // 실제 GLB 지형 높이를 스캔한 뒤 각 구역 바닥(bedY) + targetDepth로 수면 높이를 자동 보정
+    // 컨셉아트 지대별 내륙 수계(고원 호수 → 계곡 상류 소 → 여울 강 → 하류 본류 → 강어귀 하구 → 바다 직결)
+    // 실제 GLB 지형 높이를 스캔한 뒤 단조 하강 경사 수면(slopeDrop)과 바다 직결(seaJoin)을 자동 보정
     const INLAND_WATER_PRESETS = [
       {
         id: "highland_source_lake",
         name: "비취 고원 상류 호수",
         kind: "lake",
         x: 34 * WORLD_SCALE_MULT,
-        z: -80 * WORLD_SCALE_MULT,
-        rx: 20 * WORLD_SCALE_MULT,
-        rz: 14 * WORLD_SCALE_MULT,
-        rotY: -0.20,
-        targetDepth: 2.35, // 깊은 수영 · 낙하 안전
-        flowX: 0.15,
-        flowZ: 0.45
+        z: -78 * WORLD_SCALE_MULT,
+        rx: 21 * WORLD_SCALE_MULT,
+        rz: 16 * WORLD_SCALE_MULT,
+        rotY: -0.18,
+        targetDepth: 2.45, // 깊은 수영 · 낙하 안전
+        slopeDrop: 0.45,
+        flowX: 0.10,
+        flowZ: 0.55
       },
       {
         id: "valley_upper_pool",
         name: "북동 계곡 상류 소(沼)",
         kind: "river",
-        x: 36 * WORLD_SCALE_MULT,
-        z: -36 * WORLD_SCALE_MULT,
-        rx: 15 * WORLD_SCALE_MULT,
-        rz: 20 * WORLD_SCALE_MULT,
-        rotY: 0.25,
-        targetDepth: 1.75, // 수영 · 낙하 안전
-        flowX: -0.25,
-        flowZ: 0.95
+        parentId: "highland_source_lake",
+        x: 34 * WORLD_SCALE_MULT,
+        z: -40 * WORLD_SCALE_MULT,
+        rx: 16 * WORLD_SCALE_MULT,
+        rz: 24 * WORLD_SCALE_MULT,
+        rotY: 0.22,
+        targetDepth: 1.90, // 수영 · 낙하 안전
+        slopeDrop: 1.45,
+        flowX: -0.24,
+        flowZ: 1.00
       },
       {
         id: "central_valley_ford",
         name: "중앙 계곡 여울 강",
         kind: "stream",
-        x: 22 * WORLD_SCALE_MULT,
+        parentId: "valley_upper_pool",
+        x: 23 * WORLD_SCALE_MULT,
         z: -4 * WORLD_SCALE_MULT,
-        rx: 11 * WORLD_SCALE_MULT,
-        rz: 24 * WORLD_SCALE_MULT,
-        rotY: 0.38,
-        targetDepth: 0.54, // 얕은 여울: 걸어서 도강 가능 (수영 X, 낙하 시 충격 발생)
-        flowX: -0.35,
-        flowZ: 1.15
+        rx: 12 * WORLD_SCALE_MULT,
+        rz: 26 * WORLD_SCALE_MULT,
+        rotY: 0.34,
+        targetDepth: 0.56, // 얕은 여울: 걸어서 도강 가능 (수영 X, 낙하 시 충격 발생)
+        slopeDrop: 1.25,
+        flowX: -0.32,
+        flowZ: 1.18
       },
       {
         id: "south_river_basin",
-        name: "남동 하류 강어귀",
+        name: "남동 하류 본류 강",
         kind: "river",
+        parentId: "central_valley_ford",
         x: 16 * WORLD_SCALE_MULT,
-        z: 30 * WORLD_SCALE_MULT,
-        rx: 14 * WORLD_SCALE_MULT,
-        rz: 22 * WORLD_SCALE_MULT,
+        z: 32 * WORLD_SCALE_MULT,
+        rx: 15 * WORLD_SCALE_MULT,
+        rz: 25 * WORLD_SCALE_MULT,
         rotY: 0.12,
-        targetDepth: 1.65, // 깊은 강: 수영 · 낙하 안전
-        flowX: -0.10,
-        flowZ: 0.90
+        targetDepth: 1.75, // 깊은 강: 수영 · 낙하 안전
+        slopeDrop: 1.10,
+        flowX: -0.12,
+        flowZ: 0.96
+      },
+      {
+        id: "south_river_estuary",
+        name: "남동 강어귀 하구",
+        kind: "river",
+        parentId: "south_river_basin",
+        seaJoin: true,     // 하류 끝 수위를 실제 바다 해수면에 단차 없이 직결
+        x: 13 * WORLD_SCALE_MULT,
+        z: 68 * WORLD_SCALE_MULT,
+        rx: 20 * WORLD_SCALE_MULT,
+        rz: 28 * WORLD_SCALE_MULT,
+        rotY: 0.06,
+        targetDepth: 1.85, // 하구 수로: 수영 · 바다 연결 구간
+        slopeDrop: 0.95,
+        flowX: -0.06,
+        flowZ: 0.85
       },
       {
         id: "west_oasis_lake",
@@ -1102,7 +1127,8 @@
         rx: 18 * WORLD_SCALE_MULT,
         rz: 14 * WORLD_SCALE_MULT,
         rotY: -0.30,
-        targetDepth: 2.10, // 가장자리 얕은 도강 -> 중앙 깊은 수영 & 낙하 안전
+        targetDepth: 2.15, // 가장자리 얕은 도강 -> 중앙 깊은 수영 & 낙하 안전
+        slopeDrop: 0.0,
         flowX: 0.0,
         flowZ: 0.0
       }
@@ -1596,7 +1622,7 @@
     const textureLoader = new THREE.TextureLoader();
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x76909c, 0.00055);
+    scene.fog = new THREE.FogExp2(0x76909c, 0.00040);
 
     const camera = new THREE.PerspectiveCamera(
       56,
@@ -3190,32 +3216,34 @@
       }
       perimeterYs.sort((a, b) => a - b);
 
-      // 대륙 외곽 절벽 부유 방지: 외곽 해안선 상단-중앙 분위수에 수면을 밀착하고 중앙 평원 침수만 차단
-      const lowCoastYs = perimeterYs.filter((y) => y < centerY - 0.25);
+      // 외곽 해안·만(Cove)·저지대가 바다에 자연스럽게 소폭 잠기도록 수위 상향 보정
+      const submergeBias = finiteOr(ASSET_MANIFEST.islandSubmergeOffset, 1.65);
+      const lowCoastYs = perimeterYs.filter((y) => y < centerY - 0.15);
       const finalBox = new THREE.Box3().setFromObject(mapObj);
-      const inlandLowY = allYs.length > 0 ? getQuantile(allYs, 0.26) : centerY - 1.0;
+      const inlandLowY = allYs.length > 0 ? getQuantile(allYs, 0.28) : centerY - 0.85;
 
       let targetSeaY;
       if (lowCoastYs.length >= 8) {
-        targetSeaY = getQuantile(lowCoastYs, 0.72) + 0.35;
+        targetSeaY = getQuantile(lowCoastYs, 0.82) + submergeBias;
       } else if (perimeterYs.length >= 8) {
-        targetSeaY = getQuantile(perimeterYs, 0.58) + 0.25;
+        targetSeaY = getQuantile(perimeterYs, 0.68) + submergeBias * 0.85;
       } else if (allYs.length > 0) {
-        targetSeaY = getQuantile(allYs, 0.14) + 0.20;
+        targetSeaY = getQuantile(allYs, 0.18) + submergeBias * 0.75;
       } else {
-        targetSeaY = finalBox.min.y + 0.65;
+        targetSeaY = finalBox.min.y + 0.65 + submergeBias;
       }
 
       const minSafeSeaY = perimeterYs.length > 0
-        ? getQuantile(perimeterYs, 0.42) + 0.10
-        : (allYs.length > 0 ? getQuantile(allYs, 0.08) : finalBox.min.y + 0.40);
-      const maxSafeSeaY = Math.min(centerY - 0.75, inlandLowY + 0.15);
+        ? getQuantile(perimeterYs, 0.52) + 0.45
+        : (allYs.length > 0 ? getQuantile(allYs, 0.12) : finalBox.min.y + 0.60);
+      // 중앙 광장(centerY)은 침수되지 않도록 안전 상한 유지
+      const maxSafeSeaY = Math.min(centerY - 0.60, inlandLowY + 0.95);
       const seaY = Number(
         (maxSafeSeaY >= minSafeSeaY ? clamp(targetSeaY, minSafeSeaY, maxSafeSeaY) : maxSafeSeaY).toFixed(2)
       );
       console.info(
-        `[해안선·수평선 정밀 정렬 v6.5] centerY=${centerY.toFixed(2)}, inlandLowY=${inlandLowY.toFixed(2)}, ` +
-        `lowCoastCount=${lowCoastYs.length}, minY=${(allYs[0] ?? finalBox.min.y).toFixed(2)}, seaLevel=${seaY}`
+        `[해안선 침수·수평선 정밀 정렬 v7.2] centerY=${centerY.toFixed(2)}, inlandLowY=${inlandLowY.toFixed(2)}, ` +
+        `submergeBias=+${submergeBias}m, lowCoastCount=${lowCoastYs.length}, seaLevel=${seaY}`
       );
 
       lastCoastalScan = { N, worldHalf, gridY, gridFound };
@@ -3287,13 +3315,13 @@
           let y;
 
           if (d === 0) {
-            // 지형 외곽 테두리 바로 아래에 밀착해 공중 부유 단차 제거
-            y = Math.min(gridY[idx] - 0.18, seaY + 0.55);
+            // 해안 침수선 아래에 해저 스커트를 완전히 밀착시켜 수면 위로 솟는 이음새 차단
+            y = Math.min(gridY[idx] - 0.22, seaY - 0.15);
           } else {
             const t = clamp(d / 8.0, 0, 1);
             const ease = t * t * (3.0 - 2.0 * t);
-            const rimY = clamp(nearY[idx] - 0.12, seaY - 1.10, seaY + 0.90);
-            y = rimY * (1.0 - ease) + (seaY - 13.5) * ease;
+            const rimY = clamp(nearY[idx] - 0.18, seaY - 1.35, seaY - 0.08);
+            y = rimY * (1.0 - ease) + (seaY - 16.5) * ease;
           }
 
           positions[idx * 3] = x;
@@ -3350,8 +3378,8 @@
     function rebuildOceanHeightMap(seaY) {
       const size = 384;
       const worldHalf = ASSET_MANIFEST.worldMapTargetWidth * 0.52;
-      const hMin = seaY - 8.0;
-      const hRange = 16.0;
+      const hMin = seaY - 12.0;
+      const hRange = 24.0;
 
       if (
         !cachedOceanHeightScan ||
@@ -3517,8 +3545,11 @@
       spots.forEach(([nx, ny, nz, sc], idx) => {
         const px = nx * WORLD_SCALE_MULT;
         const pz = nz * WORLD_SCALE_MULT;
-        const py = seaY + ny * 1.45;
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sc, sc * 0.46), mat);
+        const py = seaY + ny * 1.45 * SCALE_VS_V7;
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(sc * SCALE_VS_V7, sc * 0.46 * SCALE_VS_V7),
+          mat
+        );
         mesh.position.set(px, py, pz);
         mesh.rotation.x = -Math.PI / 2;
         mesh.rotation.z = idx * 0.7;
@@ -3589,13 +3620,33 @@
       return t * t * (3 - 2 * t);
     }
 
+    // 구역 내 로컬 좌표 (lx, lz)의 경사 수면 높이 계산 (상류 surfaceYStart -> 하류 surfaceYEnd)
+    function getZoneWaterSurfaceAtLocal(zone, lx, lz) {
+      if (!zone.slopeDrop || Math.abs((zone.surfaceYStart ?? zone.surfaceY) - (zone.surfaceYEnd ?? zone.surfaceY)) < 0.001) {
+        return zone.surfaceY;
+      }
+      const fLen = Math.hypot(zone.flowX || 0, zone.flowZ || 0);
+      let dirX = 0;
+      let dirZ = 1;
+      if (fLen > 0.001) {
+        const wfX = (zone.flowX || 0) / fLen;
+        const wfZ = (zone.flowZ || 0) / fLen;
+        dirX = wfX * zone.cosR - wfZ * zone.sinR;
+        dirZ = wfX * zone.sinR + wfZ * zone.cosR;
+      }
+      const halfSpan = Math.max(1.0, Math.abs(dirX) * zone.rx + Math.abs(dirZ) * zone.rz);
+      const proj = (lx * dirX + lz * dirZ) / (halfSpan * 2.0) + 0.5;
+      const t = clamp(proj, 0, 1);
+      return zone.surfaceYStart * (1.0 - t) + zone.surfaceYEnd * t;
+    }
+
     function createInlandWaterSurfaceMesh(zone) {
-      const segsX = 36;
-      const segsZ = 36;
+      const segsX = 40;
+      const segsZ = 40;
       const geo = new THREE.PlaneGeometry(zone.rx * 2.08, zone.rz * 2.08, segsX, segsZ);
       geo.rotateX(-Math.PI / 2);
 
-      // 각 수면 정점 아래의 지형 높이를 스캔해 실제 수심(aWaterDepth) 저장
+      // 각 수면 정점에 경사 수면 고도(Y)와 실제 수심(aWaterDepth) 저장
       const pos = geo.attributes.position;
       const depths = new Float32Array(pos.count);
       const maskEdge = new Float32Array(pos.count);
@@ -3609,12 +3660,16 @@
         const nz = lz / Math.max(1, zone.rz);
         const ellDist = Math.hypot(nx, nz);
 
+        const localWaterY = getZoneWaterSurfaceAtLocal(zone, lx, lz);
+        pos.setY(i, localWaterY - zone.surfaceY);
+
         const wx = zone.x + lx * cosR + lz * sinR;
         const wz = zone.z - lx * sinR + lz * cosR;
         const groundY = sampleSurfaceAt(wx, wz, SKY_PROBE_Y).y;
-        depths[i] = zone.surfaceY - groundY;
+        depths[i] = localWaterY - groundY;
         maskEdge[i] = clamp(1.0 - smoothstepJS(0.76, 1.02, ellDist), 0, 1);
       }
+      geo.computeVertexNormals();
 
       geo.setAttribute("aWaterDepth", new THREE.BufferAttribute(depths, 1));
       geo.setAttribute("aEdgeMask", new THREE.BufferAttribute(maskEdge, 1));
@@ -3717,16 +3772,43 @@
       if (samples.length === 0) return null;
       samples.sort((a, b) => a - b);
 
-      // 바닥 하위 18% 분위수 기준으로 목표 수심만큼 물을 채움 (계곡/호수 저지대에 자연스럽게 고임)
+      // 바닥 하위 18% 분위수 기준으로 경사 수면(상류→하류) 및 바다 직결(seaJoin) 수위 자동 보정
+      const seaY = ASSET_MANIFEST.oceanSeaLevel;
       const bedY = getQuantile(samples, 0.18);
-      const surfaceY = Math.max(ASSET_MANIFEST.oceanSeaLevel + 0.15, bedY + preset.targetDepth);
+      const drop = Math.max(0, finiteOr(preset.slopeDrop, 0));
+
+      let midY = Math.max(seaY + 0.18, bedY + preset.targetDepth);
+      let surfaceYStart = midY + drop * 0.5;
+      let surfaceYEnd = Math.max(seaY + 0.06, midY - drop * 0.5);
+
+      // 상류(parentId)보다 수위가 역전되지 않도록 단조 하강 계단식 보정
+      if (preset.parentId) {
+        const parentZone = activeWaterZones.find((z) => z.id === preset.parentId);
+        if (parentZone) {
+          const maxAllowedStart = Math.max(seaY + 0.12, parentZone.surfaceYEnd + 0.08);
+          if (surfaceYStart > maxAllowedStart) {
+            surfaceYStart = maxAllowedStart;
+            surfaceYEnd = Math.max(seaY + 0.05, surfaceYStart - drop);
+          }
+        }
+      }
+
+      // 5단계 강어귀 하구(seaJoin): 하류 끝 수위를 실제 바다 해수면에 정확히 직결
+      if (preset.seaJoin) {
+        surfaceYEnd = seaY;
+        surfaceYStart = Math.max(seaY + 0.25, Math.min(surfaceYStart, seaY + Math.max(drop, 0.65)));
+      }
+
+      const surfaceY = (surfaceYStart + surfaceYEnd) * 0.5;
 
       const zone = {
         ...preset,
         cosR,
         sinR,
         bedY,
-        surfaceY
+        surfaceY,
+        surfaceYStart,
+        surfaceYEnd
       };
       activeWaterZones.push(zone);
       createInlandWaterSurfaceMesh(zone);
@@ -3815,12 +3897,15 @@
         const lx =  dx * zObj.cosR - dz * zObj.sinR;
         const lz =  dx * zObj.sinR + dz * zObj.cosR;
         const ell = Math.hypot(lx / Math.max(1, zObj.rx), lz / Math.max(1, zObj.rz));
-        if (ell <= 1.0 && zObj.surfaceY > bestSurfaceY) {
-          bestSurfaceY = zObj.surfaceY;
-          flowX = zObj.flowX || 0;
-          flowZ = zObj.flowZ || 0;
-          zoneName = zObj.name;
-          zoneKind = zObj.kind;
+        if (ell <= 1.0) {
+          const localSurfaceY = getZoneWaterSurfaceAtLocal(zObj, lx, lz);
+          if (localSurfaceY > bestSurfaceY) {
+            bestSurfaceY = localSurfaceY;
+            flowX = zObj.flowX || 0;
+            flowZ = zObj.flowZ || 0;
+            zoneName = zObj.name;
+            zoneKind = zObj.kind;
+          }
         }
       }
 
@@ -3966,12 +4051,12 @@
         registerWaterfallWaterPool(x, z, outX, outZ, width, topY, botY);
       }
 
-      // 북동(NNE) 비취 산맥 절벽을 따라 3갈래 폭포 배치
+      // 북동(NNE) 비취 산맥 절벽을 따라 3갈래 폭포 배치 (1.5배 스케일 연동)
       const [tcx, tcz] = TERRAIN_BLEND_CONFIG.tealCenter;
       const wfCandidates = [
-        [tcx - 14, tcz + 32, 9.5,  0.12, 12.0],
-        [tcx + 12, tcz + 26, 7.2, -0.22, 10.5],
-        [tcx - 32, tcz + 42, 6.4,  0.34,  9.5]
+        [tcx - 14 * SCALE_VS_V7, tcz + 32 * SCALE_VS_V7, 9.5 * SCALE_VS_V7,  0.12, 12.0 * SCALE_VS_V7],
+        [tcx + 12 * SCALE_VS_V7, tcz + 26 * SCALE_VS_V7, 7.2 * SCALE_VS_V7, -0.22, 10.5 * SCALE_VS_V7],
+        [tcx - 32 * SCALE_VS_V7, tcz + 42 * SCALE_VS_V7, 6.4 * SCALE_VS_V7,  0.34,  9.5 * SCALE_VS_V7]
       ];
       wfCandidates.forEach(([wx, wz, ww, wRot, wFwd]) => addCurvedWaterfall(wx, wz, ww, wRot, wFwd));
 
@@ -3981,34 +4066,37 @@
       // ---------------------------------------------------------------------
       const [vcx, vcz] = TERRAIN_BLEND_CONFIG.volcanoCenter;
       const lavaOffsets = [
-        [0, 0, 20, 95], [-14, 16, 13, 68], [16, 14, 13, 68], [4, 34, 11, 58]
+        [0, 0, 22, 95 * SCALE_VS_V7],
+        [-14 * SCALE_VS_V7, 16 * SCALE_VS_V7, 14, 68 * SCALE_VS_V7],
+        [ 16 * SCALE_VS_V7, 14 * SCALE_VS_V7, 14, 68 * SCALE_VS_V7],
+        [  4 * SCALE_VS_V7, 34 * SCALE_VS_V7, 12, 58 * SCALE_VS_V7]
       ];
       lavaOffsets.forEach(([ox, oz, inten, dist], idx) => {
         const lx = vcx + ox;
         const lz = vcz + oz;
-        const ly = sampleSurfaceAt(lx, lz, SKY_PROBE_Y).y + 5.0;
+        const ly = sampleSurfaceAt(lx, lz, SKY_PROBE_Y).y + 5.0 * SCALE_VS_V7;
         const pl = new THREE.PointLight(0xff4d0a, inten, dist, 1.5);
         pl.position.set(lx, ly, lz);
         conceptDecorGroup.add(pl);
         conceptLavaLights.push({ light: pl, base: inten, phase: idx * 1.43 });
       });
 
-      // 화산 상승 불씨(Ember) 파티클 (200개)
-      const EMBER_COUNT = 200;
+      // 화산 상승 불씨(Ember) 파티클 (220개, 1.5배 반경·고도 연동)
+      const EMBER_COUNT = 220;
       const emberPos = new Float32Array(EMBER_COUNT * 3);
       conceptEmberSeed = new Float32Array(EMBER_COUNT);
       conceptEmberBaseY = new Float32Array(EMBER_COUNT);
       const volPeakY = sampleSurfaceAt(vcx, vcz, SKY_PROBE_Y).y;
       for (let i = 0; i < EMBER_COUNT; i++) {
         const ang = _lmHash2(i, 2.7) * Math.PI * 2;
-        const rad = _lmHash2(i, 9.1) * 44.0;
+        const rad = _lmHash2(i, 9.1) * 44.0 * SCALE_VS_V7;
         const ex = vcx + Math.cos(ang) * rad;
         const ez = vcz + Math.sin(ang) * rad;
-        const ey = Math.max(seaY + 4.0, volPeakY - 12.0) + _lmHash2(i, 4.3) * 38.0;
+        const ey = Math.max(seaY + 4.0, volPeakY - 12.0 * SCALE_VS_V7) + _lmHash2(i, 4.3) * 38.0 * SCALE_VS_V7;
         emberPos[i * 3 + 0] = ex;
         emberPos[i * 3 + 1] = ey;
         emberPos[i * 3 + 2] = ez;
-        conceptEmberBaseY[i] = Math.max(seaY + 2.0, volPeakY - 14.0);
+        conceptEmberBaseY[i] = Math.max(seaY + 2.0, volPeakY - 14.0 * SCALE_VS_V7);
         conceptEmberSeed[i] = _lmHash2(i, 6.1) * 100.0;
       }
       conceptEmberGeo = new THREE.BufferGeometry();
@@ -4083,9 +4171,9 @@
         conceptCloudShaders.push(mat);
       }
 
-      addAtmosphericFogSheet({ w: 54, h: 46, x: vcx, y: volPeakY + 20, z: vcz, rotX: -0.22, rotY: -0.35, speed: [0.014, -0.055], opacity: 0.34, tint: 0x424558 });
-      addAtmosphericFogSheet({ w: 68, h: 58, x: vcx + 8, y: volPeakY + 38, z: vcz - 6, rotX: -Math.PI / 2, speed: [0.018, -0.012], opacity: 0.28, tint: 0x3b4052 });
-      addAtmosphericFogSheet({ w: 46, h: 40, x: tcx - 8, y: seaY + 5.0, z: tcz + 42, rotX: -Math.PI / 2, speed: [0.010, -0.045], opacity: 0.48, tint: 0xd4eff5 });
+      addAtmosphericFogSheet({ w: 54 * SCALE_VS_V7, h: 46 * SCALE_VS_V7, x: vcx, y: volPeakY + 20 * SCALE_VS_V7, z: vcz, rotX: -0.22, rotY: -0.35, speed: [0.014, -0.055], opacity: 0.34, tint: 0x424558 });
+      addAtmosphericFogSheet({ w: 68 * SCALE_VS_V7, h: 58 * SCALE_VS_V7, x: vcx + 8 * SCALE_VS_V7, y: volPeakY + 38 * SCALE_VS_V7, z: vcz - 6 * SCALE_VS_V7, rotX: -Math.PI / 2, speed: [0.018, -0.012], opacity: 0.28, tint: 0x3b4052 });
+      addAtmosphericFogSheet({ w: 46 * SCALE_VS_V7, h: 40 * SCALE_VS_V7, x: tcx - 8 * SCALE_VS_V7, y: seaY + 5.0 * SCALE_VS_V7, z: tcz + 42 * SCALE_VS_V7, rotX: -Math.PI / 2, speed: [0.010, -0.045], opacity: 0.48, tint: 0xd4eff5 });
 
       scene.add(conceptDecorGroup);
       console.info("🌋 순수 지형 + 자연 효과(곡면 폭포·용암 광원·불씨·연기/안개) 배치 완료 (구조물/수목 제외)");
@@ -4118,7 +4206,7 @@
           mapObj.position.z -= center.z;
           mapObj.updateMatrixWorld(true);
 
-          const probeRay = new THREE.Raycaster(new THREE.Vector3(0, 1000, 0), new THREE.Vector3(0, -1, 0));
+          const probeRay = new THREE.Raycaster(new THREE.Vector3(0, 1400, 0), new THREE.Vector3(0, -1, 0));
           const centerHits = probeRay.intersectObject(mapObj, true);
           if (centerHits.length > 0) {
             mapObj.position.y += (0.25 - centerHits[0].point.y);
@@ -6232,6 +6320,7 @@
         oceanShaderUniforms.uSeaLevel.value = ASSET_MANIFEST.oceanSeaLevel;
         buildCoastalSeabedSkirt(ASSET_MANIFEST.oceanSeaLevel);
         rebuildOceanHeightMap(ASSET_MANIFEST.oceanSeaLevel);
+        buildInlandWaterBodies();
         if (terrainMeshes[0]) populateTerrainWaterVertexAttribute(terrainMeshes[0]);
         invalidateContinentMapCache();
         showToast(`🌊 수면 높이(oceanSeaLevel): ${ASSET_MANIFEST.oceanSeaLevel} (Shift+[/] 빠른 조정)`);
@@ -7034,7 +7123,7 @@
 
       document.getElementById("loadingOverlay").style.display = "none";
       syncTopBannerLayout();
-      appendChat("시스템", "✨ v7.0 통합 패치 적용: 중앙 황토 흙·11종 지형 텍스처 강화, 지대별 강·계곡·호수·폭포 용소, 수심별 걷기/수영 전환 및 1.5m+ 낙하 안전 판정", "sys");
+      appendChat("시스템", "✨ v7.2 통합 패치 적용: 975m(1.5배) 확장 대륙 · 섬 외곽 해안 소폭 침수 보정 · 계곡→강→하구→바다 경사 수면 직결 수계 및 수심별 걷기/수영 물리 적용", "sys");
       requestAnimationFrame(animate);
     });
   </script>
