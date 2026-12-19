@@ -3909,7 +3909,7 @@
           varying vec3 vWorldPos;
           void main() {
             // 지형보다 수면이 낮아 마른 구간은 클리핑 (계곡/호수 형태에 딱 맞게 물 채움)
-            float subMask = smoothstep(-0.08, 0.14, vDepth) * vEdge;
+            float subMask = smoothstep(-0.08, 0.14, vDepth) * vEdge * (1.0 - smoothstep(14.0, 26.0, vDepth)); // v7.13: 절벽 아래 허공에 뜬 물막 제거
             if (subMask <= 0.01) discard;
 
             vec2 flowShift = uFlow * uTime * 0.22;
@@ -4268,7 +4268,7 @@
             float topFoam = smoothstep(0.82, 1.0, vUv.y);
             float botFoam = smoothstep(0.30, 0.0, vUv.y);
             float edgeFade = smoothstep(0.0, 0.13, vUv.x) * smoothstep(1.0, 0.87, vUv.x);
-            float endFade = smoothstep(0.0, 0.06, vUv.y) * smoothstep(1.0, 0.95, vUv.y);
+            float endFade = smoothstep(0.0, 0.06, vUv.y) * smoothstep(1.0, 0.82, vUv.y);
             col = mix(col * vec3(0.90, 1.06, 1.12), vec3(0.95, 0.99, 1.00), clamp(streak * 0.55 + topFoam * 0.65 + botFoam * 0.88, 0.0, 1.0));
             float alpha = edgeFade * endFade * (0.80 + 0.20 * max(streak, botFoam));
             gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.96));
@@ -4419,9 +4419,17 @@
           for (let c = 0; c <= cols; c++) {
             const u = c / cols;
             const side = (u - 0.5) * 2.0;
-            const vx = p.x + rx * side * halfW;
-            const vz = p.z + rz * side * halfW;
-            const groundH = sampleSurfaceAt(vx, vz, SKY_PROBE_Y).y;
+            // v7.13 공중 부유 방지: 옆 정점 아래 지면이 경로 높이보다 1.6m 이상 낮으면(=허공) 중심선 쪽으로 당겨 지형에 밀착
+            let sShrink = 1.0;
+            let vx = p.x + rx * side * halfW;
+            let vz = p.z + rz * side * halfW;
+            let groundH = sampleSurfaceAt(vx, vz, SKY_PROBE_Y).y;
+            for (let it = 0; it < 6 && Math.abs(side) > 0.001 && groundH < p.y - 1.6; it++) {
+              sShrink *= 0.62;
+              vx = p.x + rx * side * halfW * sShrink;
+              vz = p.z + rz * side * halfW * sShrink;
+              groundH = sampleSurfaceAt(vx, vz, SKY_PROBE_Y).y;
+            }
             const arch = (1.0 - side * side) * 0.22;
             const vy = (r === rows - 1)
               ? plungeBotY - 0.35
