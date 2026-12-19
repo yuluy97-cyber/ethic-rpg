@@ -1060,6 +1060,15 @@
 
     // 컨셉아트 지대별 내륙 수계(고원 호수 → 계곡 상류 소 → 여울 강 → 하류 본류 → 강어귀 하구 → 바다 직결)
     // 실제 GLB 지형 높이를 스캔한 뒤 단조 하강 경사 수면(slopeDrop)과 바다 직결(seaJoin)을 자동 보정
+        // v7.11 물이 차면 안 되는 구역 (월드 좌표 x, z / 반경 r(m)). 이 원 안에 중심이 있는 내륙 수역은 만들지 않음.
+    //   추가 예: { x: -112, z: -15, r: 60 }  ([K] 키로 현재 위치 물 정체를 확인할 수 있음)
+    const INLAND_WATER_DRY_ZONES = [
+      { x: -135, z: 20, r: 110 }   // 서부 고원 전역 (컨셉아트: 물 없음)
+    ];
+    function isInDryZone(x, z) {
+      return INLAND_WATER_DRY_ZONES.some((d) => Math.hypot(x - d.x, z - d.z) <= d.r);
+    }
+
     const INLAND_WATER_PRESETS = [
       {
         id: "highland_source_lake",
@@ -1140,22 +1149,8 @@
         slopeDrop: 0.55,
         flowX: -0.06,
         flowZ: 1.20
-      },
-      {
-        id: "west_oasis_lake",
-        name: "서부 계곡 호수",
-        kind: "lake",
-        x: -36 * WORLD_SCALE_MULT,
-        z: 10 * WORLD_SCALE_MULT,
-        rx: 19 * WORLD_SCALE_MULT,
-        rz: 15 * WORLD_SCALE_MULT,
-        rotY: -0.30,
-        targetDepth: 2.35, // 가장자리 얕은 도강 -> 중앙 깊은 수영 & 낙하 안전
-        bedQuantile: 0.34,
-        slopeDrop: 0.0,
-        flowX: 0.0,
-        flowZ: 0.0
       }
+      // v7.11: "west_oasis_lake"(서부 계곡 호수) 삭제 — 컨셉아트 서쪽은 물이 없는 절벽 고원
     ];
 
     // =========================================================================
@@ -2173,7 +2168,7 @@
       });
       mat.extensions = { derivatives: true };
       if (mat.map) configureTextureQuality(mat.map, true);
-      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v21" : "ethos-wc-terrain-v21");
+      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v23" : "ethos-wc-terrain-v23");
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, terrainShaderUniforms);
@@ -2292,6 +2287,14 @@
              vec3 tb_boostSat(vec3 col, float sat) {
                float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
                return max(mix(vec3(l), col, sat), vec3(0.0));
+             }
+             // v7.12 컨셉아트 팔레트 램프: 타일의 "명암 패턴"만 쓰고 색은 dark/mid/light 3점 팔레트가 결정 (keep=타일 원색 혼합 비율)
+             vec3 tb_palRamp(vec3 texLin, float ready, float fallbackVal, vec3 dk, vec3 md, vec3 lt, float contrast, vec3 tileTint, float tileKeep) {
+               vec3 texSrgb = pow(max(texLin, vec3(0.0001)), vec3(1.0 / 2.2));
+               float lum = (ready > 0.5) ? clamp(dot(texSrgb, vec3(0.299, 0.587, 0.114)), 0.0, 1.0) : fallbackVal;
+               float t = clamp((lum - 0.5) * contrast + 0.5, 0.0, 1.0);
+               vec3 pal = mix(mix(dk, md, smoothstep(0.0, 0.5, t)), lt, smoothstep(0.5, 1.0, t));
+               return mix(pal, texLin * tileTint, clamp(tileKeep, 0.0, 1.0));
              }
              float tb_segDist(vec2 p, vec2 a, vec2 b) {
                vec2 pa = p - a;
@@ -2498,12 +2501,12 @@
              float tb_cragAO      = mix(0.64, 1.08, smoothstep(0.10, 0.90, tb_detailN * 0.65 + tb_microN * 0.35))
                                   * (1.0 - tb_rockCrack * 0.30);
 
-             vec3 tb_baseRock   = tb_paintTile(tb_rawRock * 0.88, uReadyRock, tb_detailN, vec3(0.11, 0.11, 0.12), vec3(0.38, 0.33, 0.26), 0.72);
+             vec3 tb_baseRock   = tb_paintTile(tb_rawRock * 0.92, uReadyRock, tb_detailN, vec3(0.10, 0.09, 0.09), vec3(0.40, 0.33, 0.24), 0.80);
              vec3 tb_wetMossRk  = tb_paintTile(tb_rawMossy * 0.92, uReadyMossy, tb_detailN, vec3(0.06, 0.16, 0.13), vec3(0.24, 0.38, 0.28), 0.76);
              vec3 tb_barrenRk   = tb_paintTile(tb_rawDesolate * 0.90, uReadyDesolate, tb_detailN, vec3(0.10, 0.10, 0.14), vec3(0.30, 0.28, 0.36), 0.72);
 
              float tb_humidRockW  = clamp((1.0 - smoothstep(0.5, 11.5, tb_relWater)) * step(-1.0, tb_relWater) * 0.80 + tb_patchVar * 0.10, 0.0, 0.94);
-             float tb_highScreeW  = smoothstep(28.0, 56.0, tb_h) * (1.0 - tb_humidRockW * 0.65) * 0.62;
+             float tb_highScreeW  = smoothstep(28.0, 56.0, tb_h) * (1.0 - tb_humidRockW * 0.65) * 0.12;
              vec3 tb_cRock = mix(tb_baseRock, tb_wetMossRk, tb_humidRockW * 0.82);
              tb_cRock = mix(tb_cRock, tb_barrenRk, tb_highScreeW) * tb_strata * tb_cragAO;
 
@@ -2549,11 +2552,12 @@
              float tb_purStrict = smoothstep(0.14, 0.66, tb_wPurpleZone);
              float tb_purMask = clamp(max(tb_purStrict * tb_mtnMask, tb_origPurple * tb_mtnMask * 0.75), 0.0, 1.0)
                               * (1.0 - tb_wWater) * (1.0 - tb_wSand);
-             vec3 tb_purRock = tb_paintTile(tb_rawDesolate * 0.60, uReadyDesolate, tb_detailN, vec3(0.04, 0.03, 0.12), vec3(0.20, 0.15, 0.34), 0.82)
-                             * mix(0.84, 1.12, tb_strata * tb_cragAO);
-             tb_purRock = mix(tb_purRock, tb_purRock * vec3(0.86, 0.78, 1.24), 0.45);
-             float tb_purCrack = 1.0 - smoothstep(0.0, 0.068, abs(tb_fbm(vTriPos.xz * 0.052 + vec2(vTriPos.y * 0.036)) - 0.5));
-             float tb_purpleGlow = tb_purMask * tb_purStrict * tb_purCrack * 0.58;
+             vec3 tb_purRock = tb_palRamp(tb_rawDesolate, uReadyDesolate, tb_detailN,
+                                          vec3(0.005, 0.005, 0.020), vec3(0.036, 0.033, 0.094), vec3(0.215, 0.195, 0.355), 1.35,
+                                          vec3(0.62, 0.60, 0.80), 0.20)
+                             * mix(0.80, 1.10, tb_strata * tb_cragAO);
+             float tb_purCrack = 1.0 - smoothstep(0.0, 0.026, abs(tb_fbm(vTriPos.xz * 0.105 + vec2(vTriPos.y * 0.060)) - 0.5));
+             float tb_purpleGlow = tb_purMask * tb_purStrict * tb_purCrack * 0.46;
              tb_baseCol = mix(tb_baseCol, tb_purRock, tb_purMask * 0.94);
 
              // (b) 북북서(NNW) + 남쪽 화산협곡 전역: Magma_Crag_tile.png + lava_tile.png 통합 용암지대 (v7.5)
@@ -2579,13 +2583,16 @@
              // 절벽·능선: 검붉은 마그마 암반(Magma_Crag_tile.png) + 용암 균열 발광
              vec3 tb_magmaSrgb = pow(max(tb_rawMagma, vec3(0.0001)), vec3(1.0 / 2.2));
              float tb_magmaTileVein = smoothstep(0.11, 0.44, tb_magmaSrgb.r - tb_magmaSrgb.g * 0.86) * step(0.5, uReadyMagma);
-             vec3 tb_magmaDarkRock = mix(
-               vec3(0.028, 0.022, 0.026),
-               tb_rawMagma * vec3(0.76, 0.72, 0.74),
-               step(0.5, uReadyMagma) * (1.0 - tb_magmaTileVein * 0.62)
-             ) * mix(0.80, 1.12, tb_strata * tb_cragAO);
+             vec3 tb_magmaDarkRock = tb_palRamp(tb_rawDesolate * 1.10, uReadyDesolate, tb_detailN,
+                                                vec3(0.018, 0.007, 0.012), vec3(0.070, 0.029, 0.039), vec3(0.200, 0.131, 0.136), 1.25,
+                                                vec3(0.80, 0.62, 0.66), 0.18)
+                                   * mix(0.82, 1.10, tb_strata * tb_cragAO);
+             // 컨셉아트처럼 용암은 암반 전체가 아니라 몇 줄기 리본으로만 흐름 (타일의 주황 균열을 리본 안에서만 허용)
+             float tb_ribbon = smoothstep(0.50, 0.74, tb_fbm(vTriPos.xz * 0.012 + vec2(3.1, -5.7) + vec2(vTriPos.y * 0.010)));
+             float tb_veinGate = mix(0.06, 1.0, tb_ribbon);
+             tb_magmaDarkRock *= mix(1.0, 0.55, tb_magmaTileVein * (1.0 - tb_veinGate));
 
-             float tb_cragVeinGlow = tb_magmaTileVein * mix(0.32, 1.0, tb_volCore) * tb_volMask;
+             float tb_cragVeinGlow = tb_magmaTileVein * tb_veinGate * mix(0.32, 1.0, tb_volCore) * tb_volMask;
              vec3 tb_basalt = mix(tb_magmaDarkRock, tb_rawMagma * 1.48, tb_cragVeinGlow * 0.94);
              // 초원·흙길·모래·자수정 암반이 화산협곡 내부로 침범하지 않도록 완전 덮어쓰기
              tb_baseCol = mix(tb_baseCol, tb_basalt, tb_volMask * 0.98);
@@ -2620,13 +2627,20 @@
 
              // (c) 북동(NNE): 비취·이끼 폭포 산맥 (Mossy_Stone_tile.png 원색 78% 보존)
              float tb_wTeal = tb_wTealZone * tb_mtnMask * (1.0 - tb_wWater) * (1.0 - tb_volMask);
-             vec3 tb_tealRock = tb_paintTile(tb_rawMossy * 0.94, uReadyMossy, tb_detailN, vec3(0.07, 0.20, 0.16), vec3(0.26, 0.44, 0.32), 0.78)
+             vec3 tb_tealRock = tb_palRamp(tb_rawRock, uReadyRock, tb_detailN,
+                                           vec3(0.017, 0.053, 0.060), vec3(0.085, 0.176, 0.190), vec3(0.250, 0.381, 0.418), 1.30,
+                                           vec3(0.60, 0.70, 0.72), 0.14)
                               * mix(0.84, 1.10, tb_strata * tb_cragAO);
+             // 컨셉아트: 기둥 꼭대기·평평한 면은 초록 이끼/풀, 옆면 일부에 이끼 얼룩
+             float tb_tealCap = smoothstep(0.66, 0.86, tb_flat) + smoothstep(0.62, 0.84, tb_detailN) * 0.22;
+             tb_tealRock = mix(tb_tealRock, tb_cGrass * 0.92, clamp(tb_tealCap, 0.0, 0.88));
              tb_baseCol = mix(tb_baseCol, tb_tealRock, tb_wTeal * 0.92);
 
              // (d) 동/북동(NE): 황금 사암 봉우리 (rock_tile.png 원색 74% 보존)
              float tb_wGold = tb_wGoldZone * tb_mtnMask * (1.0 - tb_wWater) * (1.0 - tb_volMask);
-             vec3 tb_goldRock = tb_paintTile(tb_rawRock * 0.94, uReadyRock, tb_detailN, vec3(0.24, 0.17, 0.08), vec3(0.58, 0.44, 0.22), 0.74)
+             vec3 tb_goldRock = tb_palRamp(tb_rawRock, uReadyRock, tb_detailN,
+                                           vec3(0.082, 0.047, 0.024), vec3(0.265, 0.174, 0.090), vec3(0.566, 0.405, 0.207), 1.30,
+                                           vec3(0.95, 0.80, 0.55), 0.30)
                               * mix(0.86, 1.12, tb_strata * tb_cragAO);
              tb_baseCol = mix(tb_baseCol, tb_goldRock, tb_wGold * 0.92);
 
@@ -2638,7 +2652,7 @@
                tb_bChroma /= max(tb_luma(tb_bChroma), 0.001);
                vec3 tb_transferred = tb_bChroma * tb_luma(tb_baseCol);
                float tb_zoneKeep = clamp(max(max(tb_purMask, tb_volMask), max(tb_wWater, tb_lavaCoreMask)), 0.0, 1.0);
-               float tb_k = 0.52 * (1.0 - tb_zoneKeep) * (1.0 - clamp(tb_wTeal * 0.30 + tb_wGold * 0.30, 0.0, 0.5));
+               float tb_k = 0.52 * (1.0 - tb_wRock * 0.70) * (1.0 - tb_zoneKeep) * (1.0 - clamp(tb_wTeal * 0.30 + tb_wGold * 0.30, 0.0, 0.5));
                tb_baseCol = mix(tb_baseCol, tb_transferred, tb_k);
              }
 
@@ -3936,6 +3950,10 @@
     }
 
     function registerInlandWaterZone(preset) {
+      if (isInDryZone(preset.x, preset.z)) {
+        console.info(`[물 금지구역] "${preset.name || preset.id}" 수역 생성 생략`);
+        return null;
+      }
       // 구역 내부 지형 바닥 높이를 다점 스캔하여 해당 지대에 정확히 물이 차오르게 계산
       const samples = [];
       const cosR = Math.cos(preset.rotY || 0);
@@ -4474,7 +4492,7 @@
       }
 
       // 상류 호수 유출 폭포 + 북동 계곡 벽면 지류 폭포를 실제 계곡 본류와 연결 배치
-      const [tcx, tcz] = TERRAIN_BLEND_CONFIG.tealCenter;
+      const [tcx, tcz] = [40 * WORLD_SCALE_MULT, -68 * WORLD_SCALE_MULT]; // v7.11: 폭포 시드는 원래 앵커 고정 (텍스처 구역 이동과 분리)
       const sourceLakeZone = activeWaterZones.find((z) => z.id === "highland_source_lake") || activeWaterZones[0];
       const upperPoolZone = activeWaterZones.find((z) => z.id === "valley_upper_pool") || activeWaterZones[1];
       const centralFordZone = activeWaterZones.find((z) => z.id === "central_valley_ford") || activeWaterZones[2];
@@ -7099,6 +7117,22 @@
         showToast(TERRAIN_BLEND_CONFIG.debugZones
           ? "🧪 컨셉아트 바이옴 디버그 ON (보라=수정산, 빨강=화산/용암, 청록=비취/폭포, 황금=사암산, 연분홍=광장대리석, 초록=초원, 황토=길, 파랑=강/폭포) — 실제 텍스처는 [V]를 다시 눌러 끄세요"
           : "🧪 컨셉아트 바이옴 디버그 OFF");
+      } else if (e.code === "KeyK") {
+        const px = myState.x, pz = myState.z;
+        const gy = getSurfaceHeightAt(px, pz, SKY_PROBE_Y);
+        const seaY = ASSET_MANIFEST.oceanSeaLevel;
+        const wi = getWaterInfoAt(px, pz, gy);
+        const covering = activeWaterZones.filter((zo) => {
+          const dx = px - zo.x, dz = pz - zo.z;
+          const lx = dx * zo.cosR - dz * zo.sinR, lz = dx * zo.sinR + dz * zo.cosR;
+          return Math.hypot(lx / Math.max(1, zo.rx), lz / Math.max(1, zo.rz)) <= 1.0;
+        }).map((zo) => `${zo.name}[${zo.id}] 수면 ${zo.surfaceY.toFixed(1)}`);
+        const msg = `💧 물 진단 (${px.toFixed(0)}, ${gy.toFixed(1)}, ${pz.toFixed(0)}) · 해수면 ${seaY.toFixed(1)} · ` +
+          (covering.length ? `내륙 수역: ${covering.join(" / ")}` : (gy < seaY ? "내륙 수역 없음 → 지형이 해수면보다 낮아 '바다'가 참" : "내륙 수역 없음")) +
+          ` · 판정: ${wi.zoneName}(깊이 ${wi.depth.toFixed(1)}m)`;
+        console.info(msg);
+        appendChat("시스템", msg, "sys");
+        showToast(msg);
       } else if (e.code === "KeyL") {
         const mood = applyLightingMood(currentMoodIndex + 1);
         showToast(`🌅 조명 무드 전환: ${mood.name} ([L] 키로 순환)`);
