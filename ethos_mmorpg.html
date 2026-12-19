@@ -996,26 +996,26 @@
       ochreHeartRadiusZ:  32 * WORLD_SCALE_MULT,
 
       // 컨셉아트 4방위 산맥 바이옴 (v7.5: 화산 본체 + 남쪽 화산협곡 전체 용암지대 통합)
-      purpleCenter:      [ -84 * WORLD_SCALE_MULT, -58 * WORLD_SCALE_MULT], // 북서(NW): 자수정·인디고 산맥
-      purpleRadius:       68 * WORLD_SCALE_MULT,
-      volcanoCenter:     [ -32 * WORLD_SCALE_MULT, -74 * WORLD_SCALE_MULT], // 북-북서(NNW): 화산 정상 본체
-      volcanoRadius:      34 * WORLD_SCALE_MULT,  // v7.7: 62→34 (화산 본체만; 이전엔 대륙 북쪽 절반을 덮음)
-      lavaCanyonCenter:  [ -28 * WORLD_SCALE_MULT, -46 * WORLD_SCALE_MULT], // 화산 남쪽 협곡 분지 전역 용암지대
-      lavaCanyonRadiusX:  22 * WORLD_SCALE_MULT,
-      lavaCanyonRadiusZ:  16 * WORLD_SCALE_MULT,
-      tealCenter:        [  40 * WORLD_SCALE_MULT, -68 * WORLD_SCALE_MULT], // 북동(NNE): 비취·이끼 폭포 산맥
-      tealRadius:         76 * WORLD_SCALE_MULT,
-      goldCenter:        [  82 * WORLD_SCALE_MULT, -40 * WORLD_SCALE_MULT], // 동/북동(NE): 황금 사암 봉우리
-      goldRadius:         66 * WORLD_SCALE_MULT,
+      purpleCenter:      [ -85 * WORLD_SCALE_MULT, -88 * WORLD_SCALE_MULT], // 북서(NW): 자수정 산맥 (v7.9 손그림 기준)
+      purpleRadius:       47 * WORLD_SCALE_MULT,
+      volcanoCenter:     [ -18 * WORLD_SCALE_MULT, -91 * WORLD_SCALE_MULT], // 북북서: 화산 (v7.9 손그림 기준)
+      volcanoRadius:      28 * WORLD_SCALE_MULT,
+      lavaCanyonCenter:  [ -15 * WORLD_SCALE_MULT, -72 * WORLD_SCALE_MULT], // 화산 바로 아래 분지
+      lavaCanyonRadiusX:  16 * WORLD_SCALE_MULT,
+      lavaCanyonRadiusZ:  11 * WORLD_SCALE_MULT,
+      tealCenter:        [  53 * WORLD_SCALE_MULT, -77 * WORLD_SCALE_MULT], // 북동: 운무지대(비취 폭포 카르스트)
+      tealRadius:         45 * WORLD_SCALE_MULT,
+      goldCenter:        [  79 * WORLD_SCALE_MULT, -46 * WORLD_SCALE_MULT], // 동: 사원(황금 사암)
+      goldRadius:         37 * WORLD_SCALE_MULT,
 
       origTintMix:    0.10,  // 원형 GLB 음영·색감 미세 보존
       inkStrength:    0.42,  // 컨셉아트 수채화 절벽 윤곽선
       shoreBandStart: -1.60,
       shoreBandEnd:    3.80,
       mistHeight:     Math.round(52.0 * SCALE_VS_V7),  // 1.5배 확장 산맥 하단·협곡 대기 안개 높이 연동
-      mistStrength:   0.30,  // 컨셉아트 청회색 수채화 원근감 복원
+      mistStrength:   0.14,  // 컨셉아트 청회색 수채화 원근감 복원
       debugZones:     false,
-      autoCalibrateVolcano: true,  // v7.7: GLB 베이크 색의 주황 균열 위치로 화산 중심·반경 자동 보정 (끄려면 false)
+      autoCalibrateVolcano: false, // v7.9: 사용자가 그린 구역을 우선 사용 (자동 보정은 필요 시 true)  // v7.7: GLB 베이크 색의 주황 균열 위치로 화산 중심·반경 자동 보정 (끄려면 false)
       canyonLavaLake:       false  // v7.7: 협곡 바닥 대형 3D 용암 호수 메쉬 (컨셉아트엔 없음)
     };
 
@@ -2173,7 +2173,7 @@
       });
       mat.extensions = { derivatives: true };
       if (mat.map) configureTextureQuality(mat.map, true);
-      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v19" : "ethos-wc-terrain-v19");
+      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v20" : "ethos-wc-terrain-v20");
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, terrainShaderUniforms);
@@ -2339,8 +2339,7 @@
 
              // ── 1. 4방위 산맥 바이옴 구역 ────────────────────────────────────
              float tb_zoneWarp = (tb_macro - 0.5) * 16.0;
-             float tb_purpleGeoGate = smoothstep(-36.0 * uWorldScale, -84.0 * uWorldScale, vTriPos.x)
-                                    * smoothstep(-22.0 * uWorldScale, -68.0 * uWorldScale, vTriPos.z);
+             float tb_purpleGeoGate = 1.0;
              float tb_wPurpleZone = (uPurpleRadius > 0.1)
                ? (1.0 - smoothstep(uPurpleRadius * 0.46, uPurpleRadius, length(vTriPos.xz - uPurpleCenter) + tb_zoneWarp * 0.52)) * tb_purpleGeoGate
                : 0.0;
@@ -2519,13 +2518,13 @@
              vec3 tb_cWater = mix(tb_riverCol, tb_fallCol, clamp(tb_waterfall * 1.25, 0.0, 1.0));
 
              // 높이 기반 샤프닝 블렌딩
-             float tb_hGrass = tb_wGrass + (tb_luma(tb_cGrass) - 0.24) * 0.26 * step(0.01, tb_wGrass);
-             float tb_hDirt  = tb_wDirt  + (tb_luma(tb_cDirt)  - 0.24) * 0.28 * step(0.01, tb_wDirt) + tb_roadCore * 0.14;
-             float tb_hRock  = tb_wRock  + (tb_luma(tb_cRock)  - 0.24) * 0.32 * step(0.01, tb_wRock);
-             float tb_hSand  = tb_wSand  + (tb_luma(tb_cSand)  - 0.24) * 0.22 * step(0.01, tb_wSand);
+             float tb_hGrass = tb_wGrass + (tb_luma(tb_cGrass) - 0.24) * 0.12 * step(0.01, tb_wGrass);
+             float tb_hDirt  = tb_wDirt  + (tb_luma(tb_cDirt)  - 0.24) * 0.12 * step(0.01, tb_wDirt) + tb_roadCore * 0.14;
+             float tb_hRock  = tb_wRock  + (tb_luma(tb_cRock)  - 0.24) * 0.14 * step(0.01, tb_wRock);
+             float tb_hSand  = tb_wSand  + (tb_luma(tb_cSand)  - 0.24) * 0.10 * step(0.01, tb_wSand);
              float tb_hWater = tb_wWater + 0.18 * step(0.04, tb_wWater);
              float tb_maxH = max(max(max(tb_hGrass, tb_hDirt), max(tb_hRock, tb_hSand)), tb_hWater);
-             float tb_sharp = 0.16;
+             float tb_sharp = 0.30;
              float tb_sGrass = max(tb_hGrass - (tb_maxH - tb_sharp), 0.0);
              float tb_sDirt  = max(tb_hDirt  - (tb_maxH - tb_sharp), 0.0);
              float tb_sRock  = max(tb_hRock  - (tb_maxH - tb_sharp), 0.0);
@@ -2550,7 +2549,7 @@
              float tb_purStrict = smoothstep(0.14, 0.66, tb_wPurpleZone);
              float tb_purMask = clamp(max(tb_purStrict * tb_mtnMask, tb_origPurple * tb_mtnMask * 0.75), 0.0, 1.0)
                               * (1.0 - tb_wWater) * (1.0 - tb_wSand);
-             vec3 tb_purRock = tb_paintTile(tb_rawDesolate * 0.96, uReadyDesolate, tb_detailN, vec3(0.08, 0.07, 0.20), vec3(0.32, 0.26, 0.48), 0.82)
+             vec3 tb_purRock = tb_paintTile(tb_rawDesolate * 0.60, uReadyDesolate, tb_detailN, vec3(0.04, 0.03, 0.12), vec3(0.20, 0.15, 0.34), 0.82)
                              * mix(0.84, 1.12, tb_strata * tb_cragAO);
              tb_purRock = mix(tb_purRock, tb_purRock * vec3(0.86, 0.78, 1.24), 0.45);
              float tb_purCrack = 1.0 - smoothstep(0.0, 0.068, abs(tb_fbm(vTriPos.xz * 0.052 + vec2(vTriPos.y * 0.036)) - 0.5));
@@ -2654,6 +2653,11 @@
              );
              tb_baseCol = mix(tb_baseCol, tb_baseCol * vec3(0.28, 0.25, 0.28), tb_inkLine * uInkStrength);
              tb_baseCol = tb_boostSat(tb_baseCol, 1.12);
+             {
+               float tb_L = tb_luma(tb_baseCol);
+               float tb_shoulder = 1.0 / (1.0 + max(tb_L - 0.42, 0.0) * 1.3);
+               tb_baseCol *= mix(tb_shoulder, 1.0, clamp(max(tb_lavaCoreMask, tb_wWater), 0.0, 1.0));
+             }
 
              vec3 tb_mistCol = vec3(0.42, 0.54, 0.62);
              tb_mistCol = mix(tb_mistCol, vec3(0.28, 0.31, 0.48), tb_wPurpleZone * tb_elevMtn * 0.55);
@@ -2663,7 +2667,7 @@
                (1.0 - smoothstep(uShoreStart, uMistHeight, tb_h))
                * smoothstep(85.0, 265.0, tb_camDist)
                * uMistStrength,
-               0.0, 0.36
+               0.0, 0.20
              );
              tb_baseCol = mix(tb_baseCol, tb_mistCol, tb_valleyMist);
 
