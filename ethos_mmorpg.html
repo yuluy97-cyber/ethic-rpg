@@ -2173,7 +2173,7 @@
       });
       mat.extensions = { derivatives: true };
       if (mat.map) configureTextureQuality(mat.map, true);
-      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v20" : "ethos-wc-terrain-v20");
+      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v21" : "ethos-wc-terrain-v21");
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, terrainShaderUniforms);
@@ -2502,7 +2502,7 @@
              vec3 tb_wetMossRk  = tb_paintTile(tb_rawMossy * 0.92, uReadyMossy, tb_detailN, vec3(0.06, 0.16, 0.13), vec3(0.24, 0.38, 0.28), 0.76);
              vec3 tb_barrenRk   = tb_paintTile(tb_rawDesolate * 0.90, uReadyDesolate, tb_detailN, vec3(0.10, 0.10, 0.14), vec3(0.30, 0.28, 0.36), 0.72);
 
-             float tb_humidRockW  = clamp((1.0 - smoothstep(0.5, 11.5, tb_relWater)) * step(-1.0, tb_relWater) * 0.90 + tb_patchVar * 0.34, 0.0, 0.94);
+             float tb_humidRockW  = clamp((1.0 - smoothstep(0.5, 11.5, tb_relWater)) * step(-1.0, tb_relWater) * 0.80 + tb_patchVar * 0.10, 0.0, 0.94);
              float tb_highScreeW  = smoothstep(28.0, 56.0, tb_h) * (1.0 - tb_humidRockW * 0.65) * 0.62;
              vec3 tb_cRock = mix(tb_baseRock, tb_wetMossRk, tb_humidRockW * 0.82);
              tb_cRock = mix(tb_cRock, tb_barrenRk, tb_highScreeW) * tb_strata * tb_cragAO;
@@ -2630,6 +2630,18 @@
                               * mix(0.86, 1.12, tb_strata * tb_cragAO);
              tb_baseCol = mix(tb_baseCol, tb_goldRock, tb_wGold * 0.92);
 
+             // v7.10 컨셉아트 색 이식: GLB에는 컨셉아트에서 만들어진 색이 구워져 있음.
+             //   밝기·질감은 타일 PNG, 색상·채도(황토 고원/초록 가장자리/이끼/강변 등)는 구워진 컨셉 색을 따른다.
+             {
+               float tb_bl = max(tb_luma(tb_origLin), 0.015);
+               vec3 tb_bChroma = clamp(tb_origLin / tb_bl, vec3(0.35), vec3(2.4));
+               tb_bChroma /= max(tb_luma(tb_bChroma), 0.001);
+               vec3 tb_transferred = tb_bChroma * tb_luma(tb_baseCol);
+               float tb_zoneKeep = clamp(max(max(tb_purMask, tb_volMask), max(tb_wWater, tb_lavaCoreMask)), 0.0, 1.0);
+               float tb_k = 0.52 * (1.0 - tb_zoneKeep) * (1.0 - clamp(tb_wTeal * 0.30 + tb_wGold * 0.30, 0.0, 0.5));
+               tb_baseCol = mix(tb_baseCol, tb_transferred, tb_k);
+             }
+
              float tb_bumpDetail = tb_luma(tb_baseCol) * 0.72
                                  + tb_strataVal * 0.18 * tb_wRock
                                  + (tb_microN * 0.55 + tb_tuftGrain * 0.45) * 0.22
@@ -2638,7 +2650,7 @@
 
              // ── 6. 온·냉 명암 대비 + 수채화 잉크 윤곽선 + 원경 대기 운해 ────────
              float tb_sunFacing = clamp(dot(tb_n, normalize(vec3(78.0, 56.0, -64.0))), 0.0, 1.0);
-             tb_baseCol *= mix(vec3(0.78, 0.82, 0.92), vec3(1.08, 1.02, 0.94), smoothstep(0.06, 0.92, tb_sunFacing));
+             tb_baseCol *= mix(vec3(0.84, 0.84, 0.90), vec3(1.08, 1.02, 0.94), smoothstep(0.06, 0.92, tb_sunFacing));
              tb_baseCol *= mix(0.92, 1.06, smoothstep(2.0, 56.0, tb_h));
 
              float tb_slopeEdge = smoothstep(0.38, 0.52, tb_flat) * (1.0 - smoothstep(0.52, 0.68, tb_flat));
@@ -3663,7 +3675,7 @@
         return new THREE.MeshBasicMaterial({
           map: tex,
           transparent: true,
-          opacity: 0.38,
+          opacity: 0.50,
           depthWrite: false,
           side: THREE.DoubleSide
         });
@@ -3703,6 +3715,31 @@
         scene.add(mesh);
         conceptClouds.push({ mesh, baseX: px, speed: 0.6 + (idx % 3) * 0.25, phase: idx * 1.4 });
       });
+
+      // v7.10 운무지대(북동 비취 폭포 카르스트)에 지형 위로 낮게 깔리는 구름 패치를 촘촘히 추가
+      {
+        const [fx, fz] = TERRAIN_BLEND_CONFIG.tealCenter;
+        const fr = TERRAIN_BLEND_CONFIG.tealRadius;
+        let seed = 1337;
+        const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+        for (let n = 0; n < 40; n++) {
+          const ang = rnd() * Math.PI * 2;
+          const rad = Math.sqrt(rnd()) * fr * 0.95;
+          const px = fx + Math.cos(ang) * rad;
+          const pz = fz + Math.sin(ang) * rad;
+          const sf = sampleSurfaceAt(px, pz, SKY_PROBE_Y);
+          const gy = sf.found ? sf.y : seaY;
+          if (gy < seaY + 1.0) continue;
+          const py = gy + 4 + rnd() * 24;
+          const sc = 80 + rnd() * 100;
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sc, sc * 0.55), mat);
+          mesh.position.set(px, py, pz);
+          mesh.rotation.x = -Math.PI / 2;
+          mesh.rotation.z = rnd() * Math.PI;
+          scene.add(mesh);
+          conceptClouds.push({ mesh, baseX: px, speed: 0.4 + rnd() * 0.5, phase: rnd() * 6.28 });
+        }
+      }
 
       textureLoader.load(
         ASSET_MANIFEST.textures.fogClouds,
@@ -7060,7 +7097,7 @@
         TERRAIN_BLEND_CONFIG.debugZones = !TERRAIN_BLEND_CONFIG.debugZones;
         terrainShaderUniforms.uDebugZones.value = TERRAIN_BLEND_CONFIG.debugZones ? 1.0 : 0.0;
         showToast(TERRAIN_BLEND_CONFIG.debugZones
-          ? "🧪 컨셉아트 바이옴 디버그 ON (보라=수정산, 빨강=화산/용암, 청록=비취/폭포, 황금=사암산, 연분홍=광장대리석, 초록=초원, 황토=길, 파랑=강/폭포)"
+          ? "🧪 컨셉아트 바이옴 디버그 ON (보라=수정산, 빨강=화산/용암, 청록=비취/폭포, 황금=사암산, 연분홍=광장대리석, 초록=초원, 황토=길, 파랑=강/폭포) — 실제 텍스처는 [V]를 다시 눌러 끄세요"
           : "🧪 컨셉아트 바이옴 디버그 OFF");
       } else if (e.code === "KeyL") {
         const mood = applyLightingMood(currentMoodIndex + 1);
