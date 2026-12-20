@@ -3730,30 +3730,84 @@
         conceptClouds.push({ mesh, baseX: px, speed: 0.6 + (idx % 3) * 0.25, phase: idx * 1.4 });
       });
 
-      // v7.10 운무지대(북동 비취 폭포 카르스트)에 지형 위로 낮게 깔리는 구름 패치를 촘촘히 추가
-      {
-        const [fx, fz] = TERRAIN_BLEND_CONFIG.tealCenter;
-        const fr = TERRAIN_BLEND_CONFIG.tealRadius;
-        let seed = 1337;
-        const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-        for (let n = 0; n < 40; n++) {
-          const ang = rnd() * Math.PI * 2;
-          const rad = Math.sqrt(rnd()) * fr * 0.95;
-          const px = fx + Math.cos(ang) * rad;
-          const pz = fz + Math.sin(ang) * rad;
-          const sf = sampleSurfaceAt(px, pz, SKY_PROBE_Y);
-          const gy = sf.found ? sf.y : seaY;
-          if (gy < seaY + 1.0) continue;
-          const py = gy + 4 + rnd() * 24;
-          const sc = 80 + rnd() * 100;
-          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sc, sc * 0.55), mat);
-          mesh.position.set(px, py, pz);
-          mesh.rotation.x = -Math.PI / 2;
-          mesh.rotation.z = rnd() * Math.PI;
-          scene.add(mesh);
-          conceptClouds.push({ mesh, baseX: px, speed: 0.4 + rnd() * 0.5, phase: rnd() * 6.28 });
-        }
-      }
+      // v7.14 운무지대(비취 폭포 카르스트)·사찰지대(황금 사암) 구름바다 — Fog_Clouds_tile.png로 만든 "카메라 정면" 구름 스프라이트
+      //   (바닥에 눕힌 평면은 지상 시점에서 얇은 선으로만 보여 구름이 안 보였음 → 항상 정면을 보는 입체 구름으로 교체)
+      onTileReady("fog", (fogTex) => {
+        const img = fogTex && fogTex.image;
+        if (!img) return;
+        const makeCloudTexture = (variant) => {
+          const N = 256;
+          const cv = document.createElement("canvas");
+          cv.width = cv.height = N;
+          const cx = cv.getContext("2d", { willReadFrequently: true });
+          const sw = img.width * 0.5, sh = img.height * 0.5;
+          cx.drawImage(img, (variant % 2) * sw, (Math.floor(variant / 2) % 2) * sh, sw, sh, 0, 0, N, N);
+          const id = cx.getImageData(0, 0, N, N);
+          const px = id.data;
+          for (let y = 0; y < N; y++) {
+            for (let x = 0; x < N; x++) {
+              const i = (y * N + x) * 4;
+              const dx = (x - N / 2) / (N / 2), dy = (y - N / 2) / (N / 2);
+              const radial = Math.max(0, Math.min(1, (1.0 - Math.hypot(dx, dy)) / 0.62));
+              const feather = radial * radial * (3.0 - 2.0 * radial);
+              const r = px[i], g = px[i + 1], b = px[i + 2];
+              const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+              const t = Math.max(0, Math.min(1, (luma - 0.64) / 0.30));
+              const body = t * t * (3.0 - 2.0 * t);                    // 타일의 밝은 뭉게구름 덩어리만 남김
+              px[i]     = Math.round(r * 0.40 + 255 * 0.60);           // 라벤더·크림 → 컨셉아트의 순백 운무 쪽으로
+              px[i + 1] = Math.round(g * 0.40 + 255 * 0.60);
+              px[i + 2] = Math.round(b * 0.40 + 255 * 0.60);
+              px[i + 3] = Math.round(feather * (0.18 + 0.82 * body) * 255);
+            }
+          }
+          cx.putImageData(id, 0, 0);
+          const tx = new THREE.CanvasTexture(cv);
+          tx.needsUpdate = true;
+          return tx;
+        };
+        const cloudTextures = [0, 1, 2, 3].map(makeCloudTexture);
+
+        const spawnCloudSea = (center, radius, count, opacityLow, opacityHigh, seedInit) => {
+          let seed = seedInit;
+          const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+          const pts = [];
+          for (let i = 0; i < 300; i++) {
+            const ang = rnd() * Math.PI * 2;
+            const rad = Math.sqrt(rnd()) * radius;
+            const x = center[0] + Math.cos(ang) * rad;
+            const z = center[1] + Math.sin(ang) * rad;
+            const sf = sampleSurfaceAt(x, z, SKY_PROBE_Y);
+            if (sf.found && sf.y > seaY + 1.0) pts.push({ x, z, y: sf.y });
+          }
+          if (pts.length < 12) return 0;
+          const ys = pts.map((p) => p.y).sort((u, v) => u - v);
+          const lowY = ys[Math.floor(ys.length * 0.55)];
+          let placed = 0, guard = 0;
+          while (placed < count && guard < count * 10) {
+            guard++;
+            const p = pts[Math.floor(rnd() * pts.length)];
+            const low = p.y <= lowY;
+            if (!low && rnd() > 0.30) continue;                      // 구름은 계곡·저지대에 주로 깔리고 기둥 허리에 일부 걸림
+            const alt = low ? 1.5 + rnd() * 9.0 : 5.0 + rnd() * 22.0;
+            const w = low ? 70 + rnd() * 90 : 45 + rnd() * 55;
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: cloudTextures[Math.floor(rnd() * 4)],
+              transparent: true,
+              opacity: low ? opacityLow : opacityHigh,
+              depthWrite: false
+            }));
+            sp.scale.set(w, w * (low ? 0.42 : 0.55), 1);
+            sp.position.set(p.x + (rnd() - 0.5) * 24, p.y + alt, p.z + (rnd() - 0.5) * 24);
+            scene.add(sp);
+            conceptClouds.push({ mesh: sp, isSprite: true, baseX: sp.position.x, speed: 0.3 + rnd() * 0.5, phase: rnd() * 6.28 });
+            placed++;
+          }
+          return placed;
+        };
+        const nT = spawnCloudSea(TERRAIN_BLEND_CONFIG.tealCenter, TERRAIN_BLEND_CONFIG.tealRadius, 120, 0.66, 0.50, 20241);
+        const nG = spawnCloudSea(TERRAIN_BLEND_CONFIG.goldCenter, TERRAIN_BLEND_CONFIG.goldRadius, 70, 0.55, 0.42, 77311);
+        console.info(`☁ 구름바다 스프라이트: 운무지대 ${nT}개 · 사찰지대 ${nG}개 (Fog_Clouds_tile.png)`);
+      });
 
       textureLoader.load(
         ASSET_MANIFEST.textures.fogClouds,
@@ -3764,7 +3818,7 @@
           if (!tex.image) return;
           const fogMat = buildCloudMaterialFromImage(tex.image);
           if (fogMat) {
-            conceptClouds.forEach((cl) => { cl.mesh.material = fogMat; });
+            conceptClouds.forEach((cl) => { if (!cl.isSprite) cl.mesh.material = fogMat; });
             mat.dispose();
           }
           console.info(`[타일 로드 완료] ${ASSET_MANIFEST.textures.fogClouds}`);
