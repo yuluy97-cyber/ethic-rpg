@@ -1004,9 +1004,9 @@
       lavaCanyonRadiusX:  16 * WORLD_SCALE_MULT,
       lavaCanyonRadiusZ:  11 * WORLD_SCALE_MULT,
       tealCenter:        [  53 * WORLD_SCALE_MULT, -77 * WORLD_SCALE_MULT], // 북동: 운무지대(비취 폭포 카르스트)
-      tealRadius:         45 * WORLD_SCALE_MULT,
+      tealRadius:         60 * WORLD_SCALE_MULT,
       goldCenter:        [  79 * WORLD_SCALE_MULT, -46 * WORLD_SCALE_MULT], // 동: 사원(황금 사암)
-      goldRadius:         37 * WORLD_SCALE_MULT,
+      goldRadius:         50 * WORLD_SCALE_MULT,
 
       origTintMix:    0.10,  // 원형 GLB 음영·색감 미세 보존
       inkStrength:    0.42,  // 컨셉아트 수채화 절벽 윤곽선
@@ -2168,7 +2168,7 @@
       });
       mat.extensions = { derivatives: true };
       if (mat.map) configureTextureQuality(mat.map, true);
-      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v24" : "ethos-wc-terrain-v24");
+      mat.customProgramCacheKey = () => (mat.vertexColors ? "ethos-wc-terrain-vc-v25" : "ethos-wc-terrain-v25");
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, terrainShaderUniforms);
@@ -2354,11 +2354,14 @@
              float tb_wCanyonBasin = 1.0 - smoothstep(0.46, 1.04, tb_canyonDist);
              float tb_wVolcanoZone = clamp(max(tb_wVolPeak, tb_wCanyonBasin), 0.0, 1.0);
              float tb_wTealZone = (uTealRadius > 0.1)
-               ? (1.0 - smoothstep(uTealRadius * 0.44, uTealRadius, length(vTriPos.xz - uTealCenter) + tb_zoneWarp * 0.70))
+               ? (1.0 - smoothstep(uTealRadius * 0.62, uTealRadius, length(vTriPos.xz - uTealCenter) + tb_zoneWarp * 0.70))
                : 0.0;
              float tb_wGoldZone = (uGoldRadius > 0.1)
-               ? (1.0 - smoothstep(uGoldRadius * 0.44, uGoldRadius, length(vTriPos.xz - uGoldCenter) + tb_zoneWarp * 0.70))
+               ? (1.0 - smoothstep(uGoldRadius * 0.62, uGoldRadius, length(vTriPos.xz - uGoldCenter) + tb_zoneWarp * 0.70))
                : 0.0;
+             // v7.18 컨셉아트: 북동 사분면의 나머지 산맥은 전부 운무 카르스트(청회색+이끼 정상) 계열
+             float tb_neQuad = smoothstep(30.0, 150.0, vTriPos.x + tb_zoneWarp) * smoothstep(40.0, 190.0, -vTriPos.z + tb_zoneWarp);
+             tb_wTealZone = max(tb_wTealZone, tb_neQuad * 0.85 * (1.0 - tb_wGoldZone));
 
              // ── 2. GLB 원본 HSV + 지대별 수계(강·계곡·호수·폭포) 판별 ────────
              float tb_blueHue = 1.0 - smoothstep(26.0, 52.0, tb_hueDist(tb_hDeg, 202.0));
@@ -2643,15 +2646,15 @@
              // 컨셉아트: 기둥 꼭대기·평평한 면은 초록 이끼/풀, 옆면 일부에 이끼 얼룩
              float tb_tealCap = smoothstep(0.66, 0.86, tb_flat) + smoothstep(0.62, 0.84, tb_detailN) * 0.22;
              tb_tealRock = mix(tb_tealRock, tb_cGrass * 0.92, clamp(tb_tealCap, 0.0, 0.88));
-             tb_baseCol = mix(tb_baseCol, tb_tealRock, tb_wTeal * 0.92);
+             tb_baseCol = mix(tb_baseCol, tb_tealRock, clamp(tb_wTeal * 1.10, 0.0, 0.96));
 
              // (d) 동/북동(NE): 황금 사암 봉우리 (rock_tile.png 원색 74% 보존)
              float tb_wGold = tb_wGoldZone * tb_mtnMask * (1.0 - tb_wWater) * (1.0 - tb_volMask);
              vec3 tb_goldRock = tb_palRamp(tb_rawRock, uReadyRock, tb_detailN,
-                                           vec3(0.082, 0.047, 0.024), vec3(0.265, 0.174, 0.090), vec3(0.566, 0.405, 0.207), 1.30,
-                                           vec3(0.95, 0.80, 0.55), 0.30)
+                                           vec3(0.095, 0.048, 0.018), vec3(0.330, 0.200, 0.085), vec3(0.640, 0.440, 0.190), 1.30,
+                                           vec3(1.00, 0.78, 0.45), 0.22)
                               * mix(0.86, 1.12, tb_strata * tb_cragAO);
-             tb_baseCol = mix(tb_baseCol, tb_goldRock, tb_wGold * 0.92);
+             tb_baseCol = mix(tb_baseCol, tb_goldRock, clamp(tb_wGold * 1.15, 0.0, 0.97));
 
              // v7.10 컨셉아트 색 이식: GLB에는 컨셉아트에서 만들어진 색이 구워져 있음.
              //   밝기·질감은 타일 PNG, 색상·채도(황토 고원/초록 가장자리/이끼/강변 등)는 구워진 컨셉 색을 따른다.
@@ -2697,7 +2700,7 @@
              vec3 tb_mistCol = vec3(0.42, 0.54, 0.62);
              tb_mistCol = mix(tb_mistCol, vec3(0.28, 0.31, 0.48), tb_wPurpleZone * tb_elevMtn * 0.55);
              tb_mistCol = mix(tb_mistCol, vec3(0.46, 0.20, 0.12), tb_wVolcanoZone * 0.62);
-             tb_mistCol = mix(tb_mistCol, vec3(0.56, 0.53, 0.44), tb_wGoldZone * 0.36);
+             tb_mistCol = mix(tb_mistCol, vec3(0.62, 0.55, 0.42), tb_wGoldZone * 0.20);
              float tb_valleyMist = clamp(
                (1.0 - smoothstep(uShoreStart, uMistHeight, tb_h))
                * smoothstep(85.0, 265.0, tb_camDist)
