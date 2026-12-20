@@ -716,6 +716,82 @@
     }
     #toastBox.warn { background: rgba(245, 158, 11, 0.96); color: #451a03; }
     #toastBox.error { background: rgba(239, 68, 68, 0.96); color: #fef2f2; }
+    /* ── v7.19 캐릭터 생성창 ─────────────────────────────────────────── */
+    #creatorOverlay {
+      position: fixed; inset: 0; z-index: 99990; display: none; outline: none;
+      background: radial-gradient(1200px 700px at 30% 20%, #1e2a4a 0%, #0b1224 60%, #060a14 100%);
+      color: var(--text);
+    }
+    #creatorOverlay.open { display: flex; }
+    #creatorStage { position: relative; flex: 1 1 auto; min-width: 0; }
+    #creatorCanvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+    #creatorCanvas:active { cursor: grabbing; }
+    #creatorStatus {
+      position: absolute; left: 50%; top: 16px; transform: translateX(-50%);
+      font-size: 13px; color: #fde68a; background: rgba(11,18,34,0.75); padding: 4px 12px; border-radius: 999px;
+    }
+    #creatorStatus:empty { display: none; }
+    .cc-cam { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 6px; }
+    .cc-cam button {
+      background: rgba(11,18,34,0.78); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
+    }
+    .cc-cam button.on { background: var(--primary); border-color: var(--primary); }
+    #creatorSide {
+      flex: 0 0 410px; max-width: 46vw; display: flex; flex-direction: column;
+      background: rgba(11,18,34,0.94); border-left: 1px solid var(--border);
+    }
+    .cc-head { padding: 18px 20px 10px; }
+    #creatorTitle { font-size: 20px; font-weight: 800; }
+    #creatorNick { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    #creatorTabs { display: flex; gap: 4px; padding: 0 14px; border-bottom: 1px solid var(--border); }
+    .cc-tab {
+      flex: 1; background: none; border: none; color: var(--muted); padding: 11px 4px; font-size: 14px; font-weight: 700;
+      cursor: pointer; border-bottom: 3px solid transparent;
+    }
+    .cc-tab.on { color: var(--text); border-bottom-color: var(--accent); }
+    #creatorBody { flex: 1 1 auto; overflow-y: auto; padding: 14px 20px 20px; user-select: none; }
+    .cc-sec { margin-bottom: 20px; }
+    .cc-sec-title { font-size: 13px; font-weight: 800; color: #cbd5e1; margin-bottom: 9px; letter-spacing: 0.02em; }
+    .cc-hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+    .cc-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .cc-pill {
+      background: rgba(148,163,184,0.12); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 13px; border-radius: 10px; font-size: 13px; cursor: pointer;
+    }
+    .cc-pill.on { background: var(--accent); border-color: var(--accent); color: #022c22; font-weight: 800; }
+    .cc-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cc-sw {
+      width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.22); cursor: pointer;
+      position: relative; font-size: 11px; color: #e2e8f0; display: inline-flex; align-items: center; justify-content: center;
+      background: #334155; padding: 0;
+    }
+    .cc-sw.on { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+    .cc-sw.orig { width: auto; border-radius: 16px; padding: 0 11px; }
+    .cc-sw.custom { font-size: 18px; font-weight: 700; overflow: hidden; }
+    .cc-sw.custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+    .cc-step { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .cc-step-name { flex: 1; text-align: center; font-size: 13px; color: #cbd5e1; }
+    .cc-step-name b { color: #fff; }
+    .cc-arrow {
+      width: 34px; height: 34px; border-radius: 10px; background: rgba(148,163,184,0.14); color: var(--text);
+      border: 1px solid var(--border); cursor: pointer; font-size: 12px;
+    }
+    .cc-slider { margin: 10px 0 12px; }
+    .cc-slider-label { display: flex; justify-content: space-between; font-size: 12.5px; color: #cbd5e1; margin-bottom: 4px; }
+    .cc-slider input[type=range] { width: 100%; accent-color: var(--accent); }
+    .cc-foot { display: flex; gap: 8px; padding: 14px 20px 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+    .cc-foot button {
+      border-radius: 12px; border: 1px solid var(--border); background: rgba(148,163,184,0.14); color: var(--text);
+      padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .cc-foot button.primary { flex: 1 1 100%; background: var(--accent); border-color: var(--accent); color: #022c22; font-size: 16px; padding: 14px; }
+    .cc-foot button:disabled { opacity: 0.5; cursor: wait; }
+    @media (max-width: 820px) {
+      #creatorOverlay.open { flex-direction: column; }
+      #creatorStage { flex: 0 0 42vh; }
+      #creatorSide { flex: 1 1 auto; max-width: none; border-left: none; border-top: 1px solid var(--border); min-height: 0; }
+    }
   </style>
 </head>
 <body>
@@ -726,6 +802,33 @@
   </div>
 
   <canvas id="gameCanvas"></canvas>
+
+  <!-- v7.19 캐릭터 생성/외형 변경 창 -->
+  <div id="creatorOverlay" tabindex="-1" aria-hidden="true">
+    <div id="creatorStage">
+      <canvas id="creatorCanvas"></canvas>
+      <div id="creatorStatus"></div>
+      <div class="cc-cam">
+        <button type="button" data-cam="full" class="on">전신</button>
+        <button type="button" data-cam="face">얼굴</button>
+      </div>
+    </div>
+    <div id="creatorSide">
+      <div class="cc-head">
+        <div id="creatorTitle">🎭 캐릭터 생성</div>
+        <div id="creatorNick"></div>
+      </div>
+      <div id="creatorTabs"></div>
+      <div id="creatorBody"></div>
+      <div class="cc-foot">
+        <button type="button" id="creatorRandom">🎲 랜덤</button>
+        <button type="button" id="creatorReset">↺ 초기화</button>
+        <button type="button" id="creatorCancel">취소</button>
+        <button type="button" id="creatorConfirm" class="primary">✔ 이 모습으로 월드 입장</button>
+      </div>
+    </div>
+  </div>
+
 
   <div id="toastBox"></div>
   <div id="damageFlashOverlay"></div>
@@ -781,6 +884,7 @@
       <button type="button" id="openGmModalBtn" class="hud-btn gm" style="display:none;">👑 수업 진행 (GM)</button>
       <button type="button" id="openSteleWriteBtn" class="hud-btn gold">🪨 사유의 비석 (<span id="hudSteleCount">0</span>)</button>
       <button type="button" id="openClassModalBtn" class="hud-btn">🧭 사상 클래스</button>
+      <button type="button" id="openCreatorBtn" class="hud-btn">🎭 외형 변경</button>
       <button type="button" id="backLobbyBtn" class="hud-btn">🚪 로비로</button>
     </div>
   </div>
@@ -5262,6 +5366,1001 @@
       return sprite;
     }
 
+    // =========================================================================
+    // 🎭 v7.19 캐릭터 커스터마이즈 시스템 (남/녀 기본 몸 + 헤어 9종 + 수채화 얼굴 파츠 + 피부/의상 색)
+    //   - 몸:   ./models/char/char_female.glb · char_male.glb (Mixamo 호환 리그, 9종 애니메이션)
+    //   - 헤어: ./models/hair/hair_<id>.glb  (머리뼈대에 부착, 염색은 명암 보존 틴트)
+    //   - 얼굴: ./textures/face/*.png (눈·눈썹·홍조) + 캔버스로 입술·아이섀도 합성 → 얼굴 데칼 스킨메시
+    //   - 피부/의상: 베이스컬러 텍스처에서 피부·수영복 마스크를 계산해 런타임 재채색
+    // =========================================================================
+    const AVATAR_ASSETS = {
+      models: { f: "./models/char/char_female.glb", m: "./models/char/char_male.glb" },
+      hairPath: (id) => `./models/hair/hair_${id}.glb`,
+      facePath: (name) => `./textures/face/${name}.png`
+    };
+
+    const HAIR_STYLES = [
+      { id: "none",     name: "민머리" },
+      { id: "male_a",   name: "숏컷 A" },
+      { id: "male_b",   name: "숏컷 B" },
+      { id: "male_c",   name: "숏컷 C" },
+      { id: "male_d",   name: "숏컷 D" },
+      { id: "bob",      name: "단발 보브" },
+      { id: "wavy",     name: "웨이브 헤어" },
+      { id: "ponytail", name: "포니테일" },
+      { id: "twin",     name: "양갈래 땋은머리" }
+    ];
+    const HAIR_COLORS = [
+      { name: "원본", hex: "orig" },
+      { name: "블랙", hex: "#25232b" }, { name: "다크브라운", hex: "#4a3126" }, { name: "브라운", hex: "#7a4b2d" },
+      { name: "골드", hex: "#d9b45a" }, { name: "플래티넘", hex: "#e7e3d6" }, { name: "실버", hex: "#aeb7c4" },
+      { name: "레드", hex: "#b4382f" }, { name: "핑크", hex: "#ee8fb4" }, { name: "퍼플", hex: "#8a63c9" },
+      { name: "블루", hex: "#3f6fd1" }, { name: "민트", hex: "#38b6a4" }, { name: "그린", hex: "#5da24b" }
+    ];
+    const SKIN_TONES = [
+      { name: "아이보리", hex: "#ffe3dc" }, { name: "라이트", hex: "#f8d5c0" }, { name: "베이지", hex: "#eec2a2" },
+      { name: "웜탄", hex: "#dba37c" }, { name: "탠", hex: "#c0845c" }, { name: "브라운", hex: "#966141" },
+      { name: "딥브라운", hex: "#6e4630" }, { name: "에보니", hex: "#4a2f22" }
+    ];
+    const OUTFIT_COLORS = [
+      { name: "기본", hex: "orig" },
+      { name: "화이트", hex: "#f4f4f2" }, { name: "블랙", hex: "#2a2a30" }, { name: "레드", hex: "#d6373b" },
+      { name: "코랄", hex: "#f2775f" }, { name: "옐로", hex: "#f5c542" }, { name: "라임", hex: "#9bcf4a" },
+      { name: "그린", hex: "#2f9a64" }, { name: "민트", hex: "#47c4b0" }, { name: "스카이", hex: "#4aa8e8" },
+      { name: "네이비", hex: "#233f82" }, { name: "퍼플", hex: "#8553c9" }, { name: "핑크", hex: "#ef7fae" }
+    ];
+    const EYE_STYLES = ["ClassicEye", "JewelEye", "BoyEye"].flatMap((t) => [1, 2, 3, 4, 5, 6].map((i) => `${t}_0${i}`));
+    const BROW_STYLES = ["Brow", "SoftBrow"].flatMap((t) => [1, 2, 3, 4, 5, 6].map((i) => `${t}_0${i}`));
+    const CHEEK_STYLES = ["Cheek", "SoftCheek"].flatMap((t) => [1, 2, 3, 4, 5, 6].map((i) => `${t}_0${i}`));
+    const BROW_COLORS = ["#2a2522", "#4a3126", "#7a4b2d", "#c9a24b", "#8f8f98", "#b4382f", "#8a63c9"];
+    const LIP_COLORS = ["#e06b82", "#c2394f", "#f08a6b", "#a8556b", "#7a2f45", "#d65da5", "#8d4bb5"];
+    const SHADOW_COLORS = ["#d79ab0", "#c59be0", "#8fb4e8", "#e0a46b", "#7bc4b0", "#6b5a78"];
+
+    const FACE_MAP = { cx: -0.007, widthM: 0.29, eyeY: 1.688, row: 247, cw: 768, ch: 544, mouthY: 1.592, radius: 0.16 };
+
+    const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+    function pickHex(v, fallback) { return typeof v === "string" && HEX_RE.test(v) ? v.toLowerCase() : fallback; }
+    function pickFrom(list, v, fallback) { return list.includes(v) ? v : fallback; }
+    function clamp01(v, fallback) { const n = Number(v); return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : fallback; }
+
+    function defaultLook(g = "f") {
+      return {
+        v: 1, g,
+        hair: g === "f" ? "bob" : "male_a", hc: "orig",
+        skin: "#ffe3dc",
+        eye: g === "f" ? "ClassicEye_03" : "BoyEye_03", eh: 0,
+        brow: g === "f" ? "SoftBrow_02" : "Brow_02", bc: "#4a3126",
+        cheek: g === "f" ? "Cheek_01" : "SoftCheek_02", ca: g === "f" ? 0.6 : 0.35,
+        lip: "#e06b82", la: g === "f" ? 0.35 : 0,
+        es: "#d79ab0", ea: 0,
+        suit: "orig"
+      };
+    }
+
+    function sanitizeLook(raw) {
+      const r = raw && typeof raw === "object" ? raw : {};
+      const g = r.g === "m" ? "m" : "f";
+      const d = defaultLook(g);
+      const hairIds = HAIR_STYLES.map((h) => h.id);
+      const hc = r.hc === "orig" ? "orig" : pickHex(r.hc, d.hc);
+      const suit = r.suit === "orig" ? "orig" : pickHex(r.suit, d.suit);
+      return {
+        v: 1, g,
+        hair: pickFrom(hairIds, r.hair, d.hair), hc,
+        skin: pickHex(r.skin, d.skin),
+        eye: pickFrom(EYE_STYLES, r.eye, d.eye),
+        eh: Math.round(Math.min(180, Math.max(-180, Number.isFinite(Number(r.eh)) ? Number(r.eh) : 0))),
+        brow: pickFrom(BROW_STYLES, r.brow, d.brow), bc: pickHex(r.bc, d.bc),
+        cheek: pickFrom(CHEEK_STYLES, r.cheek, d.cheek), ca: clamp01(r.ca, d.ca),
+        lip: pickHex(r.lip, d.lip), la: clamp01(r.la, d.la),
+        es: pickHex(r.es, d.es), ea: clamp01(r.ea, d.ea),
+        suit
+      };
+    }
+
+    function pickRandom(list) { return list[Math.floor(Math.random() * list.length)]; }
+    function randomLook(g) {
+      const gender = g || (Math.random() < 0.5 ? "f" : "m");
+      const d = defaultLook(gender);
+      const hairPool = HAIR_STYLES.filter((h) => h.id !== "none");
+      return sanitizeLook({
+        ...d,
+        hair: pickRandom(hairPool).id,
+        hc: Math.random() < 0.3 ? "orig" : pickRandom(HAIR_COLORS.slice(1)).hex,
+        skin: pickRandom(SKIN_TONES).hex,
+        eye: pickRandom(EYE_STYLES), eh: Math.round(Math.random() * 360 - 180),
+        brow: pickRandom(BROW_STYLES), bc: pickRandom(BROW_COLORS),
+        cheek: pickRandom(CHEEK_STYLES), ca: 0.3 + Math.random() * 0.5,
+        lip: pickRandom(LIP_COLORS), la: Math.random() * 0.6,
+        es: pickRandom(SHADOW_COLORS), ea: Math.random() < 0.5 ? 0 : 0.3 + Math.random() * 0.3,
+        suit: Math.random() < 0.25 ? "orig" : pickRandom(OUTFIT_COLORS.slice(1)).hex
+      });
+    }
+
+    // uid 로 결정되는 임시 외형 (원격 플레이어의 외형 정보를 받기 전까지 사용)
+    function lookFromUid(uid) {
+      let h = 2166136261;
+      const s = String(uid || "x");
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+      const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
+      const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+      const g = rnd() < 0.5 ? "f" : "m";
+      return sanitizeLook({
+        ...defaultLook(g), hair: pick(HAIR_STYLES.slice(1)).id, hc: pick(HAIR_COLORS).hex, skin: pick(SKIN_TONES).hex,
+        eye: pick(EYE_STYLES), brow: pick(BROW_STYLES), cheek: pick(CHEEK_STYLES), suit: pick(OUTFIT_COLORS).hex
+      });
+    }
+
+    // ── 에셋 로딩(버퍼 캐시 + 인스턴스별 개별 파싱 → 머티리얼/텍스처 공유로 인한 dispose 충돌 방지) ──
+    const avatarBufferCache = new Map();
+    function fetchAvatarBuffer(url) {
+      if (!avatarBufferCache.has(url)) {
+        const p = fetch(url).then((r) => {
+          if (!r.ok) throw new Error(`${url} → HTTP ${r.status}`);
+          return r.arrayBuffer();
+        });
+        p.catch(() => avatarBufferCache.delete(url));
+        avatarBufferCache.set(url, p);
+      }
+      return avatarBufferCache.get(url);
+    }
+    function parseAvatarGLB(buffer, url) {
+      return new Promise((resolve, reject) => {
+        if (!gltfLoader) { reject(new Error("GLTFLoader 없음")); return; }
+        gltfLoader.parse(buffer.slice(0), url.substring(0, url.lastIndexOf("/") + 1), resolve, reject);
+      });
+    }
+    const faceImageCache = new Map();
+    function loadFaceImage(name) {
+      if (!faceImageCache.has(name)) {
+        const p = new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error(`얼굴 파츠 로드 실패: ${name}`));
+          img.src = AVATAR_ASSETS.facePath(name);
+        });
+        p.catch(() => faceImageCache.delete(name));
+        faceImageCache.set(name, p);
+      }
+      return faceImageCache.get(name);
+    }
+
+    function hexToRgb(hex) {
+      const h = pickHex(hex, "#ffffff");
+      return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    }
+    function smooth01(x, a, b) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+    // ── 몸 텍스처: 피부/수영복 마스크 계산(성별별 1회) + 재채색 ───────────────────
+    const bodyPrepCache = new Map();
+    const BODY_TEX_SIZE = 1024;
+    function prepareBodyPaint(key, img) {
+      if (bodyPrepCache.has(key)) return bodyPrepCache.get(key);
+      const size = BODY_TEX_SIZE;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const x = c.getContext("2d", { willReadFrequently: true });
+      x.drawImage(img, 0, 0, size, size);
+      const orig = x.getImageData(0, 0, size, size).data;
+      const n = size * size;
+      const skinW = new Float32Array(n);
+      const suitW = new Float32Array(n);
+      let sr = 0, sg = 0, sb = 0, sw = 0, sl = 0, sc = 0;
+      for (let i = 0; i < n; i++) {
+        const r = orig[i * 4], g = orig[i * 4 + 1], b = orig[i * 4 + 2];
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        const sat = mx > 0 ? (mx - mn) / mx : 0;
+        const vis = smooth01(mx, 40, 90);
+        const colored = smooth01(sat, 0.27, 0.40);
+        const coolGray = (b > r + 8) ? 1 : 0;           // 수영복 가장자리의 청회색 띠 → 의상으로 취급
+        const skin = (1 - colored) * vis * (1 - coolGray);
+        const suit = Math.min(1, colored * vis + (1 - colored) * vis * coolGray);
+        skinW[i] = skin;
+        suitW[i] = suit;
+        if (skin > 0.95) { sr += r; sg += g; sb += b; sw++; }
+        if (suit > 0.95) { sl += 0.299 * r + 0.587 * g + 0.114 * b; sc++; }
+      }
+      const prep = {
+        size, orig, skinW, suitW,
+        S0: sw > 0 ? [sr / sw, sg / sw, sb / sw] : [255, 228, 222],
+        suitLum: sc > 0 ? sl / sc : 128
+      };
+      bodyPrepCache.set(key, prep);
+      return prep;
+    }
+
+    function paintBodyTexture(prep, ctx, look) {
+      const { size, orig, skinW, suitW, S0, suitLum } = prep;
+      const out = ctx.createImageData(size, size);
+      const o = out.data;
+      const T = hexToRgb(look.skin);
+      const k0 = T[0] / S0[0], k1 = T[1] / S0[1], k2 = T[2] / S0[2];
+      const recolorSuit = look.suit !== "orig";
+      const S = recolorSuit ? hexToRgb(look.suit) : [0, 0, 0];
+      const n = size * size;
+      for (let i = 0; i < n; i++) {
+        const j = i * 4;
+        let r = orig[j], g = orig[j + 1], b = orig[j + 2];
+        const sw = skinW[i];
+        if (sw > 0.001) {
+          r += (Math.min(255, r * k0) - r) * sw;
+          g += (Math.min(255, g * k1) - g) * sw;
+          b += (Math.min(255, b * k2) - b) * sw;
+        }
+        const uw = suitW[i];
+        if (recolorSuit && uw > 0.001) {
+          const lum = 0.299 * orig[j] + 0.587 * orig[j + 1] + 0.114 * orig[j + 2];
+          const f = Math.min(1.5, Math.max(0.55, lum / suitLum));
+          const f2 = Math.pow(f, 0.85);
+          r += (Math.min(255, S[0] * f2) - r) * uw;
+          g += (Math.min(255, S[1] * f2) - g) * uw;
+          b += (Math.min(255, S[2] * f2) - b) * uw;
+        }
+        o[j] = r; o[j + 1] = g; o[j + 2] = b; o[j + 3] = 255;
+      }
+      ctx.putImageData(out, 0, 0);
+    }
+
+    // ── 얼굴 합성 캔버스(768×544): 아이섀도 → 홍조 → 눈 → 눈썹 → 입술 ───────────────
+    function rgbToHsv(r, g, b) {
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      let h = 0;
+      if (d > 0) {
+        if (mx === r) h = ((g - b) / d) % 6;
+        else if (mx === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h *= 60; if (h < 0) h += 360;
+      }
+      return [h, mx === 0 ? 0 : d / mx, mx / 255];
+    }
+    function hsvToRgb(h, s, v) {
+      const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+      else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+      return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+    }
+
+    const processedFaceCache = new Map();
+    function cachedProcessed(key, build) {
+      if (processedFaceCache.has(key)) return processedFaceCache.get(key);
+      if (processedFaceCache.size > 40) processedFaceCache.clear();
+      const v = build();
+      processedFaceCache.set(key, v);
+      return v;
+    }
+
+    function eyeLayer(img, name, hueShift) {
+      return cachedProcessed(`eye|${name}|${hueShift}`, () => {
+        const c = document.createElement("canvas");
+        c.width = FACE_MAP.cw; c.height = FACE_MAP.ch;
+        const x = c.getContext("2d", { willReadFrequently: true });
+        x.drawImage(img, 0, 0, c.width, c.height);
+        const id = x.getImageData(0, 0, c.width, c.height);
+        const d = id.data;
+        // 알파 투영으로 두 눈의 중심 계산
+        let x0 = c.width, x1 = 0;
+        const col = new Float32Array(c.width);
+        for (let yy = 0; yy < c.height; yy++) for (let xx = 0; xx < c.width; xx++) {
+          const a = d[(yy * c.width + xx) * 4 + 3];
+          if (a > 100) { col[xx] += 1; if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; }
+        }
+        const lo = Math.floor(x0 + (x1 - x0) * 0.35), hi = Math.ceil(x0 + (x1 - x0) * 0.65);
+        let split = lo, best = Infinity;
+        for (let xx = lo; xx <= hi; xx++) if (col[xx] < best) { best = col[xx]; split = xx; }
+        const centroid = (xa, xb) => {
+          let sx = 0, sy = 0, sn = 0, top = c.height, bot = 0;
+          for (let yy = 0; yy < c.height; yy++) for (let xx = xa; xx < xb; xx++) {
+            if (d[(yy * c.width + xx) * 4 + 3] > 100) { sx += xx; sy += yy; sn++; if (yy < top) top = yy; if (yy > bot) bot = yy; }
+          }
+          return sn ? { x: sx / sn, y: sy / sn, top, bot, w: xb - xa } : { x: (xa + xb) / 2, y: 250, top: 200, bot: 300, w: xb - xa };
+        };
+        const info = { l: centroid(x0, split), r: centroid(split, x1 + 1) };
+        // 눈동자 색상: 채도 높고 밝은 픽셀(홍채)만 색조 회전 — 속눈썹(어두운 갈색)·흰자는 유지
+        if (hueShift !== 0) {
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 8) continue;
+            const hsv = rgbToHsv(d[i], d[i + 1], d[i + 2]);
+            if (hsv[1] > 0.25 && hsv[2] > 0.32) {
+              const rgb = hsvToRgb((hsv[0] + hueShift + 360) % 360, hsv[1], hsv[2]);
+              d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2];
+            }
+          }
+          x.putImageData(id, 0, 0);
+        }
+        return { canvas: c, info };
+      });
+    }
+
+    function browLayer(img, name, tintHex) {
+      return cachedProcessed(`brow|${name}|${tintHex}`, () => {
+        const c = document.createElement("canvas");
+        c.width = FACE_MAP.cw; c.height = FACE_MAP.ch;
+        const x = c.getContext("2d");
+        x.drawImage(img, 0, 0, c.width, c.height);
+        const t = hexToRgb(tintHex);
+        x.globalCompositeOperation = "source-atop";
+        x.fillStyle = `rgba(${t[0]},${t[1]},${t[2]},0.84)`;
+        x.fillRect(0, 0, c.width, c.height);
+        return c;
+      });
+    }
+
+    // 홍조 PNG 는 가장자리에 흰 후광이 있어 어두운 피부에서 뜨므로, 채도를 알파로 변환해 후광 제거
+    function cheekLayer(img, name) {
+      return cachedProcessed(`cheek|${name}`, () => {
+        const c = document.createElement("canvas");
+        c.width = FACE_MAP.cw; c.height = FACE_MAP.ch;
+        const x = c.getContext("2d", { willReadFrequently: true });
+        x.drawImage(img, 0, 0, c.width, c.height);
+        const id = x.getImageData(0, 0, c.width, c.height);
+        const d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const sat = (d[i] - Math.min(d[i + 1], d[i + 2])) / 255;
+          d[i + 3] = Math.round(d[i + 3] * Math.min(1, sat * 1.8));
+        }
+        x.putImageData(id, 0, 0);
+        return c;
+      });
+    }
+
+    async function composeFaceCanvas(ctx, look) {
+      const W = FACE_MAP.cw, H = FACE_MAP.ch;
+      const [eyeImg, browImg, cheekImg] = await Promise.all([loadFaceImage(look.eye), loadFaceImage(look.brow), loadFaceImage(look.cheek)]);
+      const eye = eyeLayer(eyeImg, look.eye, look.eh);
+      ctx.clearRect(0, 0, W, H);
+
+      // 아이섀도 (눈 위쪽 눈두덩)
+      if (look.ea > 0.02) {
+        const col = hexToRgb(look.es);
+        [eye.info.l, eye.info.r].forEach((e) => {
+          const cx = e.x, cy = e.top + (e.bot - e.top) * 0.12, rx = e.w * 0.52, ry = (e.bot - e.top) * 0.95 + 8;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(1, ry / rx);
+          const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+          gr.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${(0.78 * look.ea).toFixed(3)})`);
+          gr.addColorStop(0.55, `rgba(${col[0]},${col[1]},${col[2]},${(0.42 * look.ea).toFixed(3)})`);
+          gr.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+          ctx.fillStyle = gr;
+          ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+      }
+      // 홍조
+      if (look.ca > 0.02) {
+        ctx.globalAlpha = Math.min(1, look.ca * 1.25);
+        ctx.drawImage(cheekLayer(cheekImg, look.cheek), 0, 0);
+        ctx.globalAlpha = 1;
+      }
+      // 눈
+      ctx.drawImage(eye.canvas, 0, 0);
+      // 눈썹 (미리보기 기본값과 동일하게 15px 아래로)
+      ctx.drawImage(browLayer(browImg, look.brow, look.bc), 0, 10);
+      // 입술
+      if (look.la > 0.02) {
+        const ppm = W / FACE_MAP.widthM;
+        const my = FACE_MAP.row + (FACE_MAP.eyeY - FACE_MAP.mouthY) * ppm;
+        const mx = W / 2, hw = 0.026 * ppm, hh = 0.0075 * ppm;
+        const col = hexToRgb(look.lip);
+        ctx.save();
+        ctx.shadowColor = `rgba(${col[0]},${col[1]},${col[2]},${look.la})`;
+        ctx.shadowBlur = 7;
+        ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${(0.9 * look.la).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(mx - hw, my - 2);
+        ctx.quadraticCurveTo(mx, my - hh * 0.9, mx + hw, my - 2);
+        ctx.quadraticCurveTo(mx, my + hh * 1.7, mx - hw, my - 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // ── 얼굴 데칼: 머리뼈 정면 삼각형을 복제해 원통 투영 UV 부여 (스킨드 메시) ───────
+    function buildFaceDecal(body, faceTex) {
+      const geo = body.geometry;
+      const pos = geo.attributes.position, nor = geo.attributes.normal;
+      const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+      const index = geo.index;
+      if (!pos || !nor || !si || !sw || !index) return null;
+      const headIdx = body.skeleton.bones.findIndex((b) => /Head$/.test(b.name) && !/Top/.test(b.name));
+      if (headIdx < 0) return null;
+      const ok = new Uint8Array(pos.count);
+      for (let i = 0; i < pos.count; i++) {
+        let w = 0;
+        if (si.getX(i) === headIdx) w += sw.getX(i);
+        if (si.getY(i) === headIdx) w += sw.getY(i);
+        if (si.getZ(i) === headIdx) w += sw.getZ(i);
+        if (si.getW(i) === headIdx) w += sw.getW(i);
+        const x = pos.getX(i), y = pos.getY(i);
+        ok[i] = (w > 0.5 && y > 1.56 && Math.abs(x - FACE_MAP.cx) < 0.158 && nor.getZ(i) > 0.12) ? 1 : 0;
+      }
+      const remap = new Int32Array(pos.count).fill(-1);
+      const keep = [];
+      const tris = [];
+      for (let t = 0; t < index.count; t += 3) {
+        const a = index.getX(t), b = index.getX(t + 1), c = index.getX(t + 2);
+        if (!(ok[a] && ok[b] && ok[c])) continue;
+        [a, b, c].forEach((v) => { if (remap[v] < 0) { remap[v] = keep.length; keep.push(v); } });
+        tris.push(remap[a], remap[b], remap[c]);
+      }
+      if (tris.length < 3) return null;
+      const n = keep.length;
+      const P = new Float32Array(n * 3), N = new Float32Array(n * 3), UV = new Float32Array(n * 2);
+      const SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4);
+      const ppm = FACE_MAP.cw / FACE_MAP.widthM;
+      for (let k = 0; k < n; k++) {
+        const v = keep[k];
+        const nx = nor.getX(v), ny = nor.getY(v), nz = nor.getZ(v);
+        const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
+        const off = 0.0016;
+        P[k * 3] = x + nx * off; P[k * 3 + 1] = y + ny * off; P[k * 3 + 2] = z + nz * off;
+        N[k * 3] = nx; N[k * 3 + 1] = ny; N[k * 3 + 2] = nz;
+        const arc = FACE_MAP.radius * Math.asin(Math.max(-1, Math.min(1, (x - FACE_MAP.cx) / FACE_MAP.radius)));
+        const px = FACE_MAP.cw / 2 + arc * ppm;
+        const py = FACE_MAP.row + (FACE_MAP.eyeY - y) * ppm;
+        UV[k * 2] = px / FACE_MAP.cw;
+        UV[k * 2 + 1] = 1 - py / FACE_MAP.ch;
+        SI[k * 4] = si.getX(v); SI[k * 4 + 1] = si.getY(v); SI[k * 4 + 2] = si.getZ(v); SI[k * 4 + 3] = si.getW(v);
+        SW[k * 4] = sw.getX(v); SW[k * 4 + 1] = sw.getY(v); SW[k * 4 + 2] = sw.getZ(v); SW[k * 4 + 3] = sw.getW(v);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(P, 3));
+      g.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+      g.setAttribute("uv", new THREE.BufferAttribute(UV, 2));
+      g.setAttribute("skinIndex", new THREE.BufferAttribute(SI, 4));
+      g.setAttribute("skinWeight", new THREE.BufferAttribute(SW, 4));
+      g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(tris) : new Uint16Array(tris), 1));
+      const mat = new THREE.MeshStandardMaterial({
+        map: faceTex, transparent: true, depthWrite: false, roughness: 0.85, metalness: 0,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      });
+      mat.skinning = true;
+      const mesh = new THREE.SkinnedMesh(g, mat);
+      mesh.name = "FaceDecal";
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 2;
+      mesh.position.copy(body.position); mesh.quaternion.copy(body.quaternion); mesh.scale.copy(body.scale);
+      body.parent.add(mesh);
+      mesh.bind(body.skeleton, body.bindMatrix);
+      return mesh;
+    }
+
+    // ── 헤어 로드/부착/염색 ───────────────────────────────────────────────────
+    async function loadHairMesh(id) {
+      const url = AVATAR_ASSETS.hairPath(id);
+      const buf = await fetchAvatarBuffer(url);
+      const gltf = await parseAvatarGLB(buf, url);
+      let src = null;
+      gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
+      if (!src) throw new Error("헤어 메시 없음");
+      const geo = src.geometry;
+      const col = geo.attributes.color;
+      const n = geo.attributes.position.count;
+      const orig = new Float32Array(n * 3), gray = new Float32Array(n * 3);
+      const lums = new Float32Array(n);
+      // r128 의 getX 는 정규화 해제값(0~255)을 돌려주므로 직접 0~1 로 환산 + sRGB → 선형 변환
+      const cs = col && col.normalized ? (col.array instanceof Uint8Array ? 1 / 255 : (col.array instanceof Uint16Array ? 1 / 65535 : 1)) : 1;
+      for (let i = 0; i < n; i++) {
+        const r = col ? Math.pow(col.getX(i) * cs, 2.2) : 0.6, g = col ? Math.pow(col.getY(i) * cs, 2.2) : 0.6, b = col ? Math.pow(col.getZ(i) * cs, 2.2) : 0.6;
+        orig[i * 3] = r; orig[i * 3 + 1] = g; orig[i * 3 + 2] = b;
+        lums[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+      }
+      const sorted = Float32Array.from(lums).sort();
+      const p90 = Math.max(0.15, sorted[Math.floor(n * 0.9)]);
+      for (let i = 0; i < n; i++) {
+        const l = Math.min(1.15, lums[i] / p90) * 0.92;
+        gray[i * 3] = gray[i * 3 + 1] = gray[i * 3 + 2] = l;
+      }
+      const g2 = new THREE.BufferGeometry();
+      g2.setAttribute("position", geo.attributes.position);
+      g2.setAttribute("normal", geo.attributes.normal);
+      g2.setIndex(geo.index);
+      const colorAttr = new THREE.BufferAttribute(orig.slice(), 3);
+      g2.setAttribute("color", colorAttr);
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.0, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(g2, mat);
+      mesh.name = "Hair";
+      mesh.castShadow = true;
+      mesh.userData.hairColors = { orig, gray, attr: colorAttr };
+      return mesh;
+    }
+    function applyHairColor(mesh, hc) {
+      const hcData = mesh.userData.hairColors;
+      if (!hcData) return;
+      if (hc === "orig") {
+        hcData.attr.array.set(hcData.orig);
+        mesh.material.color.setRGB(1, 1, 1);
+      } else {
+        hcData.attr.array.set(hcData.gray);
+        const t = hexToRgb(hc);
+        mesh.material.color.setRGB(t[0] / 255, t[1] / 255, t[2] / 255).convertSRGBToLinear();
+      }
+      hcData.attr.needsUpdate = true;
+    }
+
+    // ── 아바타 생성기 ─────────────────────────────────────────────────────────
+    async function createAvatarModel(rawLook) {
+      let look = sanitizeLook(rawLook);
+      const url = AVATAR_ASSETS.models[look.g];
+      const buf = await fetchAvatarBuffer(url);
+      const gltf = await parseAvatarGLB(buf, url);
+      const model = gltf.scene;
+      let body = null;
+      model.traverse((o) => { if (o.isSkinnedMesh && !body) body = o; });
+      if (!body) throw new Error("스킨드 메시 없음");
+      body.castShadow = true;
+      body.receiveShadow = true;
+      body.frustumCulled = false;
+      const headBoneIdx = body.skeleton.bones.findIndex((b) => /Head$/.test(b.name) && !/Top/.test(b.name));
+      const headBone = body.skeleton.bones[headBoneIdx];
+      if (!headBone) throw new Error("머리 본 없음");
+
+      const baseMat = Array.isArray(body.material) ? body.material[0] : body.material;
+      const baseImg = baseMat.map && baseMat.map.image;
+      if (!baseImg) throw new Error("베이스컬러 텍스처 없음");
+      const prep = prepareBodyPaint(look.g, baseImg);
+      const bodyCanvas = document.createElement("canvas");
+      bodyCanvas.width = bodyCanvas.height = prep.size;
+      const bodyCtx = bodyCanvas.getContext("2d");
+      const bodyTex = new THREE.CanvasTexture(bodyCanvas);
+      bodyTex.flipY = false;
+      bodyTex.encoding = THREE.sRGBEncoding;
+      bodyTex.wrapS = baseMat.map.wrapS; bodyTex.wrapT = baseMat.map.wrapT;
+      bodyTex.anisotropy = 4;
+      baseMat.map.dispose();
+      if (baseMat.metalnessMap) baseMat.metalnessMap.dispose();
+      if (baseMat.roughnessMap && baseMat.roughnessMap !== baseMat.metalnessMap) baseMat.roughnessMap.dispose();
+      baseMat.map = bodyTex;
+      baseMat.roughness = 0.82; baseMat.metalness = 0.0;
+      baseMat.metalnessMap = null; baseMat.roughnessMap = null;
+      baseMat.needsUpdate = true;
+
+      const faceCanvas = document.createElement("canvas");
+      faceCanvas.width = FACE_MAP.cw; faceCanvas.height = FACE_MAP.ch;
+      const faceCtx = faceCanvas.getContext("2d");
+      const faceTex = new THREE.CanvasTexture(faceCanvas);
+      faceTex.encoding = THREE.sRGBEncoding;
+      faceTex.anisotropy = 4;
+      const decal = buildFaceDecal(body, faceTex);
+
+      model.updateMatrixWorld(true);
+      const av = {
+        model, clips: gltf.animations || [], body, headBone, decal, look: null,
+        hairMesh: null, hairId: "", _faceToken: 0, _hairToken: 0, _lastBodyKey: "", _disposed: false
+      };
+
+      av.applyLook = async function applyLook(next) {
+        look = sanitizeLook({ ...next, g: look.g });
+        av.look = look;
+        const bodyKey = `${look.skin}|${look.suit}`;
+        if (bodyKey !== av._lastBodyKey) {
+          av._lastBodyKey = bodyKey;
+          paintBodyTexture(prep, bodyCtx, look);
+          bodyTex.needsUpdate = true;
+        }
+        const faceTask = (async () => {
+          const token = ++av._faceToken;
+          try {
+            await composeFaceCanvas(faceCtx, look);
+            if (!av._disposed && token === av._faceToken) faceTex.needsUpdate = true;
+          } catch (e) { console.warn("얼굴 합성 경고:", e); }
+        })();
+        const hairTask = av._updateHair(look);
+        await Promise.all([faceTask, hairTask]);
+      };
+
+      av._updateHair = async function updateHair(lk) {
+        const token = ++av._hairToken;
+        if (lk.hair === "none") {
+          if (av.hairMesh) { headBone.remove(av.hairMesh); disposeObject3D(av.hairMesh, true); av.hairMesh = null; }
+          av.hairId = "none";
+          return;
+        }
+        if (av.hairId !== lk.hair) {
+          let mesh = null;
+          try { mesh = await loadHairMesh(lk.hair); } catch (e) { console.warn("헤어 로드 경고:", e); return; }
+          if (av._disposed || token !== av._hairToken) { disposeObject3D(mesh, true); return; }
+          if (av.hairMesh) { headBone.remove(av.hairMesh); disposeObject3D(av.hairMesh, true); }
+          // 헤어 정점은 몸 메시 좌표계(바인드 포즈) 기준 → 머리뼈 로컬로 변환해 부착
+          model.updateMatrixWorld(true);
+          // 포즈와 무관하게 바인드 기준: L = boneInverse(head) × bindMatrix
+          mesh.matrixAutoUpdate = false;
+          mesh.matrix.copy(body.skeleton.boneInverses[headBoneIdx]).multiply(body.bindMatrix);
+          mesh.frustumCulled = false;
+          headBone.add(mesh);
+          av.hairMesh = mesh;
+          av.hairId = lk.hair;
+        }
+        if (av.hairMesh) applyHairColor(av.hairMesh, lk.hc);
+      };
+
+      av.dispose = function dispose() {
+        av._disposed = true;
+        disposeObject3D(model, true);
+      };
+
+      await av.applyLook(look);
+      return av;
+    }
+
+    // ── 저장/불러오기 (Firestore users/{uid}.appearance, 실패 시 localStorage) ───────
+    function lookStorageKey(uid) { return `ethos_look_${uid}`; }
+    function readLocalLook(uid) {
+      try {
+        const s = localStorage.getItem(lookStorageKey(uid));
+        return s ? sanitizeLook(JSON.parse(s)) : null;
+      } catch { return null; }
+    }
+    function writeLocalLook(uid, look) {
+      try { localStorage.setItem(lookStorageKey(uid), JSON.stringify(look)); } catch {}
+    }
+    async function saveMyLook(look) {
+      writeLocalLook(myState.uid, look);
+      if (!currentUser) return false;
+      try {
+        await setDoc(doc(db, "users", currentUser.uid), { appearance: look, appearanceUpdatedAt: serverTimestamp() }, { merge: true });
+        return true;
+      } catch (err) {
+        console.warn("외형 저장 경고:", err);
+        return false;
+      }
+    }
+    async function fetchRemoteLook(uid) {
+      try {
+        const snap = await getDoc(doc(db, "users", uid));
+        if (snap.exists() && snap.data().appearance) return sanitizeLook(snap.data().appearance);
+      } catch (err) { /* 규칙상 읽기 불가 시 임시 외형 유지 */ }
+      return null;
+    }
+
+    // =========================================================================
+    // 🎭 캐릭터 생성창 (회원가입 후 첫 입장 시 자동 오픈 · HUD [외형 변경] 으로 재오픈)
+    // =========================================================================
+    let characterCreatorOpen = false;
+
+    function openCharacterCreator({ initial = null, first = false, nickname = "" } = {}) {
+      return new Promise((resolve) => {
+        const overlay = document.getElementById("creatorOverlay");
+        const stage = document.getElementById("creatorStage");
+        const canvasEl = document.getElementById("creatorCanvas");
+        const panel = document.getElementById("creatorBody");
+        const tabsEl = document.getElementById("creatorTabs");
+        const statusEl = document.getElementById("creatorStatus");
+        const confirmBtn = document.getElementById("creatorConfirm");
+        const cancelBtn = document.getElementById("creatorCancel");
+        const randBtn = document.getElementById("creatorRandom");
+        const resetBtn = document.getElementById("creatorReset");
+        const camBtns = overlay.querySelectorAll("[data-cam]");
+
+        characterCreatorOpen = true;
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+        overlay.focus();
+        cancelBtn.style.display = first ? "none" : "";
+        document.getElementById("creatorTitle").textContent = first ? "🎭 캐릭터 생성" : "🎭 외형 변경";
+        document.getElementById("creatorNick").textContent = nickname ? `${nickname} 님의 아바타` : "나만의 아바타를 만들어 보세요";
+        confirmBtn.textContent = first ? "✔ 이 모습으로 월드 입장" : "✔ 적용하기";
+
+        let look = sanitizeLook(initial || defaultLook(Math.random() < 0.5 ? "f" : "m"));
+        const startLook = JSON.parse(JSON.stringify(look));
+        let tab = "basic";
+        let camMode = "full";
+        let avatar = null;
+        let building = false;
+        let pendingBuild = false;
+        let disposed = false;
+
+        // ── 별도 미리보기 렌더러 ────────────────────────────────────────────
+        const pr = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, alpha: true });
+        pr.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        pr.outputEncoding = THREE.sRGBEncoding;
+        pr.toneMapping = THREE.ACESFilmicToneMapping;
+        pr.toneMappingExposure = 1.05;
+        const pScene = new THREE.Scene();
+        const pCam = new THREE.PerspectiveCamera(28, 1, 0.05, 50);
+        pScene.add(new THREE.HemisphereLight(0xffffff, 0x8a96b0, 1.05));
+        const key = new THREE.DirectionalLight(0xffffff, 1.35); key.position.set(2.2, 3.2, 3.4); pScene.add(key);
+        const rim = new THREE.DirectionalLight(0xbcd4ff, 0.55); rim.position.set(-2.5, 2, -2.5); pScene.add(rim);
+        const pedestal = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.62, 0.05, 48),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 })
+        );
+        pedestal.position.y = -0.026;
+        pScene.add(pedestal);
+        const pivot = new THREE.Group();
+        pScene.add(pivot);
+
+        let yaw = 0.25, camDist = 4.6, camTargetY = 0.95;
+        let tDist = 4.6, tTargetY = 0.95;
+        const setCam = (mode) => {
+          camMode = mode;
+          if (mode === "face") { tDist = 1.35; tTargetY = 1.66; } else { tDist = 4.6; tTargetY = 0.95; }
+          camBtns.forEach((b) => b.classList.toggle("on", b.dataset.cam === mode));
+        };
+        setCam("full");
+
+        const resize = () => {
+          const w = stage.clientWidth || 600, h = stage.clientHeight || 600;
+          pr.setSize(w, h, false);
+          pCam.aspect = w / h;
+          pCam.updateProjectionMatrix();
+        };
+        resize();
+        window.addEventListener("resize", resize);
+
+        let dragging = false, lastX = 0;
+        const onDown = (e) => { dragging = true; lastX = e.clientX; try { canvasEl.setPointerCapture(e.pointerId); } catch {} };
+        const onMove = (e) => { if (!dragging) return; yaw += (e.clientX - lastX) * 0.012; lastX = e.clientX; };
+        const onUp = () => { dragging = false; };
+        const onWheel = (e) => {
+          e.preventDefault();
+          tDist = Math.min(6, Math.max(0.9, tDist + e.deltaY * 0.002));
+        };
+        canvasEl.addEventListener("pointerdown", onDown);
+        canvasEl.addEventListener("pointermove", onMove);
+        canvasEl.addEventListener("pointerup", onUp);
+        canvasEl.addEventListener("pointercancel", onUp);
+        canvasEl.addEventListener("wheel", onWheel, { passive: false });
+        const camHandlers = [];
+        camBtns.forEach((b) => {
+          const h = () => setCam(b.dataset.cam);
+          b.addEventListener("click", h);
+          camHandlers.push([b, h]);
+        });
+
+        // 미리보기 아바타 애니메이션
+        const clock = new THREE.Clock();
+        let mixer = null;
+        let raf = 0;
+        const loop = () => {
+          if (disposed) return;
+          raf = requestAnimationFrame(loop);
+          const dt = Math.min(clock.getDelta(), 0.05);
+          if (mixer) mixer.update(dt);
+          camDist += (tDist - camDist) * 0.12;
+          camTargetY += (tTargetY - camTargetY) * 0.12;
+          pivot.rotation.y += ((yaw) - pivot.rotation.y) * 0.18;
+          pCam.position.set(0, camTargetY + (camMode === "face" ? 0.02 : 0.3), camDist);
+          pCam.lookAt(0, camTargetY, 0);
+          pr.render(pScene, pCam);
+        };
+        loop();
+
+        // ── 아바타 (성별 변경 시 재생성, 그 외에는 외형만 갱신) ───────────────
+        const setStatus = (t) => { statusEl.textContent = t || ""; };
+        async function rebuildAvatar() {
+          if (building) { pendingBuild = true; return; }
+          building = true;
+          setStatus("모델 불러오는 중...");
+          confirmBtn.disabled = true;
+          try {
+            do {
+              pendingBuild = false;
+              const next = await createAvatarModel(look);
+              if (disposed) { next.dispose(); return; }
+              if (avatar) { pivot.remove(avatar.model); if (mixer) mixer.stopAllAction(); avatar.dispose(); }
+              avatar = next;
+              pivot.add(avatar.model);
+              mixer = new THREE.AnimationMixer(avatar.model);
+              const idle = avatar.clips.find((c) => /^idle/i.test(c.name)) || avatar.clips[0];
+              if (idle) mixer.clipAction(idle).play();
+            } while (pendingBuild);
+            setStatus("");
+          } catch (err) {
+            console.error("미리보기 로드 실패:", err);
+            setStatus("⚠ 캐릭터 모델을 불러오지 못했습니다. (models/char/*.glb 경로 확인)");
+          } finally {
+            building = false;
+            confirmBtn.disabled = false;
+          }
+        }
+        let applyQueued = false;
+        function queueApply() {
+          if (applyQueued) return;
+          applyQueued = true;
+          requestAnimationFrame(async () => {
+            applyQueued = false;
+            if (avatar && !disposed) { try { await avatar.applyLook(look); } catch (e) { console.warn(e); } }
+          });
+        }
+        function setLook(patch, rebuildGender = false) {
+          look = sanitizeLook({ ...look, ...patch });
+          if (rebuildGender) rebuildAvatar(); else queueApply();
+        }
+
+        // ── 패널 UI 구성 헬퍼 ────────────────────────────────────────────────
+        const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+        const section = (title) => { const s = el("div", "cc-sec"); s.appendChild(el("div", "cc-sec-title", title)); return s; };
+
+        function swatchRow(items, current, onPick, allowCustom = true, customLabel = "직접 선택") {
+          const row = el("div", "cc-swatches");
+          items.forEach((it) => {
+            const b = el("button", "cc-sw");
+            b.type = "button";
+            b.title = it.name || it.hex;
+            const isOrig = it.hex === "orig";
+            if (isOrig) { b.classList.add("orig"); b.textContent = "원본"; } else { b.style.background = it.hex; }
+            if (current === it.hex) b.classList.add("on");
+            b.addEventListener("click", () => { onPick(it.hex); renderPanel(); });
+            row.appendChild(b);
+          });
+          if (allowCustom) {
+            const lab = el("label", "cc-sw custom");
+            lab.title = customLabel;
+            lab.textContent = "＋";
+            const inp = el("input");
+            inp.type = "color";
+            inp.value = HEX_RE.test(current) ? current : "#888888";
+            inp.addEventListener("input", () => onPick(inp.value));
+            inp.addEventListener("change", () => renderPanel());
+            lab.appendChild(inp);
+            row.appendChild(lab);
+          }
+          return row;
+        }
+        function stepper(label, list, current, onPick, fmt) {
+          const wrap = el("div", "cc-step");
+          const i = Math.max(0, list.indexOf(current));
+          const prev = el("button", "cc-arrow", "◀"); prev.type = "button";
+          const next = el("button", "cc-arrow", "▶"); next.type = "button";
+          const name = el("div", "cc-step-name", `${label} <b>${i + 1}</b> / ${list.length}`);
+          prev.addEventListener("click", () => { onPick(list[(i - 1 + list.length) % list.length]); renderPanel(); });
+          next.addEventListener("click", () => { onPick(list[(i + 1) % list.length]); renderPanel(); });
+          wrap.append(prev, name, next);
+          return wrap;
+        }
+        function slider(label, min, max, step, value, onInput, valueFmt) {
+          const w = el("div", "cc-slider");
+          const l = el("div", "cc-slider-label", `<span>${label}</span><span class="v">${valueFmt ? valueFmt(value) : value}</span>`);
+          const inp = el("input");
+          inp.type = "range"; inp.min = min; inp.max = max; inp.step = step; inp.value = value;
+          inp.addEventListener("input", () => {
+            onInput(Number(inp.value));
+            l.querySelector(".v").textContent = valueFmt ? valueFmt(Number(inp.value)) : inp.value;
+          });
+          w.append(l, inp);
+          return w;
+        }
+        function pillRow(items, current, onPick) {
+          const row = el("div", "cc-pills");
+          items.forEach((it) => {
+            const b = el("button", "cc-pill" + (it.id === current ? " on" : ""), it.name);
+            b.type = "button";
+            b.addEventListener("click", () => { onPick(it.id); renderPanel(); });
+            row.appendChild(b);
+          });
+          return row;
+        }
+
+        const TABS = [
+          { id: "basic", label: "기본" }, { id: "hair", label: "헤어" }, { id: "makeup", label: "메이크업" },
+          { id: "outfit", label: "의상" }, { id: "skin", label: "피부" }
+        ];
+        function renderTabs() {
+          tabsEl.innerHTML = "";
+          TABS.forEach((t) => {
+            const b = el("button", "cc-tab" + (t.id === tab ? " on" : ""), t.label);
+            b.type = "button";
+            b.addEventListener("click", () => { tab = t.id; if (t.id === "makeup") setCam("face"); else if (t.id === "hair") setCam("face"); else if (t.id !== "skin") setCam("full"); renderTabs(); renderPanel(); });
+            tabsEl.appendChild(b);
+          });
+        }
+
+        function renderPanel() {
+          const scroll = panel.scrollTop;
+          panel.innerHTML = "";
+          if (tab === "basic") {
+            const s = section("성별 (기본 체형)");
+            s.appendChild(pillRow([{ id: "f", name: "여성" }, { id: "m", name: "남성" }], look.g, (g) => {
+              if (g === look.g) return;
+              const d = defaultLook(g);
+              // 성별 변경 시 헤어/눈/눈썹/홍조는 해당 성별 기본값으로, 피부·의상 색은 유지
+              look = sanitizeLook({ ...d, skin: look.skin, suit: look.suit, g });
+              rebuildAvatar();
+            }));
+            panel.appendChild(s);
+            const s2 = section("빠른 설정");
+            const row = el("div", "cc-pills");
+            const r = el("button", "cc-pill", "🎲 랜덤 외형"); r.type = "button"; r.addEventListener("click", () => randBtn.click());
+            const z = el("button", "cc-pill", "↺ 처음으로"); z.type = "button"; z.addEventListener("click", () => resetBtn.click());
+            row.append(r, z); s2.appendChild(row);
+            s2.appendChild(el("div", "cc-hint", "마우스 드래그로 회전, 휠로 확대·축소할 수 있어요. 헤어·피부·메이크업·의상은 위 탭에서 바꿔 보세요."));
+            panel.appendChild(s2);
+          } else if (tab === "hair") {
+            const s = section("헤어스타일");
+            s.appendChild(pillRow(HAIR_STYLES, look.hair, (id) => setLook({ hair: id })));
+            panel.appendChild(s);
+            const c = section("헤어 컬러");
+            c.appendChild(swatchRow(HAIR_COLORS, look.hc, (hex) => setLook({ hc: hex })));
+            c.appendChild(el("div", "cc-hint", "‘원본’은 헤어 모델의 기본 색이고, 나머지는 결의 명암을 살린 염색입니다."));
+            panel.appendChild(c);
+          } else if (tab === "makeup") {
+            const e = section("눈");
+            e.appendChild(stepper("스타일", EYE_STYLES, look.eye, (v) => setLook({ eye: v })));
+            e.appendChild(slider("눈동자 색", -180, 180, 1, look.eh, (v) => setLook({ eh: v }), (v) => `${v > 0 ? "+" : ""}${v}°`));
+            panel.appendChild(e);
+            const b = section("눈썹");
+            b.appendChild(stepper("스타일", BROW_STYLES, look.brow, (v) => setLook({ brow: v })));
+            b.appendChild(swatchRow(BROW_COLORS.map((h) => ({ hex: h })), look.bc, (hex) => setLook({ bc: hex })));
+            panel.appendChild(b);
+            const ch = section("볼터치");
+            ch.appendChild(stepper("스타일", CHEEK_STYLES, look.cheek, (v) => setLook({ cheek: v })));
+            ch.appendChild(slider("농도", 0, 1, 0.01, look.ca, (v) => setLook({ ca: v }), (v) => `${Math.round(v * 100)}%`));
+            panel.appendChild(ch);
+            const l = section("립");
+            l.appendChild(swatchRow(LIP_COLORS.map((h) => ({ hex: h })), look.lip, (hex) => setLook({ lip: hex, la: look.la < 0.05 ? 0.5 : look.la })));
+            l.appendChild(slider("농도", 0, 1, 0.01, look.la, (v) => setLook({ la: v }), (v) => `${Math.round(v * 100)}%`));
+            panel.appendChild(l);
+            const sh = section("아이섀도");
+            sh.appendChild(swatchRow(SHADOW_COLORS.map((h) => ({ hex: h })), look.es, (hex) => setLook({ es: hex, ea: look.ea < 0.05 ? 0.5 : look.ea })));
+            sh.appendChild(slider("농도", 0, 1, 0.01, look.ea, (v) => setLook({ ea: v }), (v) => `${Math.round(v * 100)}%`));
+            panel.appendChild(sh);
+          } else if (tab === "outfit") {
+            const s = section("수영복 컬러");
+            s.appendChild(swatchRow(OUTFIT_COLORS, look.suit, (hex) => setLook({ suit: hex })));
+            s.appendChild(el("div", "cc-hint", "현재 제공되는 의상은 기본 수영복 1종이며, 색상을 자유롭게 바꿀 수 있어요. 새 의상 모델은 추후 이 탭에 추가됩니다."));
+            panel.appendChild(s);
+          } else if (tab === "skin") {
+            const s = section("피부색");
+            s.appendChild(swatchRow(SKIN_TONES, look.skin, (hex) => setLook({ skin: hex })));
+            s.appendChild(el("div", "cc-hint", "피부의 음영과 질감은 그대로 유지되고 색만 바뀝니다."));
+            panel.appendChild(s);
+          }
+          panel.scrollTop = scroll;
+        }
+
+        renderTabs();
+        renderPanel();
+        rebuildAvatar();
+
+        // ── 버튼 ─────────────────────────────────────────────────────────────
+        const cleanup = () => {
+          disposed = true;
+          cancelAnimationFrame(raf);
+          window.removeEventListener("resize", resize);
+          canvasEl.removeEventListener("pointerdown", onDown);
+          canvasEl.removeEventListener("pointermove", onMove);
+          canvasEl.removeEventListener("pointerup", onUp);
+          canvasEl.removeEventListener("pointercancel", onUp);
+          canvasEl.removeEventListener("wheel", onWheel);
+          camHandlers.forEach(([b, h]) => b.removeEventListener("click", h));
+          confirmBtn.onclick = cancelBtn.onclick = randBtn.onclick = resetBtn.onclick = null;
+          if (mixer) mixer.stopAllAction();
+          if (avatar) { pivot.remove(avatar.model); avatar.dispose(); avatar = null; }
+          pedestal.geometry.dispose(); pedestal.material.dispose();
+          pr.dispose();
+          overlay.classList.remove("open");
+          overlay.setAttribute("aria-hidden", "true");
+          characterCreatorOpen = false;
+        };
+        randBtn.onclick = () => {
+          const g = look.g;
+          const r = randomLook(g);
+          look = r;
+          renderPanel();
+          queueApply();
+        };
+        resetBtn.onclick = () => {
+          const g0 = startLook.g;
+          const genderChanged = g0 !== look.g;
+          look = sanitizeLook(JSON.parse(JSON.stringify(startLook)));
+          renderPanel();
+          if (genderChanged) rebuildAvatar(); else queueApply();
+        };
+        confirmBtn.onclick = () => {
+          if (building || !avatar) return;
+          const result = sanitizeLook(look);
+          cleanup();
+          resolve(result);
+        };
+        cancelBtn.onclick = () => {
+          cleanup();
+          resolve(null);
+        };
+      });
+    }
+
     const animatedMixers = [];
 
     function removeMixerForEntity(charRoot) {
@@ -5307,13 +6406,35 @@
       if (clips && clips.length > 0) {
         const mixer = new THREE.AnimationMixer(model);
         const actions = {};
+        // v7.19 Swim_Forward 는 루트(Hips)가 2m 이상 앞으로 이동하는 클립 → 제자리 수영으로 고정 (X/Z 이동 제거)
+        clips.forEach((clip) => {
+          if (/^swim_forward/i.test(clip.name)) {
+            clip.tracks.forEach((t) => {
+              if (/Hips\.position$/.test(t.name)) {
+                const v = t.values; const x0 = v[0], z0 = v[2];
+                for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; }
+              }
+            });
+          }
+        });
         clips.forEach((clip) => {
           const lower = clip.name.toLowerCase();
-          if (lower.includes("idle")) actions["idle"] = mixer.clipAction(clip);
-          else if (lower.includes("walk")) actions["walk"] = mixer.clipAction(clip);
-          else if (lower.includes("run")) actions["run"] = mixer.clipAction(clip);
-          actions[lower] = mixer.clipAction(clip);
+          const act = mixer.clipAction(clip);
+          // v7.19 정확 매칭 우선: Idle_9 / Walking / Running / Regular_Jump / Swim_Forward / Swim_Idle
+          if (/^idle/.test(lower)) actions["idle"] = act;
+          else if (/^walking$|^walk$/.test(lower)) actions["walk"] = act;
+          else if (/^running$|^run$/.test(lower)) actions["run"] = act;
+          else if (/jump/.test(lower)) actions["jump"] = act;
+          else if (/^swim_forward/.test(lower)) actions["swim"] = act;
+          else if (/^swim_idle/.test(lower)) actions["swimidle"] = act;
+          else if (!/swim|sit|roll|dodge|edge/.test(lower)) {
+            if (lower.includes("idle") && !actions["idle"]) actions["idle"] = act;
+            else if (lower.includes("walk") && !actions["walk"]) actions["walk"] = act;
+            else if (lower.includes("run") && !actions["run"]) actions["run"] = act;
+          }
+          actions[lower] = act;
         });
+        parentGroup.userData.hasSwimClips = Boolean(actions["swim"] && actions["swimidle"]);
         const idleAct = actions["idle"] || Object.values(actions)[0];
         if (idleAct) idleAct.play();
         parentGroup.userData.mixer = mixer;
@@ -5378,7 +6499,7 @@
       return rig;
     }
 
-    function createCharacterEntity(nickname, subLabel, glbPath, fallbackColorHex, isNpc = false, targetHeight = ASSET_MANIFEST.playerHeight, isGm = false) {
+    function createCharacterEntity(nickname, subLabel, glbPath, fallbackColorHex, isNpc = false, targetHeight = ASSET_MANIFEST.playerHeight, isGm = false, look = null) {
       const root = new THREE.Group();
       root.userData.charHeight = targetHeight;
       root.userData.disposed = false;
@@ -5419,6 +6540,13 @@
       root.add(swimRipple);
       root.userData.swimRipple = swimRipple;
 
+      if (look) {
+        root.userData.look = look;
+        root.userData.charTargetHeight = targetHeight;
+        attachLookAvatar(root, look, targetHeight);
+        return root;
+      }
+
       if (gltfLoader && glbPath) {
         gltfLoader.load(
           glbPath,
@@ -5437,6 +6565,33 @@
       }
 
       return root;
+    }
+
+    // v7.19 커스텀 아바타 부착/교체 (성별이 같으면 외형만 갱신, 다르면 모델 재생성)
+    function attachLookAvatar(root, look, targetHeight) {
+      const clean = sanitizeLook(look);
+      const cur = root.userData.avatar;
+      if (cur && !cur._disposed && cur.look && cur.look.g === clean.g) {
+        root.userData.look = clean;
+        return cur.applyLook(clean).then(() => cur).catch(() => cur);
+      }
+      const token = (root.userData.avatarToken = (root.userData.avatarToken || 0) + 1);
+      return createAvatarModel(clean).then((av) => {
+        if (root.userData.disposed || token !== root.userData.avatarToken) { av.dispose(); return null; }
+        const old = root.userData.bodyModel;
+        if (old) {
+          removeMixerForEntity(root);
+          root.remove(old);
+          disposeObject3D(old, true);
+        }
+        root.userData.avatar = av;
+        root.userData.look = av.look;
+        normalizeAndAttachModel(av.model, targetHeight || root.userData.charHeight, root, av.clips);
+        return av;
+      }).catch((err) => {
+        console.warn("커스텀 아바타 로드 실패(임시 캐릭터 유지):", err);
+        return null;
+      });
     }
 
     function setCharacterAnimState(charRoot, stateName) {
@@ -5459,7 +6614,11 @@
       const ripple = charRoot.userData.swimRipple;
       const ch = charRoot.userData.charHeight || ASSET_MANIFEST.playerHeight;
 
-      if (body) {
+      if (body && charRoot.userData.hasSwimClips) {
+        body.rotation.x += (0 - body.rotation.x) * 0.3;
+        const wantY = isSwimming ? (charRoot.userData.activeAnim === "swim" ? ch * 0.30 : -ch * 0.28) : 0;
+        body.position.y += (wantY - body.position.y) * 0.2;
+      } else if (body) {
         if (isSwimming) {
           const targetPitch = isMoving ? (isSprinting ? 1.12 : 0.92) : 0.16;
           body.rotation.x += (targetPitch - body.rotation.x) * 0.18;
@@ -5783,6 +6942,7 @@
 
       let entry = remotePlayers.get(p.uid);
       if (!entry) {
+        const remoteLook = (p.look && typeof p.look === "object") ? sanitizeLook(p.look) : lookFromUid(p.uid);
         const mesh = createCharacterEntity(
           safeNick,
           subLabel,
@@ -5790,7 +6950,8 @@
           isRemoteGm ? 0xf59e0b : 0x10b981,
           false,
           ASSET_MANIFEST.playerHeight,
-          isRemoteGm
+          isRemoteGm,
+          remoteLook
         );
         mesh.position.set(safeX, py, safeZ);
         mesh.visible = true;
@@ -5806,15 +6967,34 @@
           targetY: py,
           targetZ: safeZ,
           targetRotY: safeRotY,
-          isSwimming: !!p.isSwimming
+          isSwimming: !!p.isSwimming,
+          lookKey: (p.look && typeof p.look === "object") ? JSON.stringify(remoteLook) : "",
+          lookFetched: Boolean(p.look && typeof p.look === "object")
         };
         remotePlayers.set(p.uid, entry);
+        // 서버가 look 을 전달하지 않는 경우: Firestore 에 저장된 외형을 1회 조회
+        if (!entry.lookFetched) {
+          entry.lookFetched = true;
+          fetchRemoteLook(p.uid).then((fl) => {
+            if (!fl || !remotePlayers.has(p.uid)) return;
+            entry.lookKey = JSON.stringify(fl);
+            attachLookAvatar(entry.mesh, fl, ASSET_MANIFEST.playerHeight);
+          });
+        }
       } else {
         if (typeof p.x === "number" && Number.isFinite(p.x)) entry.targetX = safeX;
         if (typeof p.y === "number" && Number.isFinite(p.y)) entry.targetY = py;
         if (typeof p.z === "number" && Number.isFinite(p.z)) entry.targetZ = safeZ;
         if (typeof p.rotY === "number" && Number.isFinite(p.rotY)) entry.targetRotY = safeRotY;
         if (typeof p.isSwimming === "boolean") entry.isSwimming = p.isSwimming;
+        if (p.look && typeof p.look === "object") {
+          const nl = sanitizeLook(p.look);
+          const nk = JSON.stringify(nl);
+          if (nk !== entry.lookKey) {
+            entry.lookKey = nk;
+            attachLookAvatar(entry.mesh, nl, ASSET_MANIFEST.playerHeight);
+          }
+        }
         if (safeJob !== entry.job || displayLevel !== entry.level || safeNick !== entry.nickname) {
           entry.nickname = safeNick;
           entry.job = safeJob;
@@ -5878,7 +7058,8 @@
           x: myState.x,
           y: myState.y,
           z: myState.z,
-          rotY: myState.rotY
+          rotY: myState.rotY,
+          look: myState.look || null
         });
         updateChannelCountDisplay();
       };
@@ -5952,6 +7133,8 @@
     }
 
     let lastSentMoveKey = "";
+    let lastSentLookAt = 0;
+    let lastSentLookKey = "";
     function sendPlayerMoveNow() {
       const payload = {
         type: "player_moved",
@@ -5967,8 +7150,14 @@
         rotY: Number(myState.rotY.toFixed(2)),
         isSwimming: myState.isSwimming
       };
-      const moveKey = `${payload.x}|${payload.y}|${payload.z}|${payload.rotY}|${payload.isSwimming}`;
-      if (moveKey === lastSentMoveKey) return;
+      const nowMs = performance.now();
+      if (myState.look && (nowMs - lastSentLookAt > 3000 || lastSentLookKey !== myState.lookKey)) {
+        payload.look = myState.look;
+        lastSentLookAt = nowMs;
+        lastSentLookKey = myState.lookKey;
+      }
+      const moveKey = `${payload.x}|${payload.y}|${payload.z}|${payload.rotY}|${payload.isSwimming}|${payload.look ? 1 : 0}`;
+      if (moveKey === lastSentMoveKey && !payload.look) return;
       lastSentMoveKey = moveKey;
       sendWs(payload);
     }
@@ -7090,6 +8279,21 @@
       sendWs({ type: "chat", uid: myState.uid, nickname: myState.nickname, text });
     });
 
+    document.getElementById("creatorOverlay").addEventListener("keydown", (e) => e.stopPropagation());
+    document.getElementById("creatorOverlay").addEventListener("keyup", (e) => e.stopPropagation());
+    document.getElementById("openCreatorBtn").addEventListener("click", async () => {
+      if (characterCreatorOpen || !myAvatar) return;
+      Object.keys(keys).forEach((k) => { keys[k] = false; });
+      const result = await openCharacterCreator({ initial: myState.look, first: false, nickname: myState.nickname });
+      if (!result) return;
+      myState.look = result;
+      myState.lookKey = JSON.stringify(result);
+      attachLookAvatar(myAvatar, result, ASSET_MANIFEST.playerHeight);
+      const ok = await saveMyLook(result);
+      showToast(ok ? "외형이 저장되었습니다." : "서버 저장에 실패해 이 기기에만 저장했습니다.", ok ? "success" : "warn");
+      sendPlayerMoveNow();
+    });
+
     document.getElementById("backLobbyBtn").addEventListener("click", () => {
       cleanupSession();
       window.location.href = CONFIG.LOBBY_URL;
@@ -7777,7 +8981,9 @@
 
         myAvatar.position.set(myState.x, myState.y, myState.z);
         const hasRunClip = Boolean(myAvatar.userData.actions && myAvatar.userData.actions.run);
-        const animName = moving ? (myState.isSprinting && hasRunClip ? "run" : "walk") : "idle";
+        let animName = moving ? (myState.isSprinting && hasRunClip ? "run" : "walk") : "idle";
+        if (myAvatar.userData.hasSwimClips && myState.isSwimming) animName = moving ? "swim" : "swimidle";
+        else if (myAvatar.userData.actions && myAvatar.userData.actions.jump && !myState.onGround && !myState.isSwimming && myState.velY > 1.5) animName = "jump";
         setCharacterAnimState(myAvatar, animName);
         applyCharacterSwimPose(myAvatar, myState.isSwimming, moving, now, myState.isSprinting, currWater.surfaceY, myState.isWading);
 
@@ -7900,7 +9106,8 @@
         rp.mesh.position.y += (rp.targetY - rp.mesh.position.y) * 0.22;
         rp.mesh.position.z += dz * 0.18;
         rp.mesh.rotation.y = lerpAngle(rp.mesh.rotation.y, rp.targetRotY, 0.22);
-        setCharacterAnimState(rp.mesh, speedSq > 0.0009 ? "walk" : "idle");
+        const rpMoving = speedSq > 0.0009;
+        setCharacterAnimState(rp.mesh, (rp.mesh.userData.hasSwimClips && rp.isSwimming) ? (rpMoving ? "swim" : "swimidle") : (rpMoving ? "walk" : "idle"));
         const rpWater = getWaterInfoAt(rp.mesh.position.x, rp.mesh.position.z, rp.mesh.position.y);
         applyCharacterSwimPose(rp.mesh, rp.isSwimming, speedSq > 0.0009, now, false, rpWater.surfaceY, !rp.isSwimming && rpWater.depth >= WATER_PHYSICS_CONFIG.wadeStartDepth);
       });
@@ -7958,6 +9165,7 @@
       }
 
       isTeacherGM = false;
+      let savedLook = null;
       try {
         const snap = await getDoc(doc(db, "users", user.uid));
         if (snap.exists()) {
@@ -7977,6 +9185,7 @@
           myState.xp = Math.max(0, Math.round(finiteOr(d.xp, 0)));
           myState.spectrum = clamp(Math.round(finiteOr(d.spectrum, 50)), 0, 100);
           myState.steleCount = Math.max(0, Math.round(finiteOr(d.steleCount, 0)));
+          if (d.appearance && typeof d.appearance === "object") savedLook = sanitizeLook(d.appearance);
 
           if (Array.isArray(d.openedChests)) {
             d.openedChests.forEach((cid) => {
@@ -8050,6 +9259,19 @@
         ? `GM · ${myState.job} · Lv.${myState.level} (MAX)`
         : `${myState.job} · Lv.${myState.level}`;
 
+      // v7.19 캐릭터 생성창: 저장된 외형이 없으면(회원가입 직후 첫 입장) 월드 접속 전에 먼저 연다
+      if (!savedLook) savedLook = readLocalLook(user.uid);
+      if (!savedLook) {
+        document.getElementById("loadingOverlay").style.display = "none";
+        const created = await openCharacterCreator({ initial: null, first: true, nickname: myState.nickname });
+        savedLook = created || lookFromUid(user.uid);
+        const ok = await saveMyLook(savedLook);
+        if (!ok) showToast("외형을 서버에 저장하지 못해 이 기기에만 저장했습니다.", "warn");
+        document.getElementById("loadingOverlay").style.display = "";
+      }
+      myState.look = savedLook;
+      myState.lookKey = JSON.stringify(savedLook);
+
       myAvatar = createCharacterEntity(
         myState.nickname,
         mySubLabel,
@@ -8057,7 +9279,8 @@
         charColor,
         false,
         ASSET_MANIFEST.playerHeight,
-        isTeacherGM
+        isTeacherGM,
+        savedLook
       );
       myState.y = getSurfaceHeightAt(myState.x, myState.z, SKY_PROBE_Y);
       myState.maxAirY = myState.y;
