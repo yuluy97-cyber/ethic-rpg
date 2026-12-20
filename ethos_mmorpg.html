@@ -5378,6 +5378,7 @@
       models: { f: "./models/char/char_female.glb", m: "./models/char/char_male.glb" },
       hairPath: (id) => `./models/hair/hair_${id}.glb`,
       outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb`,
+      outfitHidePath: "./models/outfit/hide.json",
       facePath: (name) => `./textures/face/${name}.png`
     };
 
@@ -5893,55 +5894,49 @@
       gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
       if (!src) throw new Error("헤어 메시 없음");
       const geo = src.geometry;
-      const col = geo.attributes.color;
-      const n = geo.attributes.position.count;
-      const orig = new Float32Array(n * 3), gray = new Float32Array(n * 3);
-      const lums = new Float32Array(n);
-      // r128 의 getX 는 정규화 해제값(0~255)을 돌려주므로 직접 0~1 로 환산 + sRGB → 선형 변환
-      const cs = col && col.normalized ? (col.array instanceof Uint8Array ? 1 / 255 : (col.array instanceof Uint16Array ? 1 / 65535 : 1)) : 1;
-      for (let i = 0; i < n; i++) {
-        const r = col ? Math.pow(col.getX(i) * cs, 2.2) : 0.6, g = col ? Math.pow(col.getY(i) * cs, 2.2) : 0.6, b = col ? Math.pow(col.getZ(i) * cs, 2.2) : 0.6;
-        orig[i * 3] = r; orig[i * 3 + 1] = g; orig[i * 3 + 2] = b;
-        lums[i] = 0.299 * r + 0.587 * g + 0.114 * b;
-      }
-      const sorted = Float32Array.from(lums).sort();
-      const p90 = Math.max(0.15, sorted[Math.floor(n * 0.9)]);
-      for (let i = 0; i < n; i++) {
-        const l = Math.min(1.15, lums[i] / p90) * 0.92;
-        gray[i * 3] = gray[i * 3 + 1] = gray[i * 3 + 2] = l;
+      const origTex = src.material && src.material.map ? src.material.map : null;
+      // 염색용: 원본 텍스처를 명암만 남긴 회색 텍스처로 만들어 두고, 염색 시 머티리얼 색을 곱한다
+      let grayTex = null;
+      if (origTex && origTex.image) {
+        const iw = origTex.image.width || 1024, ih = origTex.image.height || 1024;
+        const c = document.createElement("canvas");
+        c.width = iw; c.height = ih;
+        const x = c.getContext("2d", { willReadFrequently: true });
+        x.drawImage(origTex.image, 0, 0, iw, ih);
+        const id2 = x.getImageData(0, 0, iw, ih);
+        const d = id2.data, n = iw * ih;
+        const hist = new Uint32Array(256);
+        for (let i = 0; i < n; i++) {
+          const l = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
+          d[i * 4 + 3] = l; hist[l]++;
+        }
+        let acc = 0, p90 = 255;
+        for (let k = 0; k < 256; k++) { acc += hist[k]; if (acc >= n * 0.9) { p90 = Math.max(60, k); break; } }
+        for (let i = 0; i < n; i++) {
+          const v = Math.min(255, Math.round(Math.min(1.15, d[i * 4 + 3] / p90) * 0.92 * 255));
+          d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
+        }
+        x.putImageData(id2, 0, 0);
+        grayTex = new THREE.CanvasTexture(c);
+        grayTex.flipY = origTex.flipY;
+        grayTex.encoding = THREE.sRGBEncoding;
+        grayTex.wrapS = origTex.wrapS; grayTex.wrapT = origTex.wrapT;
+        grayTex.anisotropy = 4;
       }
       const g2 = new THREE.BufferGeometry();
       g2.setAttribute("position", geo.attributes.position);
       g2.setAttribute("normal", geo.attributes.normal);
+      if (geo.attributes.uv) g2.setAttribute("uv", geo.attributes.uv);
       g2.setIndex(geo.index);
-      const colorAttr = new THREE.BufferAttribute(orig.slice(), 3);
-      g2.setAttribute("color", colorAttr);
-      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0.0, side: THREE.DoubleSide });
-      // 매끈한 덩어리 위에 세로 결(머리카락 가닥) 명암을 셰이더로 얹는다 — 정점수를 늘리지 않고 질감 표현
-      mat.onBeforeCompile = (sh) => {
-        sh.vertexShader = sh.vertexShader
-          .replace("#include <common>", "#include <common>\nvarying vec3 vHP;")
-          .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHP = position;");
-        sh.fragmentShader = sh.fragmentShader
-          .replace("#include <common>", `#include <common>
-varying vec3 vHP;
-float hh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float vn(vec3 p){
-  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(hh(i), hh(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hh(i + vec3(0.0, 1.0, 0.0)), hh(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
-             mix(mix(hh(i + vec3(0.0, 0.0, 1.0)), hh(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hh(i + vec3(0.0, 1.0, 1.0)), hh(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
-}`)
-          .replace("#include <color_fragment>", `#include <color_fragment>
-float hs1 = vn(vec3(vHP.x * 260.0, vHP.y * 34.0, vHP.z * 260.0)) * 0.65 + vn(vec3(vHP.x * 520.0, vHP.y * 70.0, vHP.z * 520.0)) * 0.35;
-diffuseColor.rgb *= mix(0.80, 1.18, hs1);`);
-      };
-      mat.customProgramCacheKey = () => "ethosHairStreak1";
+      const mat = new THREE.MeshStandardMaterial({ map: origTex, color: 0xffffff, roughness: 0.6, metalness: 0.0, side: THREE.DoubleSide });
+      if (!origTex) mat.color.setRGB(0.6, 0.45, 0.4);
       const mesh = new THREE.Mesh(g2, mat);
       mesh.name = "Hair";
       mesh.castShadow = true;
-      mesh.userData.hairColors = { orig, gray, attr: colorAttr };
+      mesh.userData.hairColors = { origTex, grayTex };
       return mesh;
     }
+
     // 헤어 미세 조정: 몸(바인드) 좌표계에서 머리 중심 기준 이동/크기 → 머리뼈 로컬 행렬에 합성
     const HAIR_PIVOT = new THREE.Vector3(-0.007, 1.72, -0.015);
     function hairMatrix(out, headInv, bindMatrix, T) {
@@ -5961,12 +5956,6 @@ diffuseColor.rgb *= mix(0.80, 1.18, hs1);`);
       if (!src) throw new Error("의상 메시 없음");
       const geo = src.geometry;
       const n = geo.attributes.position.count;
-      const col = geo.attributes.color;
-      const cs = col && col.normalized && col.array instanceof Uint8Array ? 1 / 255 : 1;
-      const lin = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) {
-        lin[i * 3] = Math.pow(col.getX(i) * cs, 2.2); lin[i * 3 + 1] = Math.pow(col.getY(i) * cs, 2.2); lin[i * 3 + 2] = Math.pow(col.getZ(i) * cs, 2.2);
-      }
       const sw = geo.attributes.skinWeight, si = geo.attributes.skinIndex;
       if (!sw || !si) throw new Error("의상 스킨 정보 없음");
       const wk = sw.normalized && sw.array instanceof Uint8Array ? 1 / 255 : 1;
@@ -5978,11 +5967,13 @@ diffuseColor.rgb *= mix(0.80, 1.18, hs1);`);
       const g2 = new THREE.BufferGeometry();
       g2.setAttribute("position", geo.attributes.position);
       g2.setAttribute("normal", geo.attributes.normal);
-      g2.setAttribute("color", new THREE.BufferAttribute(lin, 3));
+      g2.setAttribute("uv", geo.attributes.uv);
       g2.setAttribute("skinIndex", new THREE.BufferAttribute(I4, 4));
       g2.setAttribute("skinWeight", new THREE.BufferAttribute(W4, 4));
       g2.setIndex(geo.index);
-      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.0, side: THREE.DoubleSide });
+      const map = src.material && src.material.map ? src.material.map : null;
+      if (map) map.anisotropy = 4;
+      const mat = new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 0.8, metalness: 0.0, side: THREE.DoubleSide });
       mat.skinning = true;
       const mesh = new THREE.SkinnedMesh(g2, mat);
       mesh.name = "Outfit";
@@ -5994,18 +5985,55 @@ diffuseColor.rgb *= mix(0.80, 1.18, hs1);`);
       return mesh;
     }
 
+    // 의상에 가려지는 몸 정점 마스크(오프라인 계산) — 몸이 옷을 뚫고 나오는 것을 막는다
+    let outfitHideCache = null;
+    function fetchOutfitHide() {
+      if (!outfitHideCache) {
+        outfitHideCache = fetch(AVATAR_ASSETS.outfitHidePath).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+      }
+      return outfitHideCache;
+    }
+    function decodeHideMask(b64, count) {
+      const bin = atob(b64);
+      const m = new Uint8Array(count);
+      for (let i = 0; i < count; i++) m[i] = (bin.charCodeAt(i >> 3) >> (i & 7)) & 1;
+      return m;
+    }
+    // 몸 인덱스 버퍼를 제자리에서 재배열(보이는 삼각형 먼저) + drawRange 로 숨김 처리 → 버퍼 재할당 없음
+    function setBodyHidden(av, mask) {
+      const idx = av.body.geometry.index;
+      if (!idx) return;
+      if (!av._bodyIndexOrig) av._bodyIndexOrig = idx.array.slice();
+      const orig = av._bodyIndexOrig;
+      if (!mask) {
+        idx.array.set(orig); idx.needsUpdate = true;
+        av.body.geometry.setDrawRange(0, orig.length);
+        return;
+      }
+      const vis = [], hid = [];
+      for (let t = 0; t < orig.length; t += 3) {
+        const a = orig[t], b = orig[t + 1], c = orig[t + 2];
+        if (mask[a] && mask[b] && mask[c]) hid.push(a, b, c); else vis.push(a, b, c);
+      }
+      idx.array.set(vis, 0); idx.array.set(hid, vis.length);
+      idx.needsUpdate = true;
+      av.body.geometry.setDrawRange(0, vis.length);
+    }
+
     function applyHairColor(mesh, hc) {
       const hcData = mesh.userData.hairColors;
       if (!hcData) return;
-      if (hc === "orig") {
-        hcData.attr.array.set(hcData.orig);
-        mesh.material.color.setRGB(1, 1, 1);
-      } else {
-        hcData.attr.array.set(hcData.gray);
-        const t = hexToRgb(hc);
-        mesh.material.color.setRGB(t[0] / 255, t[1] / 255, t[2] / 255).convertSRGBToLinear();
+      const mat = mesh.material;
+      const wantGray = hc !== "orig" && !!hcData.grayTex;
+      const next = wantGray ? hcData.grayTex : hcData.origTex;
+      if (mat.map !== next) {
+        const prev = mat.map;
+        mat.map = next;
+        mat.needsUpdate = true;
+        if (prev) prev.dispose();
       }
-      hcData.attr.needsUpdate = true;
+      if (hc === "orig" || !hcData.grayTex) mat.color.setRGB(1, 1, 1);
+      else { const t = hexToRgb(hc); mat.color.setRGB(t[0] / 255, t[1] / 255, t[2] / 255).convertSRGBToLinear(); }
     }
 
     // ── 아바타 생성기 ─────────────────────────────────────────────────────────
@@ -6111,6 +6139,7 @@ diffuseColor.rgb *= mix(0.80, 1.18, hs1);`);
         if (!lk.outfit) {
           if (av.outfitMesh) { av.outfitMesh.parent && av.outfitMesh.parent.remove(av.outfitMesh); disposeObject3D(av.outfitMesh, true); av.outfitMesh = null; }
           av.outfitId = "";
+          setBodyHidden(av, null);
           return;
         }
         if (av.outfitId === lk.outfit) return;
@@ -6120,6 +6149,11 @@ diffuseColor.rgb *= mix(0.80, 1.18, hs1);`);
         if (av.outfitMesh) { av.outfitMesh.parent && av.outfitMesh.parent.remove(av.outfitMesh); disposeObject3D(av.outfitMesh, true); }
         av.outfitMesh = mesh;
         av.outfitId = lk.outfit;
+        try {
+          const hide = await fetchOutfitHide();
+          const key = `${lk.g === "m" ? "male" : "female"}_${lk.outfit}`;
+          if (hide[key] && !av._disposed && token === av._outfitToken) setBodyHidden(av, decodeHideMask(hide[key], body.geometry.attributes.position.count));
+        } catch (e) { console.warn("의상 마스크 경고:", e); }
       };
 
       av.dispose = function dispose() {
