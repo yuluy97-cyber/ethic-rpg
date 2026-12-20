@@ -3788,8 +3788,8 @@
             const p = pts[Math.floor(rnd() * pts.length)];
             const low = p.y <= lowY;
             if (!low && rnd() > 0.30) continue;                      // 구름은 계곡·저지대에 주로 깔리고 기둥 허리에 일부 걸림
-            const alt = low ? 1.5 + rnd() * 9.0 : 5.0 + rnd() * 22.0;
-            const w = low ? 70 + rnd() * 90 : 45 + rnd() * 55;
+            const alt = low ? 1.0 + rnd() * 6.0 : 4.0 + rnd() * 14.0;
+            const w = low ? 42 + rnd() * 52 : 28 + rnd() * 34;
             const sp = new THREE.Sprite(new THREE.SpriteMaterial({
               map: cloudTextures[Math.floor(rnd() * 4)],
               transparent: true,
@@ -3799,13 +3799,13 @@
             sp.scale.set(w, w * (low ? 0.42 : 0.55), 1);
             sp.position.set(p.x + (rnd() - 0.5) * 24, p.y + alt, p.z + (rnd() - 0.5) * 24);
             scene.add(sp);
-            conceptClouds.push({ mesh: sp, isSprite: true, baseX: sp.position.x, speed: 0.3 + rnd() * 0.5, phase: rnd() * 6.28 });
+            conceptClouds.push({ mesh: sp, isSprite: true, baseOpacity: sp.material.opacity, baseX: sp.position.x, speed: 0.3 + rnd() * 0.5, phase: rnd() * 6.28 });
             placed++;
           }
           return placed;
         };
-        const nT = spawnCloudSea(TERRAIN_BLEND_CONFIG.tealCenter, TERRAIN_BLEND_CONFIG.tealRadius, 120, 0.66, 0.50, 20241);
-        const nG = spawnCloudSea(TERRAIN_BLEND_CONFIG.goldCenter, TERRAIN_BLEND_CONFIG.goldRadius, 70, 0.55, 0.42, 77311);
+        const nT = spawnCloudSea(TERRAIN_BLEND_CONFIG.tealCenter, TERRAIN_BLEND_CONFIG.tealRadius, 60, 0.40, 0.28, 20241);
+        const nG = spawnCloudSea(TERRAIN_BLEND_CONFIG.goldCenter, TERRAIN_BLEND_CONFIG.goldRadius, 28, 0.32, 0.22, 77311);
         console.info(`☁ 구름바다 스프라이트: 운무지대 ${nT}개 · 사찰지대 ${nG}개 (Fog_Clouds_tile.png)`);
       });
 
@@ -7488,6 +7488,13 @@
       for (let i = 0; i < conceptClouds.length; i++) {
         const cl = conceptClouds[i];
         cl.mesh.position.x = cl.baseX + Math.sin(now * 0.00018 * cl.speed + cl.phase) * 14.0;
+        if (cl.isSprite) {
+          const cdx = cl.mesh.position.x - camera.position.x, cdy = cl.mesh.position.y - camera.position.y, cdz = cl.mesh.position.z - camera.position.z;
+          const cd = Math.sqrt(cdx * cdx + cdy * cdy + cdz * cdz);
+          const nearF = clamp((cd - 18) / 42, 0, 1);
+          const farF = 1 - clamp((cd - 260) / 260, 0, 1);
+          cl.mesh.material.opacity = cl.baseOpacity * nearF * farF;
+        }
       }
       for (let i = 0; i < conceptCloudShaders.length; i++) {
         conceptCloudShaders[i].uniforms.uTime.value = elapsedSec;
