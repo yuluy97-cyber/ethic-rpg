@@ -2981,6 +2981,26 @@
       return 0.45 + Math.max(-0.1, hill * Math.max(1, WORLD_SCALE_MULT * 0.65)) * edgeBlend - coastDrop;
     }
 
+    // v7.17 마지막 안전 지점(없으면 중앙 광장)으로 복귀
+    function rescuePlayerToSafe(msg) {
+      let tx = 0, tz = 4, ty = null;
+      if (Number.isFinite(myState.lastSafeX) && Number.isFinite(myState.lastSafeY) && Number.isFinite(myState.lastSafeZ)) {
+        tx = myState.lastSafeX; tz = myState.lastSafeZ; ty = myState.lastSafeY + 0.3;
+      } else {
+        ty = getSurfaceHeightAt(0, 4, SKY_PROBE_Y);
+      }
+      myState.x = tx;
+      myState.z = tz;
+      myState.y = ty;
+      myState.velY = 0;
+      myState.isSwimming = false;
+      myState.isWading = false;
+      myState.onGround = true;
+      myState.maxAirY = myState.y;
+      myState.wasAirborne = false;
+      showToast(msg || "안전한 지점으로 복귀했습니다.", "warn");
+    }
+
     // 속 빈 대륙(world_map.glb) 겉껍질 안쪽 끼임 여부 고속 판별
     function isPointUnderTerrainShell(x, testY, z) {
       if (!spatialCollider.built || terrainMeshes.length === 0) return false;
@@ -7637,7 +7657,7 @@
               !myState.isSwimming &&
               isPointUnderTerrainShell(entPushed.x, myState.y + 0.5, entPushed.z);
 
-            if (!insideShell && !stepCheck.blocked && stepCheck.y <= myState.y + MAX_STEP_HEIGHT) {
+            if (!insideShell && stepCheck.found !== false && !stepCheck.blocked && stepCheck.y <= myState.y + MAX_STEP_HEIGHT) {
               const segDX = entPushed.x - prevX;
               const segDZ = entPushed.z - prevZ;
               const segLen = Math.hypot(segDX, segDZ);
@@ -7677,6 +7697,13 @@
           myState.wasAirborne = false;
         }
 
+        // v7.17 낙하 방지: 수영 중에도 대륙 껍질 아래(속 빈 내부)에 있으면 구조
+        if (myState.isSwimming && SOLID_COLLISION_CONFIG.ejectInsideTerrain && isPointUnderTerrainShell(myState.x, myState.y + 0.5, myState.z)) {
+          const topY = getSurfaceHeightAt(myState.x, myState.z, SKY_PROBE_Y);
+          if (topY - myState.y > 6.0) {
+            rescuePlayerToSafe("대륙 내부로 빠져 안전한 지점으로 복귀했습니다.");
+          }
+        }
         const currGroundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
         const currWater = getWaterInfoAt(myState.x, myState.z, currGroundY);
         const currLava = getLavaInfoAt(myState.x, myState.z, currGroundY);
@@ -7684,6 +7711,9 @@
         if (myState.isSwimming) {
           const swimFloatY = Math.max(currGroundY + 0.05, currWater.surfaceY - charH * 0.52);
           myState.y = swimFloatY + Math.sin(now * 0.0045) * 0.04;
+          if (myState.y < seaY - 30 || !Number.isFinite(myState.y)) {
+            rescuePlayerToSafe("지형 밖으로 이탈해 안전한 지점으로 복귀했습니다.");
+          }
           myState.velY = 0;
           myState.maxAirY = myState.y;
           myState.wasAirborne = false;
@@ -7726,15 +7756,15 @@
             myState.wasAirborne = true;
           }
 
-          if (myState.y < seaY - 22) {
-            myState.x = 0;
-            myState.z = 4;
-            myState.y = getSurfaceHeightAt(0, 4, SKY_PROBE_Y);
-            myState.velY = 0;
-            myState.onGround = true;
-            myState.maxAirY = myState.y;
-            myState.wasAirborne = false;
-            showToast("지형 밖으로 이탈해 중앙 광장으로 복귀했습니다.", "warn");
+          if (myState.onGround && !currLava.inActiveLava && now - (myState.lastSafeAt || 0) > 400 &&
+              !isPointUnderTerrainShell(myState.x, myState.y + 0.5, myState.z)) {
+            myState.lastSafeAt = now;
+            myState.lastSafeX = myState.x;
+            myState.lastSafeY = myState.y;
+            myState.lastSafeZ = myState.z;
+          }
+          if (myState.y < seaY - 22 || !Number.isFinite(myState.y) || (myState.velY < -60 && myState.y < seaY + 5)) {
+            rescuePlayerToSafe("지형 밖으로 이탈해 안전한 지점으로 복귀했습니다.");
           }
         }
 
