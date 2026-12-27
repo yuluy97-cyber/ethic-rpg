@@ -5376,9 +5376,9 @@
     // =========================================================================
     const AVATAR_ASSETS = {
       models: { f: "./models/char/char_female.glb", m: "./models/char/char_male.glb" },
-      hairPath: (id) => `./models/hair/hair_${id}.glb?v=28`,
-      outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb?v=28`,
-      outfitHidePath: "./models/outfit/hide.json?v=28",
+      hairPath: (id) => `./models/hair/hair_${id}.glb?v=31`,
+      outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb?v=31`,
+      outfitHidePath: "./models/outfit/hide.json?v=31",
       facePath: (name) => `./textures/face/${name}.png`
     };
 
@@ -5921,7 +5921,7 @@
         grayTex.flipY = origTex.flipY;
         grayTex.encoding = THREE.sRGBEncoding;
         grayTex.wrapS = origTex.wrapS; grayTex.wrapT = origTex.wrapT;
-        grayTex.anisotropy = 4;
+        grayTex.anisotropy = 8;
       }
       const g2 = new THREE.BufferGeometry();
       g2.setAttribute("position", geo.attributes.position);
@@ -5945,10 +5945,10 @@ float vn(vec3 p){
              mix(mix(hh(i + vec3(0.0, 0.0, 1.0)), hh(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hh(i + vec3(0.0, 1.0, 1.0)), hh(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
 }`)
           .replace("#include <map_fragment>", `#include <map_fragment>
-float hs1 = vn(vec3(vHP.x * 300.0, vHP.y * 40.0, vHP.z * 300.0)) * 0.65 + vn(vec3(vHP.x * 600.0, vHP.y * 80.0, vHP.z * 600.0)) * 0.35;
-diffuseColor.rgb *= mix(0.86, 1.12, hs1);`);
+float hs1 = vn(vec3(vHP.x * 36.0, vHP.y * 6.0, vHP.z * 36.0));
+diffuseColor.rgb *= mix(0.95, 1.05, hs1);`);
       };
-      mat.customProgramCacheKey = () => "ethosHairStreak2";
+      mat.customProgramCacheKey = () => "ethosHairStreak3";
       const mesh = new THREE.Mesh(g2, mat);
       mesh.name = "Hair";
       mesh.castShadow = true;
