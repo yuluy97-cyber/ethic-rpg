@@ -5376,26 +5376,29 @@
     // =========================================================================
     const AVATAR_ASSETS = {
       models: { f: "./models/char/char_female.glb", m: "./models/char/char_male.glb" },
-      hairPath: (id) => `./models/hair/hair_${id}.glb?v=44`,
-      outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb?v=44`,
-      outfitHidePath: "./models/outfit/hide.json?v=44",
+      hairPath: (id) => `./models/hair/hair_${id}.glb?v=45`,
+      outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb?v=45`,
+      outfitHidePath: "./models/outfit/hide.json?v=45",
       facePath: (name) => `./textures/face/${name}.png`
     };
 
     const HAIR_STYLES = [
-      { id: "none", name: "민머리" },
-      { id: "a01",  name: "숏컷 A01" },
+      { id: "none", name: "없음" },
       { id: "a02",  name: "숏컷 A02" },
       { id: "a03",  name: "숏컷 A03" },
       { id: "a04",  name: "숏컷 A04" },
+      { id: "a05",  name: "숏컷 A05" },
+      { id: "a06",  name: "숏컷 A06" },
       { id: "b01",  name: "단발 B01" },
       { id: "b02",  name: "양갈래 땋은머리 B02" },
       { id: "b03",  name: "포니테일 B03" },
-      { id: "b04",  name: "웨이브 하프업 B04" }
+      { id: "b04",  name: "웨이브 하프업 B04" },
+      { id: "b05",  name: "단발 B05" },
+      { id: "b06",  name: "땋은 양갈래 B06" }
     ];
     const HAIR_WITH_ACC = new Set(["b02", "b03", "b04"]);   // 장식(리본·꽃)이 따로 분리된 헤어
-    // 예전 저장 캐릭터의 헤어 ID를 새 ID로 연결
-    const LEGACY_HAIR = { male_a: "a01", male_b: "a02", male_c: "a03", male_d: "a04", bob: "b01", twin: "b02", ponytail: "b03", wavy: "b04" };
+    // 삭제된 예전 헤어 ID를 남은 헤어로 연결
+    const LEGACY_HAIR = { a01: "a02", male_a: "a02", male_b: "a02", male_c: "a03", male_d: "a04", bob: "b01", twin: "b06", ponytail: "b03", wavy: "b04" };
     const HAIR_COLORS = [
       { name: "원본", hex: "orig" },
       { name: "블랙", hex: "#25232b" }, { name: "다크브라운", hex: "#4a3126" }, { name: "브라운", hex: "#7a4b2d" },
@@ -5458,7 +5461,7 @@
     function defaultLook(g = "f") {
       return {
         v: 1, g,
-        hair: g === "f" ? "b01" : "a01", hc: "orig",
+        hair: g === "f" ? "b01" : "a02", hc: "orig",
         skin: "#ffe3dc",
         eye: g === "f" ? "ClassicEye_03" : "BoyEye_03", eh: 0,
         brow: g === "f" ? "SoftBrow_02" : "Brow_02", bc: "#4a3126",
