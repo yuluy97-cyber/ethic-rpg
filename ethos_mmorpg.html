@@ -5376,9 +5376,9 @@
     // =========================================================================
     const AVATAR_ASSETS = {
       models: { f: "./models/char/char_female.glb", m: "./models/char/char_male.glb" },
-      hairPath: (id) => `./models/hair/hair_${id}.glb?v=26`,
-      outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb?v=26`,
-      outfitHidePath: "./models/outfit/hide.json?v=26",
+      hairPath: (id) => `./models/hair/hair_${id}.glb?v=28`,
+      outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb?v=28`,
+      outfitHidePath: "./models/outfit/hide.json?v=28",
       facePath: (name) => `./textures/face/${name}.png`
     };
 
@@ -6342,9 +6342,9 @@ diffuseColor.rgb *= mix(0.86, 1.12, hs1);`);
               if (avatar) { pivot.remove(avatar.model); if (mixer) mixer.stopAllAction(); avatar.dispose(); }
               avatar = next;
               pivot.add(avatar.model);
-              mixer = new THREE.AnimationMixer(avatar.model);
-              const idle = avatar.clips.find((c) => /^idle/i.test(c.name)) || avatar.clips[0];
-              if (idle) mixer.clipAction(idle).play();
+              // 생성창에서는 애니메이션 없이 기본(A포즈) 자세로 세워 둔다
+              mixer = null;
+              avatar.model.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.pose(); });
             } while (pendingBuild);
             setStatus("");
           } catch (err) {
