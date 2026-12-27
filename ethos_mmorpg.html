@@ -5376,9 +5376,9 @@
     // =========================================================================
     const AVATAR_ASSETS = {
       models: { f: "./models/char/char_female.glb", m: "./models/char/char_male.glb" },
-      hairPath: (id) => `./models/hair/hair_${id}.glb?v=40`,
-      outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb?v=40`,
-      outfitHidePath: "./models/outfit/hide.json?v=40",
+      hairPath: (id) => `./models/hair/hair_${id}.glb?v=42`,
+      outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb?v=42`,
+      outfitHidePath: "./models/outfit/hide.json?v=42",
       facePath: (name) => `./textures/face/${name}.png`
     };
 
@@ -5393,6 +5393,7 @@
       { id: "b03",  name: "포니테일 B03" },
       { id: "b04",  name: "웨이브 하프업 B04" }
     ];
+    const HAIR_WITH_ACC = new Set(["b02", "b03", "b04"]);   // 장식(리본·꽃)이 따로 분리된 헤어
     // 예전 저장 캐릭터의 헤어 ID를 새 ID로 연결
     const LEGACY_HAIR = { male_a: "a01", male_b: "a02", male_c: "a03", male_d: "a04", bob: "b01", twin: "b02", ponytail: "b03", wavy: "b04" };
     const HAIR_COLORS = [
@@ -5955,6 +5956,26 @@ diffuseColor.rgb *= mix(0.95, 1.05, hs1);`);
       mesh.name = "Hair";
       mesh.castShadow = true;
       mesh.userData.hairColors = { origTex, grayTex };
+      // 리본·꽃 같은 장식은 염색 대상에서 제외: 원본 색 그대로 별도 메시로 붙인다(머리 메시의 자식 → 같은 변환을 따라감)
+      if (HAIR_WITH_ACC.has(id)) {
+        try {
+          const aUrl = AVATAR_ASSETS.hairPath(id + "_acc");
+          const aGltf = await parseAvatarGLB(await fetchAvatarBuffer(aUrl), aUrl);
+          let aSrc = null;
+          aGltf.scene.traverse((o) => { if (o.isMesh && !aSrc) aSrc = o; });
+          if (aSrc) {
+            const ag = new THREE.BufferGeometry();
+            ag.setAttribute("position", aSrc.geometry.attributes.position);
+            ag.setAttribute("normal", aSrc.geometry.attributes.normal);
+            if (aSrc.geometry.attributes.uv) ag.setAttribute("uv", aSrc.geometry.attributes.uv);
+            ag.setIndex(aSrc.geometry.index);
+            const aMat = new THREE.MeshStandardMaterial({ map: aSrc.material && aSrc.material.map ? aSrc.material.map : null, color: 0xffffff, roughness: 0.5, metalness: 0.0, side: THREE.DoubleSide });
+            const am = new THREE.Mesh(ag, aMat);
+            am.name = "HairAccessory"; am.frustumCulled = false; am.castShadow = true;
+            mesh.add(am);
+          }
+        } catch (e) { console.warn("헤어 장식 로드 경고:", e); }
+      }
       return mesh;
     }
 
