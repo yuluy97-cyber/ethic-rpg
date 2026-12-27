@@ -5376,23 +5376,25 @@
     // =========================================================================
     const AVATAR_ASSETS = {
       models: { f: "./models/char/char_female.glb", m: "./models/char/char_male.glb" },
-      hairPath: (id) => `./models/hair/hair_${id}.glb?v=31`,
-      outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb?v=31`,
-      outfitHidePath: "./models/outfit/hide.json?v=31",
+      hairPath: (id) => `./models/hair/hair_${id}.glb?v=40`,
+      outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb?v=40`,
+      outfitHidePath: "./models/outfit/hide.json?v=40",
       facePath: (name) => `./textures/face/${name}.png`
     };
 
     const HAIR_STYLES = [
-      { id: "none",     name: "민머리" },
-      { id: "male_a",   name: "숏컷 A" },
-      { id: "male_b",   name: "숏컷 B" },
-      { id: "male_c",   name: "숏컷 C" },
-      { id: "male_d",   name: "숏컷 D" },
-      { id: "bob",      name: "단발 보브" },
-      { id: "wavy",     name: "웨이브 헤어" },
-      { id: "ponytail", name: "포니테일" },
-      { id: "twin",     name: "양갈래 땋은머리" }
+      { id: "none", name: "민머리" },
+      { id: "a01",  name: "숏컷 A01" },
+      { id: "a02",  name: "숏컷 A02" },
+      { id: "a03",  name: "숏컷 A03" },
+      { id: "a04",  name: "숏컷 A04" },
+      { id: "b01",  name: "단발 B01" },
+      { id: "b02",  name: "양갈래 땋은머리 B02" },
+      { id: "b03",  name: "포니테일 B03" },
+      { id: "b04",  name: "웨이브 하프업 B04" }
     ];
+    // 예전 저장 캐릭터의 헤어 ID를 새 ID로 연결
+    const LEGACY_HAIR = { male_a: "a01", male_b: "a02", male_c: "a03", male_d: "a04", bob: "b01", twin: "b02", ponytail: "b03", wavy: "b04" };
     const HAIR_COLORS = [
       { name: "원본", hex: "orig" },
       { name: "블랙", hex: "#25232b" }, { name: "다크브라운", hex: "#4a3126" }, { name: "브라운", hex: "#7a4b2d" },
@@ -5455,7 +5457,7 @@
     function defaultLook(g = "f") {
       return {
         v: 1, g,
-        hair: g === "f" ? "bob" : "male_a", hc: "orig",
+        hair: g === "f" ? "b01" : "a01", hc: "orig",
         skin: "#ffe3dc",
         eye: g === "f" ? "ClassicEye_03" : "BoyEye_03", eh: 0,
         brow: g === "f" ? "SoftBrow_02" : "Brow_02", bc: "#4a3126",
@@ -5475,7 +5477,7 @@
       const suit = r.suit === "orig" ? "orig" : pickHex(r.suit, d.suit);
       return {
         v: 1, g,
-        hair: pickFrom(hairIds, r.hair, d.hair), hc,
+        hair: pickFrom(hairIds, LEGACY_HAIR[r.hair] || r.hair, d.hair), hc,
         skin: pickHex(r.skin, d.skin),
         eye: pickFrom(["", ...EYE_STYLES], r.eye, d.eye),
         eh: Math.round(Math.min(180, Math.max(-180, Number.isFinite(Number(r.eh)) ? Number(r.eh) : 0))),
