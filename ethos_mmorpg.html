@@ -5415,8 +5415,8 @@
       { name: "그린", hex: "#2f9a64" }, { name: "민트", hex: "#47c4b0" }, { name: "스카이", hex: "#4aa8e8" },
       { name: "네이비", hex: "#233f82" }, { name: "퍼플", hex: "#8553c9" }, { name: "핑크", hex: "#ef7fae" }
     ];
+    const DEFAULT_OUTFIT = "daisy"; // 수영복(체형 확인용 기본 바디)은 플레이어에게 노출하지 않음
     const OUTFITS = [
-      { id: "", name: "기본 수영복" },
       { id: "daisy", name: "데이지 오버롤" }, { id: "bluecape", name: "별빛 블루 망토" }, { id: "greencape", name: "숲의 그린 망토" },
       { id: "yellowcape", name: "골드 망토" }, { id: "purplemage", name: "보랏빛 마법사" }, { id: "sailor", name: "세일러 서스펜더" },
       { id: "mechanic", name: "정비공 조끼" }, { id: "maid", name: "딸기 메이드" }
@@ -5465,7 +5465,7 @@
         cheek: g === "f" ? "Cheek_01" : "SoftCheek_02", ca: g === "f" ? 0.6 : 0.35,
         lip: "#e06b82", la: g === "f" ? 0.35 : 0,
         es: "#d79ab0", ea: 0,
-        suit: "orig", outfit: "", tu: { ...TUNE_DEFAULT }
+        suit: "orig", outfit: DEFAULT_OUTFIT, tu: { ...TUNE_DEFAULT }
       };
     }
 
@@ -5487,7 +5487,7 @@
         lip: pickHex(r.lip, d.lip), la: clamp01(r.la, d.la),
         es: pickHex(r.es, d.es), ea: clamp01(r.ea, d.ea),
         suit,
-        outfit: pickFrom(OUTFITS.map((o) => o.id), r.outfit, ""),
+        outfit: pickFrom(OUTFITS.map((o) => o.id), r.outfit, d.outfit),
         tu: sanitizeTune(r.tu)
       };
     }
@@ -6541,12 +6541,8 @@ diffuseColor.rgb *= mix(0.95, 1.05, hs1);`);
           } else if (tab === "outfit") {
             const s0 = section("의상");
             s0.appendChild(pillRow(OUTFITS, look.outfit, (id) => setLook({ outfit: id })));
-            s0.appendChild(el("div", "cc-hint", "선택한 의상은 남·여 체형에 맞춰 입혀져요. 의상을 입으면 기본 수영복은 가려집니다."));
+            s0.appendChild(el("div", "cc-hint", "선택한 의상은 남·여 체형에 맞춰 입혀져요."));
             panel.appendChild(s0);
-            const s = section("기본 수영복 컬러");
-            s.appendChild(swatchRow(OUTFIT_COLORS, look.suit, (hex) => setLook({ suit: hex })));
-            s.appendChild(el("div", "cc-hint", "‘기본 수영복’ 선택 시, 또는 의상 아래 노출되는 부분의 색입니다."));
-            panel.appendChild(s);
           } else if (tab === "skin") {
             const s = section("피부색");
             s.appendChild(swatchRow(SKIN_TONES, look.skin, (hex) => setLook({ skin: hex })));
