@@ -3367,6 +3367,7 @@
       PHILOSOPHERS.forEach((npc) => pushFrom(npc.x, npc.z, npc.y, radius + 0.45));
       WISDOM_CHESTS.forEach((ch) => pushFrom(ch.x, ch.z, ch.y, radius + 0.48));
       stelesList.forEach((st) => pushFrom(st.x, st.z, st.y, radius + 0.36));
+      try { const vp = vegPushOut(x, z, y, radius); x = vp.x; z = vp.z; } catch (e) { /* 식생 미초기화 */ }   // 🌳 나무 줄기 충돌
       return { x, z };
     }
 
@@ -5215,6 +5216,7 @@
           spawnConceptCloudLayer();
           buildInlandWaterBodies();
           spawnConceptLandmarks();
+          spawnVegetation().catch((e) => console.warn("식생 배치 실패:", e));
           // 기본 내륙 수계 + 폭포 상류 여울/하단 용소까지 모두 정점 수면 속성에 동기화
           populateTerrainWaterVertexAttribute(mapObj);
           console.info(`💧 통합 수계(호수·계곡·강·폭포 용소) 총 ${activeWaterZones.length}곳 활성화 완료`);
@@ -5376,9 +5378,9 @@
     // =========================================================================
     const AVATAR_ASSETS = {
       models: { f: "./models/char/char_female.glb", m: "./models/char/char_male.glb" },
-      hairPath: (id) => `./models/hair/hair_${id}.glb?v=65`,
-      outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb?v=65`,
-      outfitHidePath: "./models/outfit/hide.json?v=65",
+      hairPath: (id) => `./models/hair/hair_${id}.glb?v=66`,
+      outfitPath: (g, id) => `./models/outfit/${g === "m" ? "male" : "female"}_${id}.glb?v=66`,
+      outfitHidePath: "./models/outfit/hide.json?v=66",
       facePath: (name) => `./textures/face/${name}.png`
     };
 
@@ -8968,6 +8970,447 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
       updateHudUI();
     }
 
+    // =========================================================================
+    // 🌳 [식생 시스템 v2] Plants.csv(90종) + WorldPoints.csv(식생군 앵커) 기반 자동 배치
+    //   - 앵커 주변에 식생군별 산포 → 지형 스냅 / 경사·수면·간격 검사 → InstancedMesh(LOD0/LOD1) 렌더
+    //   - 모델 파일이 models/plants/ 에 있는 종만 배치된다. VEG_MODELS 에 한 줄 추가 + GLB 업로드만 하면 자동 반영.
+    //   - 난수는 고정 시드라 모든 접속자에게 같은 위치에 나무가 선다(서버 동기화 불필요).
+    // =========================================================================
+    const VEG = {
+      modelDir: "./models/plants/",
+      cacheVer: 1,
+      enabled: true,
+      density: 1.0,            // 전체 밀도 배율 (0.3~1.5). 콘솔: __veg.density = 0.6 후 __veg.rebuild()
+      humanRefHeight: 1.7,     // CSV '제안 높이'는 키 1.7m 사람 기준 → 게임 캐릭터(playerHeight)에 비례 축소
+      heightMul: 1.0,          // 식생 전체 크기 미세 조정 배율
+      seed: 20261229,
+      sway: 0.016,             // 바람 흔들림 세기(나무 높이 대비)
+      maxNearPerSpecies: 36,   // LOD0(고폴리)로 동시에 그릴 최대 개체 수
+      collide: true,           // 줄기 충돌판정 사용 (끄기: __veg.cfg.collide = false)
+      colliderMinH: 1.8,       // 이보다 낮은 식물(풀·꽃·덤불)은 충돌 없이 통과
+      colliderScale: 0.9,      // 줄기 충돌 반경 = 실제 줄기 × 이 값 (1 미만이면 덜 걸린다)
+      // world_map.glb 원본 좌표 범위 (WorldPoints.csv 의 X/Z 는 이 원본 좌표계)
+      rawBox: { minX: -15941.8388671875, maxX: 15560.6123046875, minZ: -17066.853515625, maxZ: 17144.083984375 },
+      exclude: [],             // {x,z,r} 월드 좌표 — 식생을 심지 않을 원형 구역 (건물·광장 등). 직접 push 해서 사용
+      _auto: []                // 스폰 지점·건물 주변 자동 제외 구역(내부용)
+    };
+    // [코드, 이름, 분류(식생군), 높이m, 기준점]  ← Plants.csv
+    const VEG_PLANTS = [["001", "고목 참나무", "공원과 들숲", 15.0, "밑동 중심"], ["002", "느티나무", "공원과 들숲", 11.0, "밑동 중심"], ["003", "쌍줄기 자작나무", "공원과 들숲", 12.0, "밑동 중심"], ["004", "전나무", "공원과 들숲", 14.0, "밑동 중심"], ["005", "황금 은행나무", "공원과 들숲", 12.0, "밑동 중심"], ["006", "들사과나무", "공원과 들숲", 4.0, "밑동 중심"], ["007", "사이프러스", "지중해 수목", 12.0, "밑동 중심"], ["008", "늙은 올리브", "지중해 수목", 5.0, "밑동 중심"], ["009", "우산소나무", "지중해 수목", 10.0, "밑동 중심"], ["010", "월계수", "지중해 수목", 4.0, "밑동 중심"], ["011", "레몬나무", "지중해 수목", 3.2, "밑동 중심"], ["012", "무화과나무", "지중해 수목", 4.0, "밑동 중심"], ["013", "연분홍 벚나무", "사찰의 꽃나무", 6.5, "밑동 중심"], ["014", "사찰 보리수", "사찰의 꽃나무", 14.0, "밑동 중심"], ["015", "홍단풍", "사찰의 꽃나무", 6.0, "밑동 중심"], ["016", "홍매화", "사찰의 꽃나무", 3.5, "밑동 중심"], ["017", "수양복숭아", "사찰의 꽃나무", 4.5, "밑동 중심"], ["018", "백목련", "사찰의 꽃나무", 5.5, "밑동 중심"], ["019", "노송", "안개 산림", 8.0, "밑동 중심"], ["020", "왕대 군락", "안개 산림", 7.0, "밑동 중심"], ["021", "바람맞은 향나무", "안개 산림", 4.0, "밑동 중심"], ["022", "삼나무", "안개 산림", 16.0, "밑동 중심"], ["023", "수양버들", "안개 산림", 9.0, "밑동 중심"], ["024", "등나무", "안개 산림", 5.0, "밑동 중심"], ["025", "삼단 회양목", "도시 정원", 2.6, "밑동 중심"], ["026", "회양목 생울타리", "도시 정원", 0.9, "밑동 중심"], ["027", "진홍 장미", "도시 정원", 1.4, "밑동 중심"], ["028", "푸른 수국", "도시 정원", 1.1, "밑동 중심"], ["029", "라벤더", "도시 정원", 0.6, "밑동 중심"], ["030", "동백나무", "도시 정원", 2.2, "밑동 중심"], ["031", "홍련", "수로와 연못", 0.85, "수중 밑동"], ["032", "흰수련", "수로와 연못", 0.18, "수면 중심"], ["033", "부들", "수로와 연못", 1.6, "밑동 중심"], ["034", "갈대", "수로와 연못", 1.8, "밑동 중심"], ["035", "꽃창포", "수로와 연못", 0.75, "밑동 중심"], ["036", "물가 사초", "수로와 연못", 0.45, "밑동 중심"], ["037", "어린 모", "계단식 경작지", 0.25, "밑동 중심"], ["038", "익은 벼", "계단식 경작지", 0.95, "밑동 중심"], ["039", "황금밀", "계단식 경작지", 1.05, "밑동 중심"], ["040", "차나무", "계단식 경작지", 0.85, "밑동 중심"], ["041", "포도나무", "계단식 경작지", 1.5, "밑동 중심"], ["042", "호박 덩굴", "계단식 경작지", 0.45, "밑동 중심"], ["043", "초지 풀포기", "풀밭과 들꽃", 0.22, "밑동 중심"], ["044", "은빛 억새", "풀밭과 들꽃", 1.5, "밑동 중심"], ["045", "토끼풀", "풀밭과 들꽃", 0.12, "밑동 중심"], ["046", "데이지", "풀밭과 들꽃", 0.4, "밑동 중심"], ["047", "개양귀비", "풀밭과 들꽃", 0.6, "밑동 중심"], ["048", "초롱꽃", "풀밭과 들꽃", 0.38, "밑동 중심"], ["049", "고사리", "숲 아래층", 0.6, "밑동 중심"], ["050", "개암 관목", "숲 아래층", 1.8, "밑동 중심"], ["051", "산딸기 덤불", "숲 아래층", 1.15, "밑동 중심"], ["052", "방석이끼", "숲 아래층", 0.09, "밑동 중심"], ["053", "붉은 갓버섯", "숲 아래층", 0.24, "밑동 중심"], ["054", "참나무 묘목", "숲 아래층", 0.75, "밑동 중심"], ["055", "해송", "바닷가와 섬", 6.5, "밑동 중심"], ["056", "야자나무", "바닷가와 섬", 9.0, "밑동 중심"], ["057", "해당화", "바닷가와 섬", 1.2, "밑동 중심"], ["058", "용설란", "바닷가와 섬", 1.3, "밑동 중심"], ["059", "모래풀", "바닷가와 섬", 0.65, "밑동 중심"], ["060", "바위 돌나물", "바닷가와 섬", 0.16, "밑동 중심"], ["061", "뒤틀린 고사목", "검은 산과 설령", 8.0, "밑동 중심"], ["062", "눈 덮인 가문비나무", "검은 산과 설령", 12.0, "밑동 중심"], ["063", "자줏빛 마가목", "검은 산과 설령", 6.0, "밑동 중심"], ["064", "검은 가시덤불", "검은 산과 설령", 1.1, "밑동 중심"], ["065", "에델바이스", "검은 산과 설령", 0.18, "밑동 중심"], ["066", "자수정 용담", "검은 산과 설령", 0.32, "밑동 중심"], ["067", "불씨목", "화산의 식생", 7.5, "밑동 중심"], ["068", "홍염 용혈수", "화산의 식생", 6.0, "밑동 중심"], ["069", "등불가시", "화산의 식생", 1.6, "밑동 중심"], ["070", "잿빛 불꽃풀", "화산의 식생", 0.55, "밑동 중심"], ["071", "불꽃백합", "화산의 식생", 0.85, "밑동 중심"], ["072", "용암갓버섯", "화산의 식생", 0.55, "밑동 중심"], ["073", "별이슬나무", "빛의 정원", 9.0, "밑동 중심"], ["074", "황금 시계수", "빛의 정원", 10.0, "밑동 중심"], ["075", "초승고사리", "빛의 정원", 1.35, "밑동 중심"], ["076", "형광 방울풀", "빛의 정원", 0.55, "밑동 중심"], ["077", "태양시계꽃", "빛의 정원", 1.65, "밑동 중심"], ["078", "별빛버섯", "빛의 정원", 0.8, "밑동 중심"], ["079", "늘어진 담쟁이", "절벽과 담장", 2.8, "상단 고정"], ["080", "공중뿌리", "절벽과 담장", 4.5, "상단 고정"], ["081", "늘어진 등꽃", "절벽과 담장", 2.4, "상단 고정"], ["082", "수염이끼", "절벽과 담장", 1.1, "상단 고정"], ["083", "능소화 덩굴", "절벽과 담장", 2.6, "상단 고정"], ["084", "바위취", "절벽과 담장", 0.24, "밑동 중심"], ["085", "바나나나무", "유리 온실", 4.5, "밑동 중심"], ["086", "소철", "유리 온실", 2.6, "밑동 중심"], ["087", "몬스테라", "유리 온실", 1.6, "밑동 중심"], ["088", "극락조화", "유리 온실", 1.35, "밑동 중심"], ["089", "호접란", "유리 온실", 0.55, "밑동 중심"], ["090", "벌레잡이통풀", "유리 온실", 0.8, "밑동 중심"]];
+    // [식생군, 구역, 원본X, 원본Y, 원본Z, 경사각]  ← WorldPoints.csv
+    const VEG_ANCHORS = [[1, "아고라 외곽", -2734.4, 768.0, -2956.5, 7.7], [2, "서남쪽 신전 언덕", -11552.7, 1156.0, 922.9, 4.0], [3, "북동쪽 황금 산문", 11774.9, 208.5, -8425.3, 0.8], [4, "북동쪽 봉우리", 3708.5, 450.5, -13039.6, 14.0], [5, "중앙 광장 둘레", 632.3, 998.1, 2153.3, 2.3], [6, "동쪽 물길", 11433.1, 443.3, 4272.5, 1.3], [7, "동남쪽 농경지", 9399.4, 1085.4, 7382.8, 1.8], [8, "항구로 가는 길", 1982.4, 518.6, 5827.6, 1.4], [9, "서쪽 숲길", -6442.9, 962.6, 3452.1, 5.6], [10, "남쪽 해안선", 6032.7, 618.0, 15141.6, 12.4], [11, "북서쪽 산맥", -11262.2, 436.8, -13432.6, 7.6], [12, "북쪽 용암지대", -3315.4, 1046.0, -13791.5, 8.5], [13, "시계탑과 미래 지구", 2700.2, 676.5, -5998.5, 1.9], [14, "폭포 아래 바위턱", 8151.9, 358.6, -9433.6, 56.4], [15, "서남쪽 식물원", -5742.2, 781.5, 7041.0, 7.8], [2, "서쪽 성당 앞길", -7758.8, 880.6, -3383.8, 5.5], [11, "서쪽 성곽", -11296.4, 1221.9, -7160.6, 10.9], [13, "금빛 시계탑", -1914.1, 861.6, -7023.9, 2.9], [3, "동쪽 궁궐 정원", 7775.9, 895.8, -2085.0, 7.7]];
+    // 식생군별 설정 (컨셉아트 기준): R=앵커 반경(m), ring=[안쪽,바깥] 비율, dens=밀도 배율(0=식생 없음)
+    //   borrow=[[코드,가중치],...] : 그 식생군 전용 모델이 아직 없을 때 대신 심는 임시 수종.
+    //   전용 모델(해당 군의 6종 중 하나라도)이 VEG_MODELS 에 등록되면 borrow 는 자동으로 무시된다.
+    const VEG_GROUPS = {
+      1:  { R: 100, ring: [0.25, 1.0], dens: 1.3 },                                              // 아고라 외곽: 공원 숲(컨셉아트 중앙 시가지 사이사이 녹지)
+      2:  { R: 95,  ring: [0, 1.0],    dens: 1.2 },                                              // 신전 언덕·성당 앞길: 사이프러스·올리브·소나무
+      3:  { R: 90,  ring: [0, 1.0],    dens: 0.9, borrow: [[5, 3], [6, 2], [2, 1]] },            // 황금 산문·궁궐 정원: 금빛 은행 + 꽃나무 대용
+      4:  { R: 100, ring: [0, 1.0],    dens: 0.8, borrow: [[4, 3], [9, 2]] },                    // 안개 낀 봉우리: 바위 위 침엽수
+      5:  { R: 50,  ring: [0.5, 1.0],  dens: 1.1, borrow: [[2, 2], [6, 2], [10, 1], [11, 1]] },  // 중앙 광장 둘레: 정원수(가운데는 비움)
+      6:  { R: 70,  ring: [0, 1.0],    dens: 0.9, borrow: [[2, 2], [3, 2], [12, 1]] },           // 동쪽 물길: 강변 활엽수
+      7:  { R: 85,  ring: [0, 1.0],    dens: 0.35, borrow: [[6, 2], [11, 1], [3, 1]] },          // 계단식 논: 둑에 드문드문
+      8:  { R: 85,  ring: [0, 1.0],    dens: 1.0, borrow: [[7, 3], [10, 2], [9, 2]] },           // 항구 가는 길: 가로수
+      9:  { R: 95,  ring: [0, 1.0],    dens: 1.4, borrow: [[1, 2], [2, 2], [4, 2], [3, 1]] },    // 서쪽 숲길: 울창한 숲
+      10: { R: 80,  ring: [0, 1.0],    dens: 1.0, borrow: [[9, 3], [7, 2], [8, 2]] },            // 남쪽 해안·섬: 소나무·사이프러스
+      11: { R: 90,  ring: [0, 1.0],    dens: 0.15, borrow: [[4, 1]] },                           // 보랏빛 산맥·성곽: 거의 민둥
+      12: { R: 85,  ring: [0, 1.0],    dens: 0 },                                                // 용암지대: 식생 없음
+      13: { R: 60,  ring: [0, 1.0],    dens: 0.5, borrow: [[2, 2], [6, 1]] },                    // 시계탑·미래 도시: 가로수만
+      14: { R: 45,  ring: [0, 1.0],    dens: 0.8, borrow: [[4, 2], [9, 1]] },                    // 폭포 아래 바위턱
+      15: { R: 50,  ring: [0, 1.0],    dens: 1.2, borrow: [[8, 2], [10, 2], [11, 2], [12, 2], [6, 1]] }   // 식물원: 다양한 수종
+    };
+    // 모델 등록표: 코드 → { file(확장자·_lod1 제외), w(수관 폭/높이 비), kz } — 파일: models/plants/{file}.glb, {file}_lod1.glb
+    const VEG_MODELS = {"001": {"file": "001_Oak", "w": 1.1, "tr": 0.06}, "002": {"file": "002_Zelkova", "w": 0.93, "tr": 0.056}, "003": {"file": "003_Birch", "w": 0.79, "tr": 0.045}, "004": {"file": "004_Fir", "w": 0.67, "tr": 0.06}, "005": {"file": "005_Ginkgo", "w": 0.73, "tr": 0.037}, "006": {"file": "006_Apple", "w": 0.97, "tr": 0.06}, "007": {"file": "007_Cypress", "w": 0.28, "tr": 0.031}, "008": {"file": "008_Olive", "w": 1.09, "tr": 0.06}, "009": {"file": "009_StonePine", "w": 1.06, "tr": 0.06}, "010": {"file": "010_Laurel", "w": 0.96, "tr": 0.039}, "011": {"file": "011_Lemon", "w": 1.03, "tr": 0.059}, "012": {"file": "012_Fig", "w": 1.05, "tr": 0.06}};
+
+    const vegState = { ready: false, species: new Map(), group: null, lastCam: new THREE.Vector3(1e9, 0, 1e9), lastT: -1, timeU: { value: 0 }, swayU: { value: VEG.sway } };
+
+    function vegRng(seed) {   // mulberry32
+      let a = seed >>> 0;
+      return function () {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    function vegRawToWorld(rx, rz) {
+      const b = VEG.rawBox;
+      const s = ASSET_MANIFEST.worldMapTargetWidth / Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
+      return { x: (rx - (b.minX + b.maxX) * 0.5) * s, z: (rz - (b.minZ + b.maxZ) * 0.5) * s, s };
+    }
+    function vegScaleOf(plant) {   // 식생 1그루의 월드 높이(m)
+      return plant[3] * (ASSET_MANIFEST.playerHeight / VEG.humanRefHeight) * VEG.heightMul;
+    }
+    function vegGroupOf(code) { return Math.floor((parseInt(code, 10) - 1) / 6) + 1; }
+    function vegClass(h) {   // CSV 높이 → 배치 개수(앵커당) · 허용 경사 · 군집 여부
+      if (h >= 8)   return { n: 10, slope: 24, clump: false };
+      if (h >= 5)   return { n: 14, slope: 26, clump: false };
+      if (h >= 2.5) return { n: 18, slope: 30, clump: false };
+      if (h >= 1)   return { n: 20, slope: 34, clump: true  };
+      if (h >= 0.4) return { n: 36, slope: 38, clump: true  };
+      return { n: 50, slope: 42, clump: true };
+    }
+    function vegSlopeDeg(x, z, y0) {
+      const d = 1.4;
+      const hx1 = sampleSurfaceAt(x + d, z, SKY_PROBE_Y).y, hx2 = sampleSurfaceAt(x - d, z, SKY_PROBE_Y).y;
+      const hz1 = sampleSurfaceAt(x, z + d, SKY_PROBE_Y).y, hz2 = sampleSurfaceAt(x, z - d, SKY_PROBE_Y).y;
+      const gx = (hx1 - hx2) / (2 * d), gz = (hz1 - hz2) / (2 * d);
+      return { deg: Math.atan(Math.hypot(gx, gz)) * 180 / Math.PI, gx, gz };
+    }
+
+    // 한 식생군(앵커 주변)에 한 종을 배치해 목록에 추가 — grid: 전역 간격 검사용 해시
+    function vegPlacePlant(plant, anchorW, gcfg, rng, grid, out, stats, mul = 1) {
+      const code = plant[0], name = plant[1], hWorld = vegScaleOf(plant), anchorKind = plant[4];
+      const cls = vegClass(plant[3]);
+      const model = VEG_MODELS[code];
+      const crownR = Math.max(0.12, 0.5 * (model.w || 0.8) * hWorld);
+      const isFloat = anchorKind === "수면 중심" || anchorKind === "수중 밑동";
+      const isHang = anchorKind === "상단 고정";
+      const isWetEdge = vegGroupOf(code) === 6 && !isFloat;
+      const wantF = cls.n * gcfg.dens * VEG.density * mul;
+      if (wantF < 0.5) return 0;
+      const want = Math.max(1, Math.round(wantF));
+      const sea = ASSET_MANIFEST.oceanSeaLevel;
+      const patches = [];
+      if (cls.clump) {
+        const np = Math.max(1, Math.ceil(want / 7));
+        for (let i = 0; i < np; i++) patches.push(vegDisk(anchorW, gcfg, rng));
+      }
+      let placed = 0;
+      const maxTry = want * 14;
+      for (let t = 0; t < maxTry && placed < want; t++) {
+        let x, z;
+        if (cls.clump) {
+          const c = patches[(rng() * patches.length) | 0];
+          const rr = (1.5 + plant[3] * 2.5) * Math.sqrt(rng()), aa = rng() * Math.PI * 2;
+          x = c.x + Math.cos(aa) * rr; z = c.z + Math.sin(aa) * rr;
+        } else {
+          const p = vegDisk(anchorW, gcfg, rng); x = p.x; z = p.z;
+        }
+        stats.tries++;
+        if (vegExcluded(x, z, crownR)) { stats.excl++; continue; }
+        const s = sampleSurfaceAt(x, z, SKY_PROBE_Y);
+        if (!s.found || s.blocked) { stats.nosurf++; continue; }
+        let y = s.y;
+        const w = getWaterInfoAt(x, z, y);
+        const depth = w ? w.depth : 0;
+        if (isFloat) {
+          if (depth < 0.12 || depth > 1.4) { stats.water++; continue; }
+          y = w.surfaceY;
+        } else if (isWetEdge) {
+          if (depth > 0.3 || y < sea + 0.05) { stats.water++; continue; }
+          let nearWater = false;
+          for (let k = 0; k < 6 && !nearWater; k++) {
+            const a2 = k * Math.PI / 3, wi = getWaterInfoAt(x + Math.cos(a2) * 5, z + Math.sin(a2) * 5, y);
+            if (wi && wi.depth > 0.12) nearWater = true;
+          }
+          if (!nearWater) { stats.water++; continue; }
+        } else {
+          if (depth > 0.04 || y < sea + 0.55) { stats.water++; continue; }
+        }
+        if (!isFloat && !isHang) {   // 지붕·다리·바위 처마 위 배치 방지: 3.5m 아래에도 걸을 수 있는 바닥이 있으면 '위층' 이다
+          const low = sampleSurfaceAt(x, z, y - 3.5);
+          if (low.found && !low.blocked) { stats.roof++; continue; }
+        }
+        const sl = vegSlopeDeg(x, z, y);
+        if (isHang) { if (sl.deg < 28) { stats.slope++; continue; } }
+        else if (sl.deg > cls.slope) { stats.slope++; continue; }
+        // 전역 간격(수관 반경 합의 0.75배)
+        if (!vegGridFree(grid, x, z, crownR)) { stats.crowd++; continue; }
+        vegGridAdd(grid, x, z, crownR);
+        const jit = 0.85 + rng() * 0.3;
+        let yaw = rng() * Math.PI * 2, px = x, pz = z, py = y;
+        if (isHang) {     // 절벽 면을 바라보게: 내리막 방향으로 약간 띄우고, 윗부분이 표면에 닿도록 내려 앉힌다
+          const gl = Math.hypot(sl.gx, sl.gz) || 1;
+          px = x - (sl.gx / gl) * 0.25; pz = z - (sl.gz / gl) * 0.25;
+          py = y - hWorld * jit * 0.92;
+          yaw = Math.atan2(-sl.gx, -sl.gz);
+        }
+        const it = { x: px, y: py, z: pz, yaw, s: hWorld * jit, tx: (rng() - 0.5) * 0.06, tz: (rng() - 0.5) * 0.06, tint: 0.92 + rng() * 0.16, cr: 0 };
+        // 줄기 충돌 반경(m): 모델 줄기 비율 × 높이. 낮은 식물·덩굴·수면 식물은 충돌 없음
+        if (!cls.clump && !isHang && !isFloat && it.s >= VEG.colliderMinH && model.tr) {
+          it.cr = Math.min(0.9, Math.max(0.14, model.tr * it.s * VEG.colliderScale));
+        }
+        out.push(it);
+        placed++;
+      }
+      stats.placed += placed;
+      return placed;
+    }
+    function vegDisk(a, gcfg, rng) {
+      const r0 = gcfg.ring[0], r1 = gcfg.ring[1];
+      const r = gcfg.R * Math.sqrt(r0 * r0 + rng() * (r1 * r1 - r0 * r0)), t = rng() * Math.PI * 2;
+      return { x: a.x + Math.cos(t) * r, z: a.z + Math.sin(t) * r };
+    }
+    function vegExcluded(x, z, pad) {
+      const lists = [VEG.exclude, VEG._auto];
+      for (let li = 0; li < 2; li++) for (let i = 0; i < lists[li].length; i++) {
+        const e = lists[li][i];
+        if (Math.hypot(x - e.x, z - e.z) < e.r + pad) return true;
+      }
+      return false;
+    }
+    const VEG_CELL = 12;
+    function vegGridKey(cx, cz) { return cx * 73856093 ^ cz * 19349663; }
+    function vegGridFree(grid, x, z, r) {
+      const cx = Math.floor(x / VEG_CELL), cz = Math.floor(z / VEG_CELL), reach = Math.ceil((r + 8) / VEG_CELL);
+      for (let i = -reach; i <= reach; i++) for (let j = -reach; j <= reach; j++) {
+        const b = grid.get(vegGridKey(cx + i, cz + j));
+        if (!b) continue;
+        for (let k = 0; k < b.length; k++) {
+          const o = b[k];
+          if (Math.hypot(x - o.x, z - o.z) < (r + o.r) * 0.75) return false;
+        }
+      }
+      return true;
+    }
+    function vegGridAdd(grid, x, z, r) {
+      const key = vegGridKey(Math.floor(x / VEG_CELL), Math.floor(z / VEG_CELL));
+      let b = grid.get(key); if (!b) { b = []; grid.set(key, b); }
+      b.push({ x, z, r });
+    }
+
+    // 식생 전체 계획 수립(모델이 등록된 종만) — 반환: Map(code → 인스턴스 배열)
+    async function vegBuildPlan() {
+      const plan = new Map();
+      const grid = new Map();
+      const stats = { tries: 0, placed: 0, excl: 0, nosurf: 0, water: 0, slope: 0, crowd: 0, roof: 0 };
+      VEG._auto = [];
+      if (typeof myState !== "undefined") VEG._auto.push({ x: myState.x, z: myState.z, r: 5 });
+      if (typeof loadedBuildings !== "undefined") loadedBuildings.forEach((b) => VEG._auto.push({ x: b.x, z: b.z, r: 14 }));
+      // 큰 나무부터 심어야 작은 식물이 자리를 양보한다
+      const plants = VEG_PLANTS.filter((p) => VEG_MODELS[p[0]]).sort((a, b) => b[3] - a[3]);
+      const anchorsByGroup = new Map();
+      VEG_ANCHORS.forEach((a) => {
+        const w = vegRawToWorld(a[2], a[4]);
+        const list = anchorsByGroup.get(a[0]) || []; list.push({ x: w.x, z: w.z, name: a[1], rawY: a[3] }); anchorsByGroup.set(a[0], list);
+      });
+      // 작업 목록: (식물, 앵커, 개수배율). 전용 모델이 있는 식생군은 자기 종, 없는 군은 borrow 수종 사용
+      const ownGroups = new Set(plants.map((p) => vegGroupOf(p[0])));
+      const byCode = new Map(VEG_PLANTS.map((p) => [p[0], p]));
+      const jobs = [];
+      for (const plant of plants) {
+        const g = vegGroupOf(plant[0]);
+        for (const a of (anchorsByGroup.get(g) || [])) jobs.push({ plant, a, g, mul: 1 });
+      }
+      anchorsByGroup.forEach((list, g) => {
+        const cfg = VEG_GROUPS[g];
+        if (ownGroups.has(g) || !cfg || !cfg.borrow || !(cfg.dens > 0)) return;
+        const avgW = cfg.borrow.reduce((t, b) => t + b[1], 0) / cfg.borrow.length;
+        for (const a of list) for (const [num, wgt] of cfg.borrow) {
+          const code = String(num).padStart(3, "0"), plant = byCode.get(code);
+          if (plant && VEG_MODELS[code]) jobs.push({ plant, a, g, mul: wgt / avgW });
+        }
+      });
+      jobs.sort((p, q) => q.plant[3] - p.plant[3]);   // 큰 나무부터
+      let ai = 0, lastCode = null;
+      for (const j of jobs) {
+        const code = j.plant[0], gcfg = VEG_GROUPS[j.g];
+        if (!gcfg) continue;
+        const arr = plan.get(code) || [];
+        const rng = vegRng(VEG.seed + parseInt(code, 10) * 7919 + ai++ * 104729);
+        vegPlacePlant(j.plant, j.a, gcfg, rng, grid, arr, stats, j.mul);
+        plan.set(code, arr);
+        if (code !== lastCode) { lastCode = code; await new Promise((r) => setTimeout(r, 0)); }   // 프레임 멈춤 방지
+      }
+      vegBuildColliders(plan);
+      console.info(`🌳 식생 배치 계획: ${stats.placed}그루 (시도 ${stats.tries} · 제외 ${stats.excl} · 지표없음 ${stats.nosurf} · 지붕/위층 ${stats.roof} · 물/해안 ${stats.water} · 경사 ${stats.slope} · 간격 ${stats.crowd})`);
+      return plan;
+    }
+
+    // ── 줄기 충돌판정: 원형(XZ) 충돌체 공간 해시. 이동 코드의 resolveEntityObstacles 에서 vegPushOut 호출 ──
+    const VEG_COL_CELL = 8;
+    const vegCol = { grid: new Map(), count: 0 };
+    function vegBuildColliders(plan) {
+      vegCol.grid.clear(); vegCol.count = 0;
+      plan.forEach((list) => list.forEach((it) => {
+        if (!(it.cr > 0)) return;
+        const key = vegGridKey(Math.floor(it.x / VEG_COL_CELL), Math.floor(it.z / VEG_COL_CELL));
+        let b = vegCol.grid.get(key); if (!b) { b = []; vegCol.grid.set(key, b); }
+        b.push({ x: it.x, z: it.z, r: it.cr, y0: it.y, y1: it.y + it.s });
+        vegCol.count++;
+      }));
+    }
+    function vegPushOut(x, z, y, radius) {
+      if (!VEG.collide || vegCol.count === 0) return { x, z };
+      const cx = Math.floor(x / VEG_COL_CELL), cz = Math.floor(z / VEG_COL_CELL);
+      for (let iter = 0; iter < 2; iter++) {
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+          const b = vegCol.grid.get(vegGridKey(cx + i, cz + j));
+          if (!b) continue;
+          for (let k = 0; k < b.length; k++) {
+            const c = b[k];
+            if (y > c.y1 || y < c.y0 - 1.8) continue;      // 나무 위(절벽 위)·한참 아래(절벽 밑)에서는 무시
+            const dx = x - c.x, dz = z - c.z, md = radius + c.r, dSq = dx * dx + dz * dz;
+            if (dSq >= md * md) continue;
+            const d = Math.sqrt(dSq);
+            if (d > 1e-4) { x = c.x + (dx / d) * md; z = c.z + (dz / d) * md; }
+            else x += md;
+          }
+        }
+      }
+      return { x, z };
+    }
+    let _vegDbg = null;
+    function vegDebugColliders(on) {     // 콘솔: __veg.debugColliders(true) — 충돌 원기둥을 붉은 와이어로 표시
+      if (_vegDbg) { scene.remove(_vegDbg); _vegDbg.geometry.dispose(); _vegDbg = null; }
+      if (!on || !vegCol.count) return;
+      const geo = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true);
+      const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xff3030, wireframe: true }), vegCol.count);
+      const o = new THREE.Object3D(); let n = 0;
+      vegCol.grid.forEach((b) => b.forEach((c) => {
+        const h = Math.min(3, c.y1 - c.y0);
+        o.position.set(c.x, c.y0 + h / 2, c.z); o.scale.set(c.r, h, c.r); o.rotation.set(0, 0, 0); o.updateMatrix();
+        m.setMatrixAt(n++, o.matrix);
+      }));
+      m.frustumCulled = false; _vegDbg = m; scene.add(m);
+    }
+
+    function vegLoadGLB(url) {
+      return new Promise((resolve) => {
+        gltfLoader.load(url, (g) => {
+          let geo = null; g.scene.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; });
+          if (!geo) { resolve(null); return; }
+          const c = geo.attributes.color;
+          if (c && c.itemSize === 4) {     // r128 은 vec3 색만 지원 → RGB 로 축소
+            const n = c.count, f = new Float32Array(n * 3);
+            for (let i = 0; i < n; i++) { f[i * 3] = c.getX(i); f[i * 3 + 1] = c.getY(i); f[i * 3 + 2] = c.getZ(i); }
+            geo.setAttribute("color", new THREE.BufferAttribute(f, 3));
+          }
+          resolve(geo);
+        }, undefined, () => resolve(null));
+      });
+    }
+    function vegMakeMaterial() {
+      const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide });
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uVegTime = vegState.timeU; sh.uniforms.uVegSway = vegState.swayU;
+        sh.vertexShader = sh.vertexShader
+          .replace("#include <common>", "#include <common>\nuniform float uVegTime;\nuniform float uVegSway;")
+          .replace("#include <begin_vertex>", `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  float vh = max(position.y, 0.0);
+  float vph = uVegTime * 1.35 + instanceMatrix[3][0] * 0.17 + instanceMatrix[3][2] * 0.11;
+  transformed.x += (sin(vph) * vh * vh + sin(vph * 2.7) * vh * vh * vh * 0.35) * uVegSway;
+  transformed.z += cos(vph * 0.8) * vh * vh * uVegSway * 0.6;
+#endif`);
+      };
+      m.customProgramCacheKey = () => "ethosVegSway1";
+      return m;
+    }
+
+    async function spawnVegetation() {
+      if (!VEG.enabled || !gltfLoader) return;
+      const t0 = performance.now();
+      if (vegState.group) { scene.remove(vegState.group); vegState.group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); }
+      vegState.species.clear();
+      const group = new THREE.Group(); group.name = "Vegetation"; vegState.group = group;
+      // 1) 모델 로드 (등록된 종만)
+      const codes = Object.keys(VEG_MODELS);
+      const loaded = await Promise.all(codes.map(async (code) => {
+        const f = VEG_MODELS[code].file, q = `?v=${VEG.cacheVer}`;
+        const [g0, g1] = await Promise.all([vegLoadGLB(`${VEG.modelDir}${f}.glb${q}`), vegLoadGLB(`${VEG.modelDir}${f}_lod1.glb${q}`)]);
+        return { code, g0, g1: g1 || g0 };
+      }));
+      const missing = loaded.filter((l) => !l.g0).map((l) => l.code);
+      if (missing.length) console.warn("🌳 식생 모델 로드 실패(건너뜀):", missing.join(", "));
+      loaded.filter((l) => !l.g0).forEach((l) => { delete VEG_MODELS[l.code]; });
+      // 2) 배치 계획
+      const plan = await vegBuildPlan();
+      // 3) 인스턴스 메시 구성
+      const mat = vegMakeMaterial();
+      let total = 0;
+      for (const l of loaded) {
+        if (!l.g0) continue;
+        const list = plan.get(l.code) || [];
+        if (!list.length) continue;
+        const plant = VEG_PLANTS.find((p) => p[0] === l.code);
+        const cap = list.length;
+        const m0 = new THREE.InstancedMesh(l.g0, mat, Math.min(cap, VEG.maxNearPerSpecies));
+        const m1 = new THREE.InstancedMesh(l.g1, mat, cap);
+        [m0, m1].forEach((m) => { m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); });
+        m0.castShadow = true; m1.castShadow = false;
+        m0.name = `veg_${l.code}_lod0`; m1.name = `veg_${l.code}_lod1`;
+        const hW = vegScaleOf(plant);
+        // 가까운 거리: 키 큰 나무일수록 멀리까지 고폴리
+        const d0 = Math.min(120, Math.max(45, hW * 5 + 30)), d1 = Math.min(650, Math.max(130, hW * 45 + 70));
+        group.add(m0, m1);
+        vegState.species.set(l.code, { list, m0, m1, d0, d1, near: [] });
+        total += list.length;
+      }
+      scene.add(group);
+      vegState.ready = true;
+      vegState.lastT = -1;
+      console.info(`🌳 식생 ${vegState.species.size}종 · ${total}그루 배치 완료 (${(performance.now() - t0).toFixed(0)}ms)`);
+      try { appendChat("시스템", `🌳 식생 ${vegState.species.size}종 ${total}그루 배치 완료`, "sys"); } catch (e) {}
+      // 앵커 검증 로그: 원본 Y 와 실제 지표 높이를 비교
+      VEG_ANCHORS.forEach((a) => {
+        const w = vegRawToWorld(a[2], a[4]);
+        const s = sampleSurfaceAt(w.x, w.z, SKY_PROBE_Y);
+        console.info(`   앵커 식생군${a[0]} ${a[1]}: (${w.x.toFixed(1)}, ${w.z.toFixed(1)}) 지표 y=${s.found ? s.y.toFixed(1) : "없음"}`);
+      });
+    }
+
+    const _vegObj = new THREE.Object3D();
+    const _vegCamDir = new THREE.Vector3();
+    function updateVegetation(tSec) {
+      if (!vegState.ready) return;
+      vegState.timeU.value = tSec;
+      const cp = camera.position;
+      const moved = Math.hypot(cp.x - vegState.lastCam.x, cp.z - vegState.lastCam.z);
+      if (moved < 2.5 && tSec - vegState.lastT < 0.6) return;     // LOD 재분류는 0.6초 또는 2.5m 이동마다
+      vegState.lastCam.copy(cp); vegState.lastT = tSec;
+      camera.getWorldDirection(_vegCamDir);
+      const fx = _vegCamDir.x, fz = _vegCamDir.z, fl = Math.hypot(fx, fz) || 1;
+      vegState.species.forEach((sp) => {
+        const d0s = sp.d0 * sp.d0, d1s = sp.d1 * sp.d1;
+        const nearC = [];
+        let n1 = 0;
+        for (let i = 0; i < sp.list.length; i++) {
+          const it = sp.list[i];
+          const dx = it.x - cp.x, dz = it.z - cp.z, d2 = dx * dx + dz * dz;
+          if (d2 > d1s) continue;
+          if (d2 > 900 && (dx * fx + dz * fz) / fl < -0.35 * Math.sqrt(d2)) continue;   // 등 뒤 먼 개체 생략
+          if (d2 < d0s) { nearC.push(i, d2); continue; }
+          vegComposeInstance(sp.m1, n1++, it);
+        }
+        // LOD0: 가까운 순으로 최대 maxNear 개
+        const cnt = nearC.length / 2, idx = [];
+        for (let k = 0; k < cnt; k++) idx.push(k);
+        idx.sort((a, b) => nearC[a * 2 + 1] - nearC[b * 2 + 1]);
+        const cap0 = sp.m0.instanceMatrix.count;
+        let n0 = 0;
+        for (let k = 0; k < idx.length; k++) {
+          const it = sp.list[nearC[idx[k] * 2]];
+          if (n0 < cap0) vegComposeInstance(sp.m0, n0++, it); else vegComposeInstance(sp.m1, n1++, it);   // 초과분은 LOD1
+        }
+        sp.m0.count = n0; sp.m1.count = n1;
+        sp.m0.instanceMatrix.needsUpdate = true; sp.m1.instanceMatrix.needsUpdate = true;
+        if (sp.m0.instanceColor) sp.m0.instanceColor.needsUpdate = true;
+        if (sp.m1.instanceColor) sp.m1.instanceColor.needsUpdate = true;
+      });
+    }
+    const _vegCol = new THREE.Color();
+    function vegComposeInstance(mesh, i, it) {
+      _vegObj.position.set(it.x, it.y, it.z);
+      _vegObj.rotation.set(it.tx, it.yaw, it.tz, "YXZ");
+      _vegObj.scale.setScalar(it.s);
+      _vegObj.updateMatrix();
+      mesh.setMatrixAt(i, _vegObj.matrix);
+      _vegCol.setRGB(it.tint, it.tint, it.tint);
+      mesh.setColorAt(i, _vegCol);
+    }
+    // 콘솔 디버그: __veg.density=0.6; __veg.rebuild();  __veg.toggle()
+    window.__veg = {
+      cfg: VEG, state: vegState,
+      get density() { return VEG.density; }, set density(v) { VEG.density = v; },
+      rebuild: () => spawnVegetation(),
+      debugColliders: vegDebugColliders,
+      get colliders() { return vegCol.count; },
+      toggle: () => { if (vegState.group) vegState.group.visible = !vegState.group.visible; }
+    };
+
+
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -9391,6 +9834,7 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
       updateMonsters(dt, now);
       drawMinimap();
       if (isWorldMapOpen()) drawWorldMap();
+      updateVegetation(elapsedSec);
       renderer.render(scene, camera);
     }
 
