@@ -8987,6 +8987,7 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
       sway: 0.016,             // 바람 흔들림 세기(나무 높이 대비)
       maxNearPerSpecies: 36,   // LOD0(고폴리)로 동시에 그릴 최대 개체 수
       collide: true,           // 줄기 충돌판정 사용 (끄기: __veg.cfg.collide = false)
+      roofCheck: false,        // 지붕·처마 위 배치 검사 (켜기: __veg.cfg.roofCheck = true; __veg.rebuild()). 지형이 다층이면 거의 모든 자리가 걸러지므로 기본 꺼짐
       colliderMinH: 1.8,       // 이보다 낮은 식물(풀·꽃·덤불)은 충돌 없이 통과
       colliderScale: 0.9,      // 줄기 충돌 반경 = 실제 줄기 × 이 값 (1 미만이면 덜 걸린다)
       // world_map.glb 원본 좌표 범위 (WorldPoints.csv 의 X/Z 는 이 원본 좌표계)
@@ -9108,7 +9109,7 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
         } else {
           if (depth > 0.04 || y < sea + 0.55) { stats.water++; continue; }
         }
-        if (!isFloat && !isHang) {   // 지붕·다리·바위 처마 위 배치 방지: 3.5m 아래에도 걸을 수 있는 바닥이 있으면 '위층' 이다
+        if (VEG.roofCheck && !isFloat && !isHang) {   // 지붕·다리·바위 처마 위 배치 방지: 3.5m 아래에도 걸을 수 있는 바닥이 있으면 '위층' 이다
           const low = sampleSurfaceAt(x, z, y - 3.5);
           if (low.found && !low.blocked) { stats.roof++; continue; }
         }
