@@ -1746,7 +1746,10 @@
     const textureLoader = new THREE.TextureLoader();
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x84a4b4, 0.00036);
+    // [v7.59] 근경·원경 대비: 지수 안개 밀도. 150m≈4% · 300m≈15% · 500m≈35% · 800m≈65% (예전 0.00036 은 800m 에서도 8%)
+    //  콘솔: __haze.density = 0.002 (더 짙게) / 0.0008 (더 맑게)
+    const HAZE_DENSITY = 0.0013;
+    scene.fog = new THREE.FogExp2(0x84a4b4, HAZE_DENSITY);
 
     const camera = new THREE.PerspectiveCamera(
       56,
@@ -6846,7 +6849,19 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
     }
 
     // v7.19 커스텀 아바타 부착/교체 (성별이 같으면 외형만 갱신, 다르면 모델 재생성)
+    // [v7.59] 원격 플레이어 아바타(머리·옷 GLB)는 가까운 순서로 불러온다.
+    //  - 본인·NPC 는 즉시, 원격 플레이어는 대기열 → 0.2초마다 '내 위치에서 가장 가까운' 최대 2명씩 로드
+    //  - AVATAR_LOAD_R 밖의 플레이어는 가까이 올 때까지 기본 형태로 둔다
+    var STREAM = (typeof STREAM !== "undefined") ? STREAM : { avatarQ: [], loadR: 220, perTick: 2, cullR: 320, cullOn: 260, flag: false };
     function attachLookAvatar(root, look, targetHeight) {
+      if (STREAM.flag) {
+        const q = STREAM.avatarQ.find((e) => e.root === root);
+        if (q) { q.look = look; q.h = targetHeight; } else STREAM.avatarQ.push({ root, look, h: targetHeight });
+        return;
+      }
+      return attachLookAvatarNow(root, look, targetHeight);
+    }
+    function attachLookAvatarNow(root, look, targetHeight) {
       const clean = sanitizeLook(look);
       const cur = root.userData.avatar;
       if (cur && !cur._disposed && cur.look && cur.look.g === clean.g) {
@@ -7221,16 +7236,20 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
       let entry = remotePlayers.get(p.uid);
       if (!entry) {
         const remoteLook = (p.look && typeof p.look === "object") ? sanitizeLook(p.look) : lookFromUid(p.uid);
-        const mesh = createCharacterEntity(
-          safeNick,
-          subLabel,
-          isRemoteGm ? ASSET_MANIFEST.gmCharacter : ASSET_MANIFEST.playerCharacter,
-          isRemoteGm ? 0xf59e0b : 0x10b981,
-          false,
-          ASSET_MANIFEST.playerHeight,
-          isRemoteGm,
-          remoteLook
-        );
+        STREAM.flag = true;
+        let mesh;
+        try {
+          mesh = createCharacterEntity(
+            safeNick,
+            subLabel,
+            isRemoteGm ? ASSET_MANIFEST.gmCharacter : ASSET_MANIFEST.playerCharacter,
+            isRemoteGm ? 0xf59e0b : 0x10b981,
+            false,
+            ASSET_MANIFEST.playerHeight,
+            isRemoteGm,
+            remoteLook
+          );
+        } finally { STREAM.flag = false; }
         mesh.position.set(safeX, py, safeZ);
         mesh.visible = true;
         scene.add(mesh);
@@ -7256,7 +7275,7 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
           fetchRemoteLook(p.uid).then((fl) => {
             if (!fl || !remotePlayers.has(p.uid)) return;
             entry.lookKey = JSON.stringify(fl);
-            attachLookAvatar(entry.mesh, fl, ASSET_MANIFEST.playerHeight);
+            STREAM.flag = true; try { attachLookAvatar(entry.mesh, fl, ASSET_MANIFEST.playerHeight); } finally { STREAM.flag = false; }
           });
         }
       } else {
@@ -7270,7 +7289,7 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
           const nk = JSON.stringify(nl);
           if (nk !== entry.lookKey) {
             entry.lookKey = nk;
-            attachLookAvatar(entry.mesh, nl, ASSET_MANIFEST.playerHeight);
+            STREAM.flag = true; try { attachLookAvatar(entry.mesh, nl, ASSET_MANIFEST.playerHeight); } finally { STREAM.flag = false; }
           }
         }
         if (safeJob !== entry.job || displayLevel !== entry.level || safeNick !== entry.nickname) {
@@ -9308,6 +9327,11 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
       const group = new THREE.Group(); group.name = "Vegetation"; vegState.group = group;
       // 1) 모델 로드 (등록된 종만)
       const codes = Object.keys(VEG_MODELS);
+      {   // 내 위치에서 가까운 식생군의 수종부터 요청
+        const gd = new Map();
+        VEG_ANCHORS.forEach((a) => { const w = vegRawToWorld(a[2], a[4]); const d = Math.hypot(w.x - myState.x, w.z - myState.z); if (!(gd.get(a[0]) <= d)) gd.set(a[0], d); });
+        codes.sort((p, q) => (gd.get(vegGroupOf(p)) ?? 1e9) - (gd.get(vegGroupOf(q)) ?? 1e9));
+      }
       const loaded = await Promise.all(codes.map(async (code) => {
         const f = VEG_MODELS[code].file, q = `?v=${VEG.cacheVer}`;
         const [g0, g1] = await Promise.all([vegLoadGLB(`${VEG.modelDir}${f}.glb${q}`), vegLoadGLB(`${VEG.modelDir}${f}_lod1.glb${q}`)]);
@@ -9342,6 +9366,7 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
       scene.add(group);
       vegState.ready = true;
       vegState.lastT = -1;
+      vegState.revealT0 = performance.now(); vegState.revealR = VEG_REVEAL[0];
       console.info(`🌳 식생 ${vegState.species.size}종 · ${total}그루 배치 완료 (${(performance.now() - t0).toFixed(0)}ms)`);
       try { appendChat("시스템", `🌳 식생 ${vegState.species.size}종 ${total}그루 배치 완료`, "sys"); } catch (e) {}
       // 앵커 검증 로그: 원본 Y 와 실제 지표 높이를 비교
@@ -9352,11 +9377,18 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
       });
     }
 
+    const VEG_REVEAL = [110, 240, 420, 700, 1e5];
+    vegState.revealR = VEG_REVEAL[0]; vegState.revealT0 = 0; vegState.revealR2 = () => vegState.revealR * vegState.revealR;
     const _vegObj = new THREE.Object3D();
     const _vegCamDir = new THREE.Vector3();
     function updateVegetation(tSec) {
       if (!vegState.ready) return;
       vegState.timeU.value = tSec;
+      {   // 링 단위 공개: 가까운 곳부터 1.2초 간격으로 바깥 링을 연다
+        const st = Math.min(VEG_REVEAL.length - 1, Math.floor((performance.now() - vegState.revealT0) / 1200));
+        const rr = VEG_REVEAL[st];
+        if (rr !== vegState.revealR) { vegState.revealR = rr; vegState.lastT = -1; }
+      }
       const cp = camera.position;
       const moved = Math.hypot(cp.x - vegState.lastCam.x, cp.z - vegState.lastCam.z);
       if (moved < 2.5 && tSec - vegState.lastT < 0.6) return;     // LOD 재분류는 0.6초 또는 2.5m 이동마다
@@ -9370,7 +9402,7 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
         for (let i = 0; i < sp.list.length; i++) {
           const it = sp.list[i];
           const dx = it.x - cp.x, dz = it.z - cp.z, d2 = dx * dx + dz * dz;
-          if (d2 > d1s) continue;
+          if (d2 > d1s || d2 > vegState.revealR2()) continue;
           if (d2 > 900 && (dx * fx + dz * fz) / fl < -0.35 * Math.sqrt(d2)) continue;   // 등 뒤 먼 개체 생략
           if (d2 < d0s) { nearC.push(i, d2); continue; }
           vegComposeInstance(sp.m1, n1++, it);
@@ -9411,6 +9443,43 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
       toggle: () => { if (vegState.group) vegState.group.visible = !vegState.group.visible; }
     };
 
+
+    // [v7.59] 거리 기반 스트리밍 틱 (0.2초): 아바타 로드 대기열(가까운 순) + 먼 개체 숨김
+    function streamTick() {
+      try {
+        const px = myState.x, pz = myState.z;
+        // (a) 아바타 로드: 반경 안에서 가까운 순 perTick 명
+        const q = STREAM.avatarQ;
+        for (let i = q.length - 1; i >= 0; i--) if (q[i].root.userData.disposed) q.splice(i, 1);
+        if (q.length) {
+          q.forEach((e) => { e.d = Math.hypot(e.root.position.x - px, e.root.position.z - pz); });
+          q.sort((a, b) => a.d - b.d);
+          let n = 0;
+          while (q.length && n < STREAM.perTick && q[0].d <= STREAM.loadR) {
+            const e = q.shift(); n++;
+            try { attachLookAvatarNow(e.root, e.look, e.h); } catch (err) { console.warn("아바타 부착 실패", err); }
+          }
+        }
+        // (b) 먼 개체 숨김(멀어지면 숨기고, cullOn 안으로 들어오면 복원) — 이 함수가 숨긴 것만 복원
+        const cull = (m, x, z) => {
+          if (!m) return;
+          const d = Math.hypot(x - px, z - pz);
+          if (m.visible && d > STREAM.cullR) { m.visible = false; m.userData._streamHid = true; }
+          else if (!m.visible && m.userData._streamHid && d < STREAM.cullOn) { m.visible = true; m.userData._streamHid = false; }
+        };
+        remotePlayers.forEach((rp) => cull(rp.mesh, rp.mesh.position.x, rp.mesh.position.z));
+        monsters.forEach((mo) => { if (mo.alive !== false) cull(mo.mesh, mo.x, mo.z); });
+        PHILOSOPHERS.forEach((n) => cull(n.mesh, n.x, n.z));
+        WISDOM_CHESTS.forEach((c) => cull(c.mesh, c.x, c.z));
+        stelesList.forEach((st) => cull(st.mesh, st.x, st.z));
+      } catch (e) { /* 스트리밍 실패가 게임을 멈추지 않도록 */ }
+    }
+    setInterval(streamTick, 200);
+    window.__stream = STREAM;
+    window.__haze = {
+      get density() { return scene.fog.density; },
+      set density(v) { scene.fog.density = v; if (oceanShaderUniforms && oceanShaderUniforms.uFogDensity) oceanShaderUniforms.uFogDensity.value = v; }
+    };
 
     function animate(now) {
       requestAnimationFrame(animate);
