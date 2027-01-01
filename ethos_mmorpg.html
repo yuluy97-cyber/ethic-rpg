@@ -9010,7 +9010,7 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
     // =========================================================================
     const VEG = {
       modelDir: "./models/plants/",
-      cacheVer: 1,
+      cacheVer: 3,   // 모델 파일을 바꾸면 올릴 것 (브라우저 캐시 무효화)
       enabled: true,
       density: 1.0,            // 전체 밀도 배율 (0.3~1.5). 콘솔: __veg.density = 0.6 후 __veg.rebuild()
       humanRefHeight: 1.7,     // CSV '제안 높이'는 키 1.7m 사람 기준 → 게임 캐릭터(playerHeight)에 비례 축소
@@ -9318,7 +9318,8 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
           if (c) {
             const f = raw(c, 3);
             for (let i = 0; i < f.length; i++) f[i] = Math.min(1, f[i] * VEG.colorGain);
-            geo.setAttribute("color", new THREE.BufferAttribute(f, 3));
+            geo.setAttribute("vcol", new THREE.BufferAttribute(f, 3));
+            geo.deleteAttribute("color");
           }
           const nm = geo.attributes.normal;
           if (nm) {
@@ -9331,20 +9332,28 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
       });
     }
     function vegMakeMaterial() {
-      const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide, emissive: 0x1d2b14, emissiveIntensity: 0.55 });
+      const m = new THREE.MeshStandardMaterial({ vertexColors: false, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide, emissive: 0x1d2b14, emissiveIntensity: 0.4 });
       m.onBeforeCompile = (sh) => {
         sh.uniforms.uVegTime = vegState.timeU; sh.uniforms.uVegSway = vegState.swayU;
         sh.vertexShader = sh.vertexShader
-          .replace("#include <common>", "#include <common>\nuniform float uVegTime;\nuniform float uVegSway;")
+          .replace("#include <common>", "#include <common>\nuniform float uVegTime;\nuniform float uVegSway;\nattribute vec3 vcol;\nvarying vec3 vVegCol;")
           .replace("#include <begin_vertex>", `#include <begin_vertex>
+  float vtint = 1.0;
+#ifdef USE_INSTANCING
+  vtint = 0.9 + 0.2 * fract(sin(dot(vec2(instanceMatrix[3][0], instanceMatrix[3][2]), vec2(12.9898, 78.233))) * 43758.5453);
+#endif
+  vVegCol = vcol * vtint;
 #ifdef USE_INSTANCING
   float vh = max(position.y, 0.0);
   float vph = uVegTime * 1.35 + instanceMatrix[3][0] * 0.17 + instanceMatrix[3][2] * 0.11;
   transformed.x += (sin(vph) * vh * vh + sin(vph * 2.7) * vh * vh * vh * 0.35) * uVegSway;
   transformed.z += cos(vph * 0.8) * vh * vh * uVegSway * 0.6;
 #endif`);
+        sh.fragmentShader = sh.fragmentShader
+          .replace("#include <common>", "#include <common>\nvarying vec3 vVegCol;")
+          .replace("#include <color_fragment>", "diffuseColor.rgb *= vVegCol;");
       };
-      m.customProgramCacheKey = () => "ethosVegSway1";
+      m.customProgramCacheKey = () => "ethosVegSway2";
       return m;
     }
 
