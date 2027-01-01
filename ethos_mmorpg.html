@@ -2093,6 +2093,7 @@
     // 🎨 12종 지형 타일 + 수채화/잉크 트리플래너 셰이더 (+ Fog_Clouds_tile = 13종 전체)
     // =========================================================================
     const terrainShaderUniforms = {
+      uRevealC: { value: new THREE.Vector2(0, 0) }, uRevealR: { value: 60.0 },   // 캐릭터 주변부터 채우기 (월드 로드 전에는 반경 60m 만)
       uGrassTex:     { value: dummyHeightTex }, uReadyGrass:     { value: 0.0 },
       uGroundTex:    { value: dummyHeightTex }, uReadyGround:    { value: 0.0 },
       uDirtTex:      { value: dummyHeightTex }, uReadyDirt:      { value: 0.0 },
@@ -2235,18 +2236,21 @@
       );
     }
 
-    registerTile(ASSET_MANIFEST.textures.grass,        "uGrassTex",     "uReadyGrass",     "grass");
-    registerTile(ASSET_MANIFEST.textures.ground,       "uGroundTex",    "uReadyGround",    "ground");
-    registerTile(ASSET_MANIFEST.textures.dirtPath,     "uDirtTex",      "uReadyDirt",      "dirt");
+    // [v7.60] 지형 텍스처: 캐릭터가 준비된 뒤 2단계(흔한 바닥 4종 → 나머지 6종)로 불러온다
+    function __startTerrainTextures() {
+  registerTile(ASSET_MANIFEST.textures.grass,        "uGrassTex",     "uReadyGrass",     "grass");
+  registerTile(ASSET_MANIFEST.textures.ground,       "uGroundTex",    "uReadyGround",    "ground");
+  registerTile(ASSET_MANIFEST.textures.dirtPath,     "uDirtTex",      "uReadyDirt",      "dirt");
+  registerTile(ASSET_MANIFEST.textures.sand,         "uSandTex",      "uReadySand",      "sand");
+      setTimeout(() => {
     registerTile(ASSET_MANIFEST.textures.rock,         "uRockTex",      "uReadyRock",      "rock");
     registerTile(ASSET_MANIFEST.textures.mossyStone,   "uMossyTex",     "uReadyMossy",     "moss");
     registerTile(ASSET_MANIFEST.textures.desolateRock, "uDesolateTex",  "uReadyDesolate",  "desolate");
-    registerTile(ASSET_MANIFEST.textures.sand,         "uSandTex",      "uReadySand",      "sand");
     registerTile(ASSET_MANIFEST.textures.magmaCrag,    "uMagmaTex",     "uReadyMagma",     "magma");
     registerTile(ASSET_MANIFEST.textures.lava,         "uLavaTex",      "uReadyLava",      "lava");
-    // 광장 대리석 재활성화 시 아래 주석 해제 및 TILE_LOAD_STATE.total을 13으로 변경
-    // registerTile(ASSET_MANIFEST.textures.marble,       null,            null,              "marble");
     registerTile(ASSET_MANIFEST.textures.waterfall,    "uWaterfallTex", "uReadyWaterfall", "waterfall");
+      }, 1200);
+    }
 
     function ensureTerrainWaterAttribute(geo, defaultWaterY = ASSET_MANIFEST.oceanSeaLevel) {
       if (!geo || !geo.attributes || !geo.attributes.position) return;
@@ -2329,6 +2333,7 @@
              uniform float uOrigTintMix, uInkStrength, uShoreStart, uShoreEnd, uMistHeight, uMistStrength, uDebugZones, uWorldScale;
              uniform sampler2D uHeightMap;
              uniform float uHasHeightMap, uWorldHalf, uHeightMin, uHeightRange;
+             uniform vec2 uRevealC; uniform float uRevealR;
 
              float tb_hash(vec2 p) {
                return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -2425,7 +2430,8 @@
           )
           .replace(
             "#include <color_fragment>",
-            `#include <color_fragment>
+            `if (distance(vTriPos.xz, uRevealC) > uRevealR) discard;
+             #include <color_fragment>
              vec3 tb_origLin = diffuseColor.rgb;
              vec3 tb_orig = pow(max(tb_origLin, vec3(0.0001)), vec3(1.0 / 2.2));
              vec3 tb_hsv = tb_rgb2hsv(tb_orig);
@@ -5151,6 +5157,8 @@
       }
     }
 
+    function __startWorldLoad() {
+    if (__startWorldLoad.done) return; __startWorldLoad.done = true;
     if (gltfLoader && ASSET_MANIFEST.worldMap) {
       gltfLoader.load(
         ASSET_MANIFEST.worldMap,
@@ -5240,6 +5248,7 @@
           }
 
           realignAllEntitiesToSurface();
+          __worldLoaded(false);
           appendChat(
             "시스템",
             `✨ ${ASSET_MANIFEST.worldMapTargetWidth}m 확장 대륙 · 컨셉아트 순수 지형 집중 튜닝 · 곡면 폭포/화산 용암 광원 적용 완료! ([ / ] 수면, [V] 영역 디버그, [L] 조명 무드)`,
@@ -5251,9 +5260,11 @@
           console.error("커스텀 대륙(world_map.glb) 로드 실패:", err);
           showToast("world_map.glb 로드 실패 — F12 Console을 확인하세요.", "error");
           appendChat("시스템", "⚠ world_map.glb를 불러오지 못해 폴백 대륙으로 실행 중입니다.", "sys");
+          __worldLoaded(true);
         }
       );
     }
+    }   // __startWorldLoad
 
     if (gltfLoader && Array.isArray(ASSET_MANIFEST.buildings)) {
       ASSET_MANIFEST.buildings.forEach((b) => {
@@ -6859,7 +6870,9 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
         if (q) { q.look = look; q.h = targetHeight; } else STREAM.avatarQ.push({ root, look, h: targetHeight });
         return;
       }
-      return attachLookAvatarNow(root, look, targetHeight);
+      const __p = attachLookAvatarNow(root, look, targetHeight);
+      root.userData.avatarReady = __p;
+      return __p;
     }
     function attachLookAvatarNow(root, look, targetHeight) {
       const clean = sanitizeLook(look);
@@ -9006,6 +9019,7 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
       sway: 0.016,             // 바람 흔들림 세기(나무 높이 대비)
       maxNearPerSpecies: 36,   // LOD0(고폴리)로 동시에 그릴 최대 개체 수
       collide: true,           // 줄기 충돌판정 사용 (끄기: __veg.cfg.collide = false)
+      colorGain: 1.25,         // 정점색 밝기 보정 (콘솔: __veg.cfg.colorGain 은 다시 불러와야 반영)
       roofCheck: false,        // 지붕·처마 위 배치 검사 (켜기: __veg.cfg.roofCheck = true; __veg.rebuild()). 지형이 다층이면 거의 모든 자리가 걸러지므로 기본 꺼짐
       colliderMinH: 1.8,       // 이보다 낮은 식물(풀·꽃·덤불)은 충돌 없이 통과
       colliderScale: 0.9,      // 줄기 충돌 반경 = 실제 줄기 × 이 값 (1 미만이면 덜 걸린다)
@@ -9291,18 +9305,33 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
         gltfLoader.load(url, (g) => {
           let geo = null; g.scene.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; });
           if (!geo) { resolve(null); return; }
+          // r128 + 인터리브(byteStride) + 정규화 정수 속성: getX() 는 정규화를 하지 않으므로 원본 배열을 직접 읽어 Float32 로 복호한다
+          const raw = (a, comps) => {
+            const il = !!a.isInterleavedBufferAttribute, arr = il ? a.data.array : a.array;
+            const st = il ? a.data.stride : a.itemSize, off = il ? a.offset : 0;
+            const div = (arr instanceof Uint8Array || arr instanceof Uint8ClampedArray) ? 255 : arr instanceof Uint16Array ? 65535 : arr instanceof Int8Array ? 127 : arr instanceof Int16Array ? 32767 : 1;
+            const f = new Float32Array(a.count * comps);
+            for (let i = 0; i < a.count; i++) for (let k = 0; k < comps; k++) f[i * comps + k] = arr[i * st + off + k] / div;
+            return f;
+          };
           const c = geo.attributes.color;
-          if (c && c.itemSize === 4) {     // r128 은 vec3 색만 지원 → RGB 로 축소
-            const n = c.count, f = new Float32Array(n * 3);
-            for (let i = 0; i < n; i++) { f[i * 3] = c.getX(i); f[i * 3 + 1] = c.getY(i); f[i * 3 + 2] = c.getZ(i); }
+          if (c) {
+            const f = raw(c, 3);
+            for (let i = 0; i < f.length; i++) f[i] = Math.min(1, f[i] * VEG.colorGain);
             geo.setAttribute("color", new THREE.BufferAttribute(f, 3));
+          }
+          const nm = geo.attributes.normal;
+          if (nm) {
+            const f = raw(nm, 3);
+            for (let i = 0; i < f.length; i += 3) { const l = Math.hypot(f[i], f[i + 1], f[i + 2]) || 1; f[i] /= l; f[i + 1] /= l; f[i + 2] /= l; }
+            geo.setAttribute("normal", new THREE.BufferAttribute(f, 3));
           }
           resolve(geo);
         }, undefined, () => resolve(null));
       });
     }
     function vegMakeMaterial() {
-      const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide });
+      const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide, emissive: 0x1d2b14, emissiveIntensity: 0.55 });
       m.onBeforeCompile = (sh) => {
         sh.uniforms.uVegTime = vegState.timeU; sh.uniforms.uVegSway = vegState.swayU;
         sh.vertexShader = sh.vertexShader
@@ -9353,7 +9382,7 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
         const cap = list.length;
         const m0 = new THREE.InstancedMesh(l.g0, mat, Math.min(cap, VEG.maxNearPerSpecies));
         const m1 = new THREE.InstancedMesh(l.g1, mat, cap);
-        [m0, m1].forEach((m) => { m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); });
+        [m0, m1].forEach((m) => { m.frustumCulled = false; m.receiveShadow = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); });
         m0.castShadow = true; m1.castShadow = false;
         m0.name = `veg_${l.code}_lod0`; m1.name = `veg_${l.code}_lod1`;
         const hW = vegScaleOf(plant);
@@ -9444,6 +9473,30 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
     };
 
 
+    // [v7.60] 로딩 순서: ① 캐릭터 ② 지형 텍스처 ③ 대륙 메시 ④ 캐릭터 주변부터 바깥으로 지형 공개 ⑤ 식생(가까운 링부터)
+    var WORLD_GATE = { started: false, ready: false, t0: 0, done: false };
+    function __startWorld() {
+      if (WORLD_GATE.started) return;
+      WORLD_GATE.started = true;
+      try { showToast("주변 지형을 불러오는 중…", "info"); } catch (e) {}
+      __startTerrainTextures();
+      __startWorldLoad();
+      setTimeout(() => { if (!WORLD_GATE.ready) __worldLoaded(true); }, 60000);   // 60초 안전장치
+    }
+    function __worldLoaded(failed) {
+      if (WORLD_GATE.ready) return;
+      WORLD_GATE.ready = true; WORLD_GATE.t0 = performance.now();
+      terrainShaderUniforms.uRevealC.value.set(myState.x, myState.z);
+      if (failed) { terrainShaderUniforms.uRevealR.value = 1e7; WORLD_GATE.done = true; }
+      else terrainShaderUniforms.uRevealR.value = 40;
+    }
+    function __worldRevealTick() {
+      if (!WORLD_GATE.ready || WORLD_GATE.done) return;
+      const r = 40 + (performance.now() - WORLD_GATE.t0) * 0.14;   // 초당 140m 퍼져 나감
+      terrainShaderUniforms.uRevealR.value = r;
+      if (r > ASSET_MANIFEST.worldMapTargetWidth * 1.2) { terrainShaderUniforms.uRevealR.value = 1e7; WORLD_GATE.done = true; try { showToast("지형 로딩 완료", "info"); } catch (e) {} }
+    }
+
     // [v7.59] 거리 기반 스트리밍 틱 (0.2초): 아바타 로드 대기열(가까운 순) + 먼 개체 숨김
     function streamTick() {
       try {
@@ -9483,6 +9536,7 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
 
     function animate(now) {
       requestAnimationFrame(animate);
+      __worldRevealTick();
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
@@ -9561,7 +9615,7 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
           forward -= joyVecZ;
         }
 
-        const moving = Math.hypot(forward, right) > 0.05 && !modalBackdrop.classList.contains("open") && !isWorldMapOpen();
+        const moving = WORLD_GATE.ready && Math.hypot(forward, right) > 0.05 && !modalBackdrop.classList.contains("open") && !isWorldMapOpen();
         const isShiftDown = Boolean(keys["ShiftLeft"] || keys["ShiftRight"]);
         myState.isSprinting = moving && isShiftDown;
         const groundY = getSurfaceHeightAt(myState.x, myState.z, myState.y);
@@ -10078,6 +10132,10 @@ diffuseColor.rgb *= mix(0.99, 1.01, hs1);`);
       myAvatar.position.set(myState.x, myState.y, myState.z);
       myAvatar.visible = true;
       scene.add(myAvatar);
+      {   // 캐릭터(머리·옷 GLB)가 준비되면 월드 로딩 시작 (최대 6초 대기)
+        const __ready = myAvatar.userData.avatarReady || Promise.resolve();
+        Promise.race([__ready, new Promise((r) => setTimeout(r, 6000))]).then(__startWorld, __startWorld);
+      }
 
       spawnContinentMonsters();
       startRealtimeAgoraListener();
